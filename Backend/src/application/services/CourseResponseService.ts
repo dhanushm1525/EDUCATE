@@ -1,9 +1,11 @@
+
 import { Course } from "../../domain/entities/Course";
 import { IStorageService } from "../interfaces/storage/IStorageService";
+import { ICourseResponseService } from "../interfaces/course/ICourseResponseService";
 import { CourseResponseDTO } from "../dtos/courses/CourseResponseDTO";
 import { CourseResponseMapper } from "../mappers/CourseResponseMapper";
 
-export class CourseResponseService {
+export class CourseResponseService implements ICourseResponseService {
   constructor(private readonly _storageService: IStorageService) {}
 
   async toDTO(course: Course): Promise<CourseResponseDTO> {

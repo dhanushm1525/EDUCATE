@@ -110,6 +110,10 @@ const submitAssignmentUseCase = new SubmitAssignmentUseCase(
 const getAssignmentResultsUseCase = new GetAssignmentResultsUseCase(
   assignmentRepository,
   assignmentSubmissionRepository,
+  lessonRepository,
+  chapterRepository,
+  courseRepository,
+  enrollmentRepository,
 );
 
 const getTeacherAssignmentSubmissionsUseCase = new GetTeacherAssignmentSubmissionsUseCase(

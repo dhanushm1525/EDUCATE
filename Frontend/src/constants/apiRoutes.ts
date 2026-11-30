@@ -41,9 +41,18 @@ export const API_ROUTES = {
 
     reject: (courseId: string) => `/courses/${courseId}/reject`,
 
+    unpublish: (courseId: string) => `/courses/${courseId}/unpublish`,
+
     learningContent: (courseId: string) => `/courses/${courseId}/learning-content`,
 
     thumbnailUploadUrl: (courseId: string) => `/courses/${courseId}/thumbnail/upload-url`,
+
+    studentById: (courseId: string) => `/courses/${courseId}/student`,
+
+    studentLearningContent: (courseId: string) =>
+      `/courses/${courseId}/student/learning-content`,
+
+    
   },
 
   chapters: {

@@ -4,13 +4,13 @@ import { IApproveCourseUseCase } from "../../../application/interfaces/course/IA
 import { ApproveCourseMapper } from "../../../application/mappers/ApproveCourseMapper";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AppError } from "../../../shared/errors/AppError";
-import { CourseResponseService } from "../../../application/services/CourseResponseService";
+import { ICourseResponseService } from "../../../application/interfaces/course/ICourseResponseService";
 
 export class ApproveCourseController {
-  constructor(
-    private readonly _approveCourseUseCase: IApproveCourseUseCase,
-    private readonly _courseResponseService: CourseResponseService,
-  ) {}
+ constructor(
+  private readonly _approveCourseUseCase: IApproveCourseUseCase,
+  private readonly _courseResponseService: ICourseResponseService,
+) {}
 
   async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

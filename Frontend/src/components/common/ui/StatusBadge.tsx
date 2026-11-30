@@ -16,6 +16,7 @@ const statusStyles: Record<string, string> = {
   cancelled: "bg-red-500/10 text-red-400",
 
   draft: "bg-slate-500/10 text-slate-400",
+  unpublished: "bg-slate-500/10 text-slate-400",
 };
 
 export function StatusBadge({ status, className = "" }: StatusBadgeProps) {

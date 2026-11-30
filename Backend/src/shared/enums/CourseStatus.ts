@@ -3,4 +3,5 @@ export enum CourseStatus {
   PENDING = "pending",
   PUBLISHED = "published",
   REJECTED = "rejected",
+  UNPUBLISHED = "unpublished",
 }

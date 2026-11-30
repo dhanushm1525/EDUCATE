@@ -22,6 +22,7 @@ export function useCourseBuilder(courseId: string | undefined) {
   const [expandedChapterId, setExpandedChapterId] = useState<string | undefined>();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [unpublishing, setUnpublishing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,6 +154,33 @@ export function useCourseBuilder(courseId: string | undefined) {
     }
   };
 
+  const unpublishCourse = async (): Promise<boolean> => {
+    if (!courseId || !course || unpublishing || saving || submitting) {
+      return false;
+    }
+
+    if (course.status !== "published") {
+      addToast("Only published courses can be unpublished.", "error");
+      return false;
+    }
+
+    try {
+      setUnpublishing(true);
+
+      const updatedCourse = await courseService.unpublishCourse(courseId);
+
+      setCourse(updatedCourse);
+      addToast("Course unpublished successfully.", "success");
+
+      return true;
+    } catch (error) {
+      addToast(getApiErrorMessage(error), "error");
+      return false;
+    } finally {
+      setUnpublishing(false);
+    }
+  };
+
   return {
     course,
     chapters,
@@ -160,6 +188,7 @@ export function useCourseBuilder(courseId: string | undefined) {
     loading,
     saving,
     submitting,
+    unpublishing,
     deletingChapterId,
     expandedChapterId,
     setExpandedChapterId,
@@ -168,10 +197,13 @@ export function useCourseBuilder(courseId: string | undefined) {
     saveChapter,
     deleteChapter,
     submitCourse,
+    unpublishCourse,
     retryLoading: () => {
       setLoading(true);
       setLoadError(null);
       setRefreshKey((current) => current + 1);
     },
+    
+    
   };
 }

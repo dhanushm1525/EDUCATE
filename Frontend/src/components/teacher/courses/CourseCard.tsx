@@ -20,6 +20,7 @@ interface CourseAction {
 const getCourseAction = (courseId: string, status: CourseStatus): CourseAction => {
   switch (status) {
     case "draft":
+    case "unpublished":
       return {
         label: "Continue Editing",
         icon: Pencil,
@@ -107,6 +108,7 @@ export default function CourseCard({ course }: CourseCardProps) {
         {course.status === "rejected" && course.rejectionReason && (
           <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3">
             <p className="text-xs font-medium text-red-400">Rejection feedback</p>
+
             <p className="mt-1 text-sm text-slate-300">{course.rejectionReason}</p>
           </div>
         )}

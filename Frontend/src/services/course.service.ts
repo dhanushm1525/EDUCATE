@@ -134,4 +134,28 @@ export const courseService = {
       },
     });
   },
+
+  getStudentCourse: async (courseId: string): Promise<Course> => {
+    const response = await apiClient.get<CourseApiResponse<Course>>(
+      API_ROUTES.courses.studentById(courseId),
+    );
+
+    return response.data.data;
+  },
+
+  getStudentLearningContent: async (courseId: string): Promise<CourseLearningContent> => {
+    const response = await apiClient.get<CourseLearningContentApiResponse>(
+      API_ROUTES.courses.studentLearningContent(courseId),
+    );
+
+    return response.data.data;
+  },
+
+  unpublishCourse: async (courseId: string): Promise<Course> => {
+    const response = await apiClient.patch<CourseApiResponse<Course>>(
+      API_ROUTES.courses.unpublish(courseId),
+    );
+
+    return response.data.data;
+  },
 };

@@ -6,7 +6,19 @@ import {
   courseRepository,
   lessonRepository,
   assignmentRepository,
+  enrollmentRepository,
 } from "./repositoryDependencies";
+
+import { StudentCourseAccessService } from "../../application/services/StudentCourseAccessService";
+
+import { GetStudentCourseUseCase } from "../../application/use-cases/course/GetStudentCourseUseCase";
+import { GetStudentCourseController } from "../../presentation/controllers/course/GetStudentCourseController";
+
+import { GetStudentCourseLearningContentUseCase } from "../../application/use-cases/course/GetStudentCourseLearningContentUseCase";
+import { GetStudentCourseLearningContentController } from "../../presentation/controllers/course/GetStudentCourseLearningContentController";
+
+import { UnpublishCourseUseCase } from "../../application/use-cases/course/UnpublishCourseUseCase";
+import { UnpublishCourseController } from "../../presentation/controllers/course/UnpublishCourseController";
 
 import { UpdateCourseUseCase } from "../../application/use-cases/course/UpdateCourseUseCase";
 import { UpdateCourseController } from "../../presentation/controllers/course/UpdateCourseController";
@@ -107,6 +119,17 @@ export const submitCourseController = new SubmitCourseController(
 );
 
 // ============================================
+// COURSE UNPUBLISHING
+// ============================================
+
+const unpublishCourseUseCase = new UnpublishCourseUseCase(courseRepository);
+
+export const unpublishCourseController = new UnpublishCourseController(
+  unpublishCourseUseCase,
+  courseResponseService,
+);
+
+// ============================================
 // TEACHER COURSES
 // ============================================
 
@@ -201,3 +224,35 @@ export const generateCourseThumbnailUploadUrlUseCase = new GenerateCourseThumbna
 
 export const generateCourseThumbnailUploadUrlController =
   new GenerateCourseThumbnailUploadUrlController(generateCourseThumbnailUploadUrlUseCase);
+
+
+// ============================================
+// STUDENT COURSE ACCESS
+// ============================================
+
+const studentCourseAccessService = new StudentCourseAccessService(
+  courseRepository,
+  enrollmentRepository,
+);
+
+export const getStudentCourseUseCase = new GetStudentCourseUseCase(
+  studentCourseAccessService,
+);
+
+export const getStudentCourseController = new GetStudentCourseController(
+  getStudentCourseUseCase,
+  courseResponseService,
+);
+
+export const getStudentCourseLearningContentUseCase =
+  new GetStudentCourseLearningContentUseCase(
+    studentCourseAccessService,
+    chapterRepository,
+    lessonRepository,
+    s3StorageService,
+  );
+
+export const getStudentCourseLearningContentController =
+  new GetStudentCourseLearningContentController(
+    getStudentCourseLearningContentUseCase,
+  );

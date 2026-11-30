@@ -1,32 +1,76 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
-import type { Course } from "../../types/course";
+import { BookOpen, Clock3, Users, Pencil, Eye, EyeOff, MessageSquareWarning } from "lucide-react";
+
+import { Button } from "../common/ui/Button";
+import CourseStatusBadge from "../teacher/courses/CourseStatusBadge";
+
+import type { Course, CourseStatus } from "../../types/course";
 
 interface CourseCardProps {
   course: Course;
 }
 
-function formatCoursePrice(price: number): string {
-  if (price <= 0) {
-    return "Free";
-  }
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(price);
+interface CourseAction {
+  label: string;
+  icon: typeof Pencil;
+  destination: string;
 }
 
+const getCourseAction = (courseId: string, status: CourseStatus): CourseAction => {
+  const destination = `/teacher/courses/${courseId}`;
+
+  switch (status) {
+    case "draft":
+      return {
+        label: "Continue Editing",
+        icon: Pencil,
+        destination,
+      };
+
+    case "pending":
+      return {
+        label: "View Submission",
+        icon: Eye,
+        destination,
+      };
+
+    case "published":
+      return {
+        label: "Manage Course",
+        icon: BookOpen,
+        destination,
+      };
+
+    case "unpublished":
+      return {
+        label: "Continue Editing",
+        icon: EyeOff,
+        destination,
+      };
+
+    case "rejected":
+      return {
+        label: "Review & Edit",
+        icon: MessageSquareWarning,
+        destination,
+      };
+  }
+};
+
 export default function CourseCard({ course }: CourseCardProps) {
+  const navigate = useNavigate();
+
+  const action = getCourseAction(course.courseId, course.status);
+  const ActionIcon = action.icon;
+
+  const handleOpenCourse = () => {
+    navigate(action.destination);
+  };
+
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-md">
-      {/* Thumbnail */}
-      <Link
-        to={`/courses/${course.courseId}`}
-        aria-label={`View ${course.title}`}
-        className="relative block h-40 bg-slate-100"
-      >
+    <article className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 transition-colors hover:border-slate-700">
+      <div className="relative h-44 bg-slate-800">
         {course.thumbnail ? (
           <img
             src={course.thumbnail}
@@ -35,44 +79,68 @@ export default function CourseCard({ course }: CourseCardProps) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-50 to-slate-100">
-            <span className="text-sm font-medium text-slate-400">Course preview</span>
+          <div className="flex h-full items-center justify-center">
+            <BookOpen size={36} className="text-slate-600" />
           </div>
         )}
-      </Link>
+      </div>
 
-      {/* Course information */}
-      <div className="flex flex-1 flex-col p-4">
-        <span className="mb-3 w-fit rounded bg-indigo-100 px-2 py-1 text-[10px] font-extrabold uppercase text-indigo-700">
-          {course.level}
-        </span>
+      <div className="space-y-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 font-semibold text-white">{course.title}</h3>
 
-        <Link
-          to={`/courses/${course.courseId}`}
-          className="text-sm font-bold leading-5 text-slate-900 hover:text-indigo-600"
-        >
-          <h3 className="line-clamp-2">{course.title}</h3>
-        </Link>
-
-        {course.subtitle && (
-          <p className="mt-2 line-clamp-2 text-xs text-slate-500">{course.subtitle}</p>
-        )}
-
-        {typeof course.averageRating === "number" && course.averageRating > 0 && (
-          <div className="mt-3 flex items-center gap-1 text-xs">
-            <span className="font-bold text-slate-900">{course.averageRating.toFixed(1)}</span>
-            <span className="text-amber-500">★</span>
+            <p className="mt-1 line-clamp-2 text-sm text-slate-400">{course.subtitle}</p>
           </div>
-        )}
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <span className="text-sm font-extrabold text-slate-900">
-            {formatCoursePrice(course.finalPrice)}
+          <CourseStatusBadge status={course.status} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
+          <span className="flex items-center gap-1.5">
+            <BookOpen size={14} />
+            {course.level}
           </span>
 
-          <span className="text-right text-xs text-slate-400">
+          <span className="flex items-center gap-1.5">
+            <Clock3 size={14} />
+            {course.duration} min
+          </span>
+
+          <span className="flex items-center gap-1.5">
+            <Users size={14} />
             {course.totalStudents ?? 0} students
           </span>
+        </div>
+
+        {course.status === "rejected" && course.rejectionReason && (
+          <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3">
+            <p className="text-xs font-medium text-red-400">Rejection feedback</p>
+
+            <p className="mt-1 text-sm text-slate-300">{course.rejectionReason}</p>
+          </div>
+        )}
+
+        {course.status === "unpublished" && (
+          <div className="rounded-lg border border-slate-500/20 bg-slate-500/5 p-3">
+            <p className="text-sm text-slate-300">
+              This course is hidden from public discovery. You can continue editing and resubmit it
+              for approval.
+            </p>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 border-t border-slate-800 pt-4">
+          <span className="font-semibold text-white">
+            {course.finalPrice === 0 ? "Free" : `₹${course.finalPrice}`}
+          </span>
+
+          <Button type="button" variant="secondary" size="sm" onClick={handleOpenCourse}>
+            <span className="flex items-center gap-2">
+              <ActionIcon size={14} />
+              {action.label}
+            </span>
+          </Button>
         </div>
       </div>
     </article>

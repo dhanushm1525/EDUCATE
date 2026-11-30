@@ -4,14 +4,13 @@ import { IRejectCourseUseCase } from "../../../application/interfaces/course/IRe
 import { RejectCourseMapper } from "../../../application/mappers/RejectCourseMapper";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AppError } from "../../../shared/errors/AppError";
-import { CourseResponseService } from "../../../application/services/CourseResponseService";
+import { ICourseResponseService } from "../../../application/interfaces/course/ICourseResponseService";
 
 export class RejectCourseController {
   constructor(
     private readonly _rejectCourseUseCase: IRejectCourseUseCase,
-    private readonly _courseResponseService: CourseResponseService,
-  ) {}
-
+    private readonly _courseResponseService: ICourseResponseService,
+  ) { } 
   async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { courseId } = req.params;

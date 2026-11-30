@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle, Plus, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, CheckCircle, EyeOff, Plus, RefreshCw, Send } from "lucide-react";
 
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
@@ -17,6 +17,7 @@ import type { Chapter, CreateChapterRequest } from "../../types/chapter";
 export default function CourseBuilderPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
+
   const {
     course,
     chapters,
@@ -24,6 +25,7 @@ export default function CourseBuilderPage() {
     loading,
     saving,
     submitting,
+    unpublishing,
     deletingChapterId,
     expandedChapterId,
     setExpandedChapterId,
@@ -32,10 +34,12 @@ export default function CourseBuilderPage() {
     saveChapter,
     deleteChapter,
     submitCourse,
+    unpublishCourse,
     retryLoading,
   } = useCourseBuilder(courseId);
 
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
+  const [showUnpublishConfirmation, setShowUnpublishConfirmation] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
 
@@ -53,11 +57,12 @@ export default function CourseBuilderPage() {
   // Delete chapter
   // --------------------------------------------------
   const handleDelete = async (chapter: Chapter) => {
-    if (!courseId || deletingChapterId || submitting) {
+    if (!courseId || deletingChapterId || submitting || unpublishing) {
       return;
     }
 
     const confirmed = window.confirm(`Are you sure you want to delete "${chapter.title}"?`);
+
     if (!confirmed) return;
 
     await deleteChapter(chapter);
@@ -106,11 +111,15 @@ export default function CourseBuilderPage() {
   // Submit course for approval
   // --------------------------------------------------
   const handleSubmitCourse = async () => {
-    if (!courseId || !course || submitting || saving) {
+    if (!courseId || !course || submitting || saving || unpublishing) {
       return;
     }
 
-    if (course.status !== "draft" && course.status !== "rejected") {
+    if (
+      course.status !== "draft" &&
+      course.status !== "rejected" &&
+      course.status !== "unpublished"
+    ) {
       addToast("This course cannot be submitted in its current status.", "error");
       setShowSubmitConfirmation(false);
       return;
@@ -123,10 +132,27 @@ export default function CourseBuilderPage() {
   };
 
   // --------------------------------------------------
+  // Unpublish course
+  // --------------------------------------------------
+  const handleUnpublishCourse = async () => {
+    if (!course || course.status !== "published" || unpublishing || saving || submitting) {
+      return;
+    }
+
+    if (await unpublishCourse()) {
+      setShowUnpublishConfirmation(false);
+      navigate("/teacher/courses");
+    }
+  };
+
+  // --------------------------------------------------
   // Permissions
   // --------------------------------------------------
-  const canSubmit = course?.status === "draft" || course?.status === "rejected";
-  const canManageContent = course?.status === "draft" || course?.status === "rejected";
+  const canSubmit =
+    course?.status === "draft" || course?.status === "rejected" || course?.status === "unpublished";
+
+  const canManageContent =
+    course?.status === "draft" || course?.status === "rejected" || course?.status === "unpublished";
 
   // --------------------------------------------------
   // UI
@@ -136,9 +162,7 @@ export default function CourseBuilderPage() {
       mainClassName="min-h-screen flex flex-col bg-[#0B1120] p-8"
       contentClassName="flex min-h-[calc(100vh-4rem)] w-full max-w-none flex-col"
     >
-      {/* Full-height page container */}
       <div className="flex flex-1 flex-col bg-[#0B1120] text-white">
-        {/* Main content */}
         <main className="w-full flex-1">
           <div className="mx-auto w-full max-w-5xl">
             {/* Header */}
@@ -151,6 +175,7 @@ export default function CourseBuilderPage() {
 
                 <div>
                   <h1 className="text-2xl font-semibold">Course Builder</h1>
+
                   <p className="mt-1 text-sm text-slate-400">Build your course structure.</p>
 
                   {course && (
@@ -164,7 +189,10 @@ export default function CourseBuilderPage() {
 
               <div className="flex flex-wrap gap-2">
                 {canManageContent && (
-                  <Button onClick={openCreateModal} disabled={!courseId || loading || submitting}>
+                  <Button
+                    onClick={openCreateModal}
+                    disabled={!courseId || loading || submitting || unpublishing}
+                  >
                     <Plus size={16} />
                     Add Chapter
                   </Button>
@@ -173,11 +201,29 @@ export default function CourseBuilderPage() {
                 {canSubmit && (
                   <Button
                     onClick={() => setShowSubmitConfirmation(true)}
-                    disabled={loading || saving || submitting || Boolean(loadError)}
+                    disabled={loading || saving || submitting || unpublishing || Boolean(loadError)}
                   >
                     <Send size={16} />
                     Submit for Approval
                   </Button>
+                )}
+
+                {course?.status === "published" && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setShowUnpublishConfirmation(true)}
+                      disabled={loading || saving || submitting || unpublishing}
+                    >
+                      <EyeOff size={16} />
+                      Unpublish Course
+                    </Button>
+
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+                      <CheckCircle size={16} />
+                      Published
+                    </span>
+                  </>
                 )}
 
                 {course?.status === "pending" && (
@@ -187,10 +233,10 @@ export default function CourseBuilderPage() {
                   </span>
                 )}
 
-                {course?.status === "published" && (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-                    <CheckCircle size={16} />
-                    Published
+                {course?.status === "unpublished" && (
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-slate-500/30 bg-slate-500/10 px-3 py-2 text-sm text-slate-300">
+                    <EyeOff size={16} />
+                    Unpublished
                   </span>
                 )}
               </div>
@@ -200,11 +246,25 @@ export default function CourseBuilderPage() {
             {course?.status === "rejected" && course.rejectionReason && (
               <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
                 <h2 className="font-semibold text-red-300">Course rejected</h2>
+
                 <p className="mt-2 whitespace-pre-line text-sm text-red-200">
                   {course.rejectionReason}
                 </p>
+
                 <p className="mt-2 text-xs text-red-200/80">
                   Update your course content before submitting it again.
+                </p>
+              </div>
+            )}
+
+            {/* Unpublished information */}
+            {course?.status === "unpublished" && (
+              <div className="mb-6 rounded-xl border border-slate-500/30 bg-slate-500/10 p-4">
+                <h2 className="font-semibold text-slate-200">Course unpublished</h2>
+
+                <p className="mt-2 text-sm text-slate-300">
+                  This course is no longer available for public discovery or new enrollments. You
+                  can edit its content and submit it again for admin approval.
                 </p>
               </div>
             )}
@@ -214,6 +274,7 @@ export default function CourseBuilderPage() {
               <div className="mb-4 flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-base font-semibold">Course Content</h2>
+
                   <p className="mt-1 text-xs text-slate-500">
                     Organize your course into chapters and lessons.
                   </p>
@@ -230,11 +291,13 @@ export default function CourseBuilderPage() {
                   role="status"
                 >
                   <RefreshCw size={22} className="mx-auto animate-spin text-blue-400" />
+
                   <p className="mt-3 text-sm text-slate-400">Loading course content...</p>
                 </div>
               ) : loadError ? (
                 <div className="rounded-xl border border-red-500/20 bg-slate-900 p-8 text-center">
                   <h3 className="font-medium text-red-400">Unable to load course content</h3>
+
                   <p className="mt-2 text-sm text-slate-400">{loadError}</p>
 
                   <div className="mt-5 flex justify-center">
@@ -279,6 +342,7 @@ export default function CourseBuilderPage() {
         <footer className="mt-auto w-full border-t border-slate-800 bg-[#0B1120] px-6 py-5">
           <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 sm:flex-row">
             <span className="text-sm font-bold tracking-wide text-blue-400">EDUCATE</span>
+
             <p className="text-xs text-slate-500">
               © {new Date().getFullYear()} EDUCATE Learning Platform. All rights reserved.
             </p>
@@ -346,11 +410,58 @@ export default function CourseBuilderPage() {
             <Button
               type="button"
               loading={submitting}
-              disabled={submitting || saving}
+              disabled={submitting || saving || unpublishing}
               onClick={() => void handleSubmitCourse()}
             >
               <Send size={16} />
               Confirm Submission
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Unpublish confirmation */}
+      <Modal
+        open={showUnpublishConfirmation}
+        onClose={() => {
+          if (!unpublishing) {
+            setShowUnpublishConfirmation(false);
+          }
+        }}
+        title="Unpublish this course?"
+        description="The course will be removed from public discovery and new students will no longer be able to enroll."
+        width="md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-300">
+            {course?.title
+              ? `You are about to unpublish "${course.title}".`
+              : "You are about to unpublish this course."}
+          </p>
+
+          <p className="text-sm text-amber-300">
+            Existing enrolled learners will retain access to their course content and learning
+            progress. This action does not delete the course or its records.
+          </p>
+
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={unpublishing}
+              onClick={() => setShowUnpublishConfirmation(false)}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="button"
+              loading={unpublishing}
+              disabled={unpublishing || saving || submitting}
+              onClick={() => void handleUnpublishCourse()}
+            >
+              <EyeOff size={16} />
+              Confirm Unpublish
             </Button>
           </div>
         </div>

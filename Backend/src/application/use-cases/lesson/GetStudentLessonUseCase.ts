@@ -46,11 +46,11 @@ export class GetStudentLessonUseCase implements IGetStudentLessonUseCase {
       );
     }
 
-    // 3. Verify that the course is published.
-    const course = await this._courseRepository.findPublishedById(courseId);
+    // 3. Verify that the course exists, regardless of publication status.
+    const course = await this._courseRepository.findById(courseId);
 
     if (!course) {
-      throw new AppError("Published course not found", HttpStatusCode.NOT_FOUND);
+      throw new AppError("Course not found", HttpStatusCode.NOT_FOUND);
     }
 
     // 4. Verify that the chapter belongs to the course.

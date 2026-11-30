@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   BookOpen,
+  Library,
   Tags,
   Settings,
   LogOut,
@@ -40,6 +41,11 @@ const menuItems = [
     path: "/admin/courses/pending",
   },
   {
+    name: "Course Management",
+    icon: Library,
+    path: "/admin/courses",
+  },
+  {
     name: "Categories",
     icon: Tags,
     path: "/admin/categories",
@@ -67,7 +73,7 @@ export default function AdminSidebar() {
             <NavLink
               key={item.name}
               to={item.path}
-              end={item.path === "/admin"}
+              end={item.path === "/admin" || item.path === "/admin/courses"}
               className={({ isActive }) => `
                 flex w-full items-center gap-3 rounded-lg px-4 py-3
                 text-sm transition

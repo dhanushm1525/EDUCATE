@@ -75,6 +75,14 @@ export const createCourseRoutes = (
     dependencies.courses.submit.handle.bind(dependencies.courses.submit),
   );
 
+  // Teacher: unpublish an existing published course.
+  router.patch(
+    "/:courseId/unpublish",
+    dependencies.authenticateUser,
+    roleMiddleware([UserRole.TEACHER, UserRole.ADMIN]),
+    dependencies.courses.unpublish.handle.bind(dependencies.courses.unpublish),
+  );
+
   // ============================================
   // ADMIN: COURSE MANAGEMENT
   // ============================================
@@ -101,6 +109,30 @@ export const createCourseRoutes = (
     dependencies.authenticateUser,
     roleMiddleware(UserRole.ADMIN),
     dependencies.courses.reject.handle.bind(dependencies.courses.reject),
+  );
+
+  // ============================================
+  // STUDENT: ENROLLED COURSE ACCESS
+  // ============================================
+
+  // Student: retrieve an enrolled course, including unpublished courses.
+  router.get(
+    "/:courseId/student",
+    dependencies.authenticateUser,
+    roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
+    dependencies.courses.getStudentById.handle.bind(
+      dependencies.courses.getStudentById,
+    ),
+  );
+
+  // Student: retrieve learning content for an enrolled course.
+  router.get(
+    "/:courseId/student/learning-content",
+    dependencies.authenticateUser,
+    roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
+    dependencies.courses.getStudentLearningContent.handle.bind(
+      dependencies.courses.getStudentLearningContent,
+    ),
   );
 
   // ============================================

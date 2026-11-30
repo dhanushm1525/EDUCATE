@@ -31,7 +31,10 @@ import {
   getTeacherCourseByIdController,
   rejectCourseController,
   submitCourseController,
+  unpublishCourseController,
   updateCourseController,
+  getStudentCourseController,
+  getStudentCourseLearningContentController,
 } from "./courseDependencies";
 import { createCategoryController, getCategoriesController } from "./categoryDependencies";
 import {
@@ -102,6 +105,7 @@ export const apiRoutes = createApiRouter({
     create: createCourseController,
     update: updateCourseController,
     submit: submitCourseController,
+    unpublish: unpublishCourseController,
     getMine: getMyCoursesController,
     getTeacherById: getTeacherCourseByIdController,
     getPublished: getPublishedCoursesController,
@@ -111,6 +115,9 @@ export const apiRoutes = createApiRouter({
     reject: rejectCourseController,
     getLearningContent: getCourseLearningContentController,
     generateThumbnailUploadUrl: generateCourseThumbnailUploadUrlController,
+    getStudentById: getStudentCourseController,
+    getStudentLearningContent: getStudentCourseLearningContentController,
+
   },
   categories: {
     create: createCategoryController,

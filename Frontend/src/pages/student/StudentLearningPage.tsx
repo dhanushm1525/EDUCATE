@@ -66,8 +66,8 @@ export default function StudentLearningPage({ isTeacher = false }: StudentLearni
 
       try {
         const [courseData, learningContent, allProgress] = await Promise.all([
-          courseService.getCourse(courseId),
-          courseService.getLearningContent(courseId),
+          courseService.getStudentCourse(courseId),
+          courseService.getStudentLearningContent(courseId),
           courseProgressService.getMyProgress(),
         ]);
 

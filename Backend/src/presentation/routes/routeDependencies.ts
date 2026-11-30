@@ -38,6 +38,9 @@ export interface RouteDependencies {
     reject: RouteController;
     getLearningContent: RouteController;
     generateThumbnailUploadUrl: RouteController;
+    unpublish: RouteController;
+    getStudentById: RouteController;
+    getStudentLearningContent: RouteController;
   };
   categories: {
     create: RouteController;
