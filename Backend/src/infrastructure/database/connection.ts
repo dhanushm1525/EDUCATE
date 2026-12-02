@@ -17,3 +17,7 @@ export const connectDatabase = async (): Promise<void> => {
     throw error;
   }
 };
+
+export const disconnectDatabase = async (): Promise<void> => {
+  await mongoose.disconnect();
+};

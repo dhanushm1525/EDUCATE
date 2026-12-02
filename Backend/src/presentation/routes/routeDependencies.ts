@@ -97,4 +97,13 @@ export interface RouteDependencies {
     getMine: RouteController;
     saveVideoProgress: RouteController;
   };
+
+
+  writtenAssignments: {
+  create: RouteController;
+  getByLesson: RouteController;
+  getStudentCourseAssignments: RouteController;
+  generateUploadUrl: RouteController;
+};
+
 }
