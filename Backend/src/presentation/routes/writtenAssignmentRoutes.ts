@@ -32,6 +32,37 @@ export const createWrittenAssignmentRoutes = (
         ),
     );
 
+    // ========================================
+    // TEACHER REVIEW ROUTES
+    // ========================================
+
+    router.patch(
+        "/written-assignments/submissions/:submissionId/review",
+        dependencies.authenticateUser,
+        roleMiddleware(UserRole.TEACHER),
+        dependencies.writtenAssignments.reviewSubmission.handle.bind(
+            dependencies.writtenAssignments.reviewSubmission,
+        ),
+    );
+
+    router.get(
+        "/written-assignments/:writtenAssignmentId/submissions",
+        dependencies.authenticateUser,
+        roleMiddleware(UserRole.TEACHER),
+        dependencies.writtenAssignments.getTeacherSubmissions.handle.bind(
+            dependencies.writtenAssignments.getTeacherSubmissions,
+        ),
+    );
+
+
+    router.get(
+        "/written-assignments/submissions/:submissionId/download-url",
+        dependencies.authenticateUser,
+        roleMiddleware(UserRole.TEACHER),
+        dependencies.writtenAssignments.generateTeacherDownloadUrl.handle.bind(
+            dependencies.writtenAssignments.generateTeacherDownloadUrl,
+        ),
+    );
 
     // ========================================
     // STUDENT AND ENROLLED TEACHER ROUTES
@@ -45,5 +76,20 @@ export const createWrittenAssignmentRoutes = (
             dependencies.writtenAssignments.generateUploadUrl,
         ),
     );
+
+
+    router.post(
+        "/written-assignments/:writtenAssignmentId/submissions",
+        dependencies.authenticateUser,
+        roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
+        dependencies.writtenAssignments.confirmSubmission.handle.bind(
+            dependencies.writtenAssignments.confirmSubmission,
+        ),
+    );
+
+
+
+
+
     return router;
 };

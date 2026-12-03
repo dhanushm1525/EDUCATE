@@ -1,3 +1,4 @@
+
 import { CourseProgress } from "../../entities/CourseProgress";
 
 export interface ICourseProgressRepository {
@@ -12,4 +13,13 @@ export interface ICourseProgressRepository {
   findByUserId(userId: string): Promise<CourseProgress[]>;
 
   update(progressId: string, progress: Partial<CourseProgress>): Promise<CourseProgress | null>;
+
+  recordWrittenAssignmentCompletion(
+    enrollmentId: string,
+    userId: string,
+    courseId: string,
+    writtenAssignmentId: string,
+    submissionId: string,
+    completedAt: Date,
+  ): Promise<void>;
 }

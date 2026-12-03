@@ -100,10 +100,14 @@ export interface RouteDependencies {
 
 
   writtenAssignments: {
-  create: RouteController;
-  getByLesson: RouteController;
-  getStudentCourseAssignments: RouteController;
-  generateUploadUrl: RouteController;
+    create: RouteController;
+    getByLesson: RouteController;
+    getStudentCourseAssignments: RouteController;
+    generateUploadUrl: RouteController;
+    confirmSubmission: RouteController;
+    reviewSubmission: RouteController;
+    getTeacherSubmissions: RouteController;
+    generateTeacherDownloadUrl: RouteController;
 };
 
 }

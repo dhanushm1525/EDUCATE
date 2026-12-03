@@ -1,3 +1,4 @@
+
 export interface CourseProgressDTO {
   enrollmentId: string;
   courseId: string;
@@ -11,6 +12,10 @@ export interface CourseProgressDTO {
   completedRequiredAssignments: number;
   remainingRequiredAssignments: number;
 
+  totalRequiredWrittenAssignments: number;
+  completedRequiredWrittenAssignments: number;
+  remainingRequiredWrittenAssignments: number;
+
   progressPercentage: number;
 
   lastAccessedLessonId?: string;
@@ -19,4 +24,5 @@ export interface CourseProgressDTO {
 
   completedLessonIds: string[];
   completedAssignmentIds: string[];
+  completedWrittenAssignmentIds: string[];
 }

@@ -1,4 +1,5 @@
-import { WrittenAssignmentSubmission } from "../../entities/WrittenAssignmentSubmission";
+import { WrittenAssignmentSubmission, WrittenAssignmentSubmissionStatus, } from "../../entities/WrittenAssignmentSubmission";
+
 
 export interface IWrittenAssignmentSubmissionRepository {
     create(
@@ -24,6 +25,20 @@ export interface IWrittenAssignmentSubmissionRepository {
         submissionId: string,
         submission: Partial<WrittenAssignmentSubmission>
     ): Promise<WrittenAssignmentSubmission | null>;
+
+
+    review(
+        submissionId: string,
+        expectedFileKey: string,
+        review: {
+            marksAwarded: number;
+            teacherFeedback: string;
+            status: WrittenAssignmentSubmissionStatus;
+            reviewedAt: Date;
+            gradedBy: string;
+        },
+    ): Promise<WrittenAssignmentSubmission | null>;
+
 
     delete(submissionId: string): Promise<boolean>;
 

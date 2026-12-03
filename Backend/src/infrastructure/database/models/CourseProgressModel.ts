@@ -1,3 +1,4 @@
+
 import { Document, Schema, model, Types } from "mongoose";
 
 export interface CourseProgressDocument extends Document {
@@ -13,6 +14,12 @@ export interface CourseProgressDocument extends Document {
 
   completedAssignments: {
     assignmentId: Types.ObjectId;
+    submissionId: Types.ObjectId;
+    completedAt: Date;
+  }[];
+
+  completedWrittenAssignments: {
+    writtenAssignmentId: Types.ObjectId;
     submissionId: Types.ObjectId;
     completedAt: Date;
   }[];
@@ -36,11 +43,13 @@ const courseProgressSchema = new Schema<CourseProgressDocument>(
       ref: "Enrollment",
       required: true,
     },
+
     userId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
+
     courseId: {
       type: Schema.Types.ObjectId,
       ref: "Course",
@@ -75,6 +84,27 @@ const courseProgressSchema = new Schema<CourseProgressDocument>(
           assignmentId: {
             type: Schema.Types.ObjectId,
             ref: "Assignment",
+            required: true,
+          },
+          submissionId: {
+            type: Schema.Types.ObjectId,
+            required: true,
+          },
+          completedAt: {
+            type: Date,
+            required: true,
+          },
+        },
+      ],
+      default: [],
+    },
+
+    completedWrittenAssignments: {
+      type: [
+        {
+          writtenAssignmentId: {
+            type: Schema.Types.ObjectId,
+            ref: "WrittenAssignment",
             required: true,
           },
           submissionId: {

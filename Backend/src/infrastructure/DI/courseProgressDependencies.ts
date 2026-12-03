@@ -1,3 +1,4 @@
+
 import { RecordLessonAccessUseCase } from "../../application/use-cases/courseProgress/RecordLessonAccessUseCase";
 import { CompleteLessonUseCase } from "../../application/use-cases/courseProgress/CompleteLessonUseCase";
 import { GetMyCourseProgressUseCase } from "../../application/use-cases/courseProgress/GetMyCourseProgressUseCase";
@@ -7,6 +8,7 @@ import { RecordLessonAccessController } from "../../presentation/controllers/cou
 import { CompleteLessonController } from "../../presentation/controllers/courseProgress/CompleteLessonController";
 import { GetMyCourseProgressController } from "../../presentation/controllers/courseProgress/GetMyCourseProgressController";
 import { SaveVideoProgressController } from "../../presentation/controllers/courseProgress/SaveVideoProgressController";
+
 import {
   courseProgressRepository,
   enrollmentRepository,
@@ -14,6 +16,7 @@ import {
   chapterRepository,
   lessonRepository,
   assignmentRepository,
+  writtenAssignmentRepository,
 } from "./repositoryDependencies";
 
 const recordLessonAccessUseCase = new RecordLessonAccessUseCase(
@@ -37,6 +40,7 @@ const getMyCourseProgressUseCase = new GetMyCourseProgressUseCase(
   chapterRepository,
   lessonRepository,
   assignmentRepository,
+  writtenAssignmentRepository,
 );
 
 const saveVideoProgressUseCase = new SaveVideoProgressUseCase(

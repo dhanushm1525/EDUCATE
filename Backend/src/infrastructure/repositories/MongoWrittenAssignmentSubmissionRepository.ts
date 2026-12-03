@@ -148,4 +148,49 @@ export class MongoWrittenAssignmentSubmissionRepository
     async delete(submissionId: string): Promise<boolean> {
         return this.deleteByIdDocument(submissionId);
     }
+
+
+    async review(
+        submissionId: string,
+        expectedFileKey: string,
+        review: {
+            marksAwarded: number;
+            teacherFeedback: string;
+            status: WrittenAssignmentSubmissionStatus;
+            reviewedAt: Date;
+            gradedBy: string;
+        },
+    ): Promise<WrittenAssignmentSubmission | null> {
+        const result = await WrittenAssignmentSubmissionModel.updateOne(
+            {
+                _id: new Types.ObjectId(submissionId),
+                fileKey: expectedFileKey,
+                status: {
+                    $in: [
+                        WrittenAssignmentSubmissionStatus.SUBMITTED,
+                        WrittenAssignmentSubmissionStatus.NEEDS_REVISION,
+                    ],
+                },
+            },
+            {
+                $set: {
+                    marksAwarded: review.marksAwarded,
+                    teacherFeedback: review.teacherFeedback,
+                    status: review.status,
+                    reviewedAt: review.reviewedAt,
+                    gradedBy: new Types.ObjectId(review.gradedBy),
+                },
+            },
+            {
+                runValidators: true,
+            },
+        ).exec();
+
+        if (result.matchedCount === 0) {
+            return null;
+        }
+
+        return this.findById(submissionId);
+    }
+
 }

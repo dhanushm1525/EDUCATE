@@ -10,6 +10,12 @@ export interface CompletedAssignment {
   completedAt: Date;
 }
 
+export interface CompletedWrittenAssignment {
+  writtenAssignmentId: string;
+  submissionId: string;
+  completedAt: Date;
+}
+
 export interface VideoLessonProgress {
   lessonId: string;
   watchPercentage: number;
@@ -21,6 +27,7 @@ export interface CourseProgress {
   enrollmentId: string;
   userId: string;
   courseId: string;
+  completedWrittenAssignments: CompletedWrittenAssignment[];
 
   completedLessons: CompletedLesson[];
   completedAssignments: CompletedAssignment[];

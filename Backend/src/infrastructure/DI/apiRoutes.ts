@@ -79,7 +79,16 @@ import {
 } from "./assignmentDependencies";
 import { enrollInCourseController, getMyEnrolledCoursesController } from "./enrollmentDependencies";
 import { courseProgressControllers } from "./courseProgressDependencies";
-import { createWrittenAssignmentController, generateWrittenAssignmentUploadUrlController, getStudentCourseWrittenAssignmentsController, getWrittenAssignmentsByLessonController } from "./writtenAssignmentDependencies";
+import {
+  createWrittenAssignmentController,
+  generateWrittenAssignmentUploadUrlController,
+  getStudentCourseWrittenAssignmentsController,
+  getWrittenAssignmentsByLessonController,
+  confirmWrittenAssignmentSubmissionController,
+  reviewWrittenAssignmentSubmissionController,
+  getTeacherWrittenAssignmentSubmissionsController,
+  generateTeacherWrittenAssignmentDownloadUrlController,
+} from "./writtenAssignmentDependencies";
 
 export const apiRoutes = createApiRouter({
   authenticateUser,
@@ -171,6 +180,10 @@ export const apiRoutes = createApiRouter({
     getStudentCourseAssignments:
       getStudentCourseWrittenAssignmentsController,
     generateUploadUrl: generateWrittenAssignmentUploadUrlController,
+    confirmSubmission: confirmWrittenAssignmentSubmissionController,
+    reviewSubmission: reviewWrittenAssignmentSubmissionController,
+    getTeacherSubmissions: getTeacherWrittenAssignmentSubmissionsController,
+    generateTeacherDownloadUrl: generateTeacherWrittenAssignmentDownloadUrlController,
   },
 
   enrollments: {

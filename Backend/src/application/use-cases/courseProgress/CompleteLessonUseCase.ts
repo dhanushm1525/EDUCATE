@@ -1,3 +1,4 @@
+
 import { ICourseProgressRepository } from "../../../domain/repositories/courseRepositories/ICourseProgressRepository";
 import { IEnrollmentRepository } from "../../../domain/repositories/courseRepositories/IEnrollmentRepository";
 import { IChapterRepository } from "../../../domain/repositories/courseRepositories/IChapterRepository";
@@ -37,12 +38,12 @@ export class CompleteLessonUseCase implements ICompleteLessonUseCase {
       const completedLessons = alreadyCompleted
         ? existing.completedLessons
         : [
-            ...existing.completedLessons,
-            {
-              lessonId,
-              completedAt: new Date(),
-            },
-          ];
+          ...existing.completedLessons,
+          {
+            lessonId,
+            completedAt: new Date(),
+          },
+        ];
 
       await this._progressRepository.update(existing.progressId, {
         completedLessons,
@@ -63,6 +64,7 @@ export class CompleteLessonUseCase implements ICompleteLessonUseCase {
         },
       ],
       completedAssignments: [],
+      completedWrittenAssignments: [],
       videoProgress: [],
       lastAccessedLessonId: lessonId,
       createdAt: new Date(),

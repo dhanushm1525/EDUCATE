@@ -18,23 +18,32 @@ export class S3WrittenAssignmentFileKeyPolicy
         ].join("/");
     }
 
+
     isOwnedByStudent(
         key: string,
         courseId: string,
         writtenAssignmentId: string,
         userId: string,
     ): boolean {
-        const expectedPrefix = [
-            "written-assignments",
-            courseId,
-            writtenAssignmentId,
-            userId,
-            "",
-        ].join("/");
+        const segments = key.split("/");
+
+        if (segments.length !== 5) {
+            return false;
+        }
+
+        const [folder, keyCourseId, keyAssignmentId, keyUserId, fileName] =
+            segments;
+
+        const uuidPdfPattern =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/i;
 
         return (
-            key.startsWith(expectedPrefix) &&
-            key.toLowerCase().endsWith(".pdf")
+            folder === "written-assignments" &&
+            keyCourseId === courseId &&
+            keyAssignmentId === writtenAssignmentId &&
+            keyUserId === userId &&
+            uuidPdfPattern.test(fileName)
         );
     }
+
 }

@@ -1,7 +1,11 @@
+
 import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
+import { WrittenAssignmentSubmissionStatus } from "../../../domain/entities/WrittenAssignmentSubmission";
+
 import { IWrittenAssignmentRepository } from "../../../domain/repositories/courseRepositories/IWrittenAssignmentRepository";
+import { IWrittenAssignmentSubmissionRepository } from "../../../domain/repositories/courseRepositories/IWrittenAssignmentSubmissionRepository";
 import { ILessonRepository } from "../../../domain/repositories/courseRepositories/ILessonRepository";
 import { IChapterRepository } from "../../../domain/repositories/courseRepositories/IChapterRepository";
 
@@ -17,10 +21,13 @@ import { IGenerateWrittenAssignmentUploadUrlUseCase } from "../../interfaces/wri
 
 export class GenerateWrittenAssignmentUploadUrlUseCase
     implements IGenerateWrittenAssignmentUploadUrlUseCase {
+
     private readonly _uploadUrlExpiry = 300;
+    private readonly _resubmissionGracePeriod = 24 * 60 * 60 * 1000;
 
     constructor(
         private readonly _writtenAssignmentRepository: IWrittenAssignmentRepository,
+        private readonly _submissionRepository: IWrittenAssignmentSubmissionRepository,
         private readonly _lessonRepository: ILessonRepository,
         private readonly _chapterRepository: IChapterRepository,
         private readonly _studentCourseAccessService: IStudentCourseAccessService,
@@ -64,10 +71,33 @@ export class GenerateWrittenAssignmentUploadUrlUseCase
             throw new AppError("Chapter not found", HttpStatusCode.NOT_FOUND);
         }
 
-        // Verifies active enrollment for students and teachers learning as students.
+        // Verify active enrollment for students and teachers learning as students.
         await this._studentCourseAccessService.getEnrolledCourse(
             userId,
             chapter.courseId,
+        );
+
+        const existingSubmission =
+            await this._submissionRepository.findByAssignmentAndUser(
+                assignment.writtenAssignmentId,
+                userId,
+            );
+
+        if (
+            existingSubmission?.status ===
+            WrittenAssignmentSubmissionStatus.APPROVED
+        ) {
+            throw new AppError(
+                "This written assignment has already been approved",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        // Initial submissions stop at the deadline.
+        // Existing submissions can be replaced for another 24 hours.
+        this.validateDeadline(
+            assignment.dueDate,
+            existingSubmission !== null,
         );
 
         const key = this._fileKeyPolicy.createKey(
@@ -102,6 +132,44 @@ export class GenerateWrittenAssignmentUploadUrlUseCase
         ) {
             throw new AppError(
                 "Please provide a valid PDF filename",
+                HttpStatusCode.BAD_REQUEST,
+            );
+        }
+    }
+
+    private validateDeadline(
+        dueDate: Date | null | undefined,
+        isResubmission: boolean,
+    ): void {
+        if (!dueDate) {
+            return;
+        }
+
+        const deadline = dueDate.getTime();
+
+        if (!Number.isFinite(deadline)) {
+            throw new AppError(
+                "Invalid assignment deadline",
+                HttpStatusCode.INTERNAL_SERVER_ERROR,
+            );
+        }
+
+        const now = Date.now();
+
+        if (now <= deadline) {
+            return;
+        }
+
+        if (!isResubmission) {
+            throw new AppError(
+                "The deadline has passed. Initial submissions are no longer accepted",
+                HttpStatusCode.BAD_REQUEST,
+            );
+        }
+
+        if (now > deadline + this._resubmissionGracePeriod) {
+            throw new AppError(
+                "The 24-hour resubmission period has expired",
                 HttpStatusCode.BAD_REQUEST,
             );
         }
