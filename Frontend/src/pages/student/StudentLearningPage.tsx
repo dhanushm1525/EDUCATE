@@ -14,6 +14,7 @@ import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 import LearningSidebar from "../../components/student/learning/LearningSidebar";
 import LessonContentViewer from "../../components/student/learning/LessonContentViewer";
 import AssignmentPanel from "../../components/student/learning/AssignmentPanel";
+import WrittenAssignmentPanel from "../../components/student/learning/WrittenAssignmentPanel";
 
 import { courseService } from "../../services/course.service";
 import { lessonService } from "../../services/lesson.service";
@@ -434,6 +435,13 @@ export default function StudentLearningPage({ isTeacher = false }: StudentLearni
 
                   <AssignmentPanel
                     key={selectedLesson.lessonId}
+                    lessonId={selectedLesson.lessonId}
+                    onAssignmentSubmitted={refreshCourseProgress}
+                  />
+
+                  <WrittenAssignmentPanel
+                    key={`written-${selectedLesson.lessonId}`}
+                    courseId={courseId!}
                     lessonId={selectedLesson.lessonId}
                     onAssignmentSubmitted={refreshCourseProgress}
                   />

@@ -1,4 +1,4 @@
-import { BookOpen, Pencil, PlayCircle, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, PlayCircle, Trash2, ClipboardList, FileText } from "lucide-react";
 
 import { LessonType } from "../../../constants/lesson";
 
@@ -9,9 +9,16 @@ interface LessonListProps {
   onEdit: (lesson: Lesson) => void;
   onDelete: (lesson: Lesson) => void;
   onAssignment: (lesson: Lesson) => void;
+  onWrittenAssignments: (lesson: Lesson) => void;
 }
 
-export function LessonList({ lessons, onEdit, onDelete, onAssignment }: LessonListProps) {
+export function LessonList({
+  lessons,
+  onEdit,
+  onDelete,
+  onAssignment,
+  onWrittenAssignments,
+}: LessonListProps) {
   if (lessons.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-slate-700 p-6 text-center">
@@ -28,7 +35,7 @@ export function LessonList({ lessons, onEdit, onDelete, onAssignment }: LessonLi
         return (
           <div
             key={lesson.lessonId}
-            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800 text-xs text-slate-400">
               {lesson.order}
@@ -53,29 +60,43 @@ export function LessonList({ lessons, onEdit, onDelete, onAssignment }: LessonLi
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onAssignment(lesson)}
-              className="rounded-md px-2 py-1.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
-            >
-              Assignment
-            </button>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onAssignment(lesson)}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <ClipboardList size={14} />
+                Quiz
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onEdit(lesson)}
-              className="rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
-            >
-              <Pencil size={14} />
-            </button>
+              <button
+                type="button"
+                onClick={() => onWrittenAssignments(lesson)}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-violet-400 hover:bg-violet-500/10 hover:text-violet-300"
+              >
+                <FileText size={14} />
+                Written Assignments
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onDelete(lesson)}
-              className="rounded-md p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
-            >
-              <Trash2 size={14} />
-            </button>
+              <button
+                type="button"
+                onClick={() => onEdit(lesson)}
+                className="rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-label={`Edit ${lesson.title}`}
+              >
+                <Pencil size={14} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDelete(lesson)}
+                className="rounded-md p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                aria-label={`Delete ${lesson.title}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
           </div>
         );
       })}

@@ -1,3 +1,4 @@
+
 export const API_ROUTES = {
   auth: {
     register: "/auth/register",
@@ -18,7 +19,6 @@ export const API_ROUTES = {
 
   storage: {
     profileImageUploadUrl: "/storage/profile-image/upload-url",
-
     profileImage: "/storage/profile-image",
   },
 
@@ -32,33 +32,22 @@ export const API_ROUTES = {
     pending: "/courses/pending",
 
     byId: (courseId: string) => `/courses/${courseId}`,
-
     manage: (courseId: string) => `/courses/${courseId}/manage`,
-
     submit: (courseId: string) => `/courses/${courseId}/submit`,
-
     approve: (courseId: string) => `/courses/${courseId}/approve`,
-
     reject: (courseId: string) => `/courses/${courseId}/reject`,
-
     unpublish: (courseId: string) => `/courses/${courseId}/unpublish`,
-
     learningContent: (courseId: string) => `/courses/${courseId}/learning-content`,
-
     thumbnailUploadUrl: (courseId: string) => `/courses/${courseId}/thumbnail/upload-url`,
-
     studentById: (courseId: string) => `/courses/${courseId}/student`,
-
     studentLearningContent: (courseId: string) =>
       `/courses/${courseId}/student/learning-content`,
-
-    
   },
 
   chapters: {
     byCourse: (courseId: string) => `/courses/${courseId}/chapters`,
-
-    byId: (courseId: string, chapterId: string) => `/courses/${courseId}/chapters/${chapterId}`,
+    byId: (courseId: string, chapterId: string) =>
+      `/courses/${courseId}/chapters/${chapterId}`,
   },
 
   lessons: {
@@ -80,12 +69,12 @@ export const API_ROUTES = {
 
   assignments: {
     byLesson: (lessonId: string) => `/lessons/${lessonId}/assignment`,
-
     byId: (assignmentId: string) => `/assignments/${assignmentId}`,
 
     // Teacher APIs
     teacher: {
-      submissions: (assignmentId: string) => `/teacher/assignments/${assignmentId}/submissions`,
+      submissions: (assignmentId: string) =>
+        `/teacher/assignments/${assignmentId}/submissions`,
 
       submissionDetail: (assignmentId: string, submissionId: string) =>
         `/teacher/assignments/${assignmentId}/submissions/${submissionId}`,
@@ -97,15 +86,18 @@ export const API_ROUTES = {
     },
 
     // Student APIs
-
     student: {
-      byLesson: (lessonId: string) => `/assignments/student/lessons/${lessonId}/assignment`,
+      byLesson: (lessonId: string) =>
+        `/assignments/student/lessons/${lessonId}/assignment`,
 
-      start: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/start`,
+      start: (assignmentId: string) =>
+        `/assignments/student/assignments/${assignmentId}/start`,
 
-      submit: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/submit`,
+      submit: (assignmentId: string) =>
+        `/assignments/student/assignments/${assignmentId}/submit`,
 
-      results: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/results`,
+      results: (assignmentId: string) =>
+        `/assignments/student/assignments/${assignmentId}/results`,
 
       saveAnswers: (assignmentId: string, submissionId: string) =>
         `/assignments/student/assignments/${assignmentId}/attempts/${submissionId}/answers`,
@@ -114,40 +106,35 @@ export const API_ROUTES = {
 
   enrollments: {
     base: "/enrollments",
-
     enroll: (courseId: string) => `/enrollments/${courseId}`,
-
     myCourses: "/enrollments/my-courses",
   },
 
   teacher: {
-    submissions: (assignmentId: string) => `/teacher/assignments/${assignmentId}/submissions`,
+    submissions: (assignmentId: string) =>
+      `/teacher/assignments/${assignmentId}/submissions`,
 
     submissionDetail: (assignmentId: string, submissionId: string) =>
       `/teacher/assignments/${assignmentId}/submissions/${submissionId}`,
 
-    gradeSubmission: (assignmentId: string, submissionId: string) =>
-      `/teacher/assignments/${assignmentId}/submissions/${submissionId}/grade`,
+       gradeSubmission: (assignmentId: string, submissionId: string) =>
+        `/teacher/assignments/${assignmentId}/submissions/${submissionId}/grade`,
   },
 
   adminUsers: {
     base: "/admin/users",
-
     updateStatus: (userId: string) => `/admin/users/${userId}/status`,
   },
 
   teacherApplications: {
     base: "/teacher-applications",
-
     pending: "/teacher-applications/pending",
-
     myApplication: "/teacher-applications/my-application",
-
     uploadUrl: "/teacher-applications/upload-url",
-
-    approve: (applicationId: string) => `/teacher-applications/${applicationId}/approve`,
-
-    reject: (applicationId: string) => `/teacher-applications/${applicationId}/reject`,
+    approve: (applicationId: string) =>
+      `/teacher-applications/${applicationId}/approve`,
+    reject: (applicationId: string) =>
+      `/teacher-applications/${applicationId}/reject`,
   },
 
   courseProgress: {
@@ -161,5 +148,36 @@ export const API_ROUTES = {
 
     videoProgress: (courseId: string, lessonId: string) =>
       `/course-progress/${courseId}/lessons/${lessonId}/video-progress`,
+  },
+
+  writtenAssignments: {
+    // TEACHER
+    byLesson: (lessonId: string) =>
+      `/lessons/${lessonId}/written-assignments`,
+
+    teacher: {
+      all: "/written-assignments/teacher",
+
+      submissions: (writtenAssignmentId: string) =>
+        `/written-assignments/${writtenAssignmentId}/submissions`,
+
+      downloadUrl: (submissionId: string) =>
+        `/written-assignments/submissions/${submissionId}/download-url`,
+
+      review: (submissionId: string) =>
+        `/written-assignments/submissions/${submissionId}/review`,
+    },
+
+    // STUDENT AND ENROLLED TEACHER
+    student: {
+      byCourse: (courseId: string) =>
+        `/courses/${courseId}/student/written-assignments`,
+
+      uploadUrl: (writtenAssignmentId: string) =>
+        `/written-assignments/${writtenAssignmentId}/upload-url`,
+
+      confirmSubmission: (writtenAssignmentId: string) =>
+        `/written-assignments/${writtenAssignmentId}/submissions`,
+    },
   },
 } as const;

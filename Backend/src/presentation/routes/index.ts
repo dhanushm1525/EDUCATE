@@ -53,9 +53,7 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
 
   router.use("/course-progress", createCourseProgressRoutes(dependencies));
 
-  router.use("/", createAssignmentRoutes(dependencies));
-
   router.use("/", createWrittenAssignmentRoutes(dependencies));
-  
+
   return router;
 };

@@ -570,6 +570,11 @@ export default function LessonManagementPage() {
                   `/teacher/courses/${courseId}/chapters/${chapterId}/lessons/${lesson.lessonId}/assignment`,
                 );
               }}
+              onWrittenAssignments={(lesson) => {
+                navigate(
+                  `/teacher/courses/${courseId}/chapters/${chapterId}/lessons/${lesson.lessonId}/written-assignments`,
+                );
+              }}
             />
           )}
         </main>

@@ -3,6 +3,7 @@ import {
   BookOpen,
   PlusCircle,
   FileText,
+  ClipboardList,
   MessageSquare,
   Wallet,
   User,
@@ -45,6 +46,12 @@ const menuItems = [
     name: "Assignments",
     path: "/teacher/assignments",
     icon: FileText,
+  },
+
+  {
+    name: "Written Assignments",
+    path: "/teacher/written-assignments",
+    icon: ClipboardList,
   },
   {
     name: "Q&A",

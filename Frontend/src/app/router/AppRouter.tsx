@@ -34,6 +34,11 @@ import TeacherCoursesPage from "../../pages/teacher/TeacherCoursesPage";
 import TeacherMyLearningPage from "../../pages/teacher/TeacherMyLearningPage";
 import TeacherLearningPage from "../../pages/teacher/TeacherLearningPage";
 
+import WrittenAssignmentManagementPage from "../../pages/teacher/WrittenAssignmentManagementPage";
+import TeacherWrittenAssignmentSubmissionDetailPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionDetailPage";
+
+import TeacherWrittenAssignmentsPage from "../../pages/teacher/TeacherWrittenAssignmentsPage";
+
 // Admin pages
 import AdminDashboard from "../../pages/admin/AdminDashboard";
 import AdminProfilePage from "../../components/admin/AdminProfilePage";
@@ -50,6 +55,7 @@ import AdminLayout from "../../components/admin/AdminLayout";
 // Route guards
 import RoleRoute from "./RoleRoute";
 import PublicRoute from "./PublicRoute";
+import TeacherWrittenAssignmentSubmissionsPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionsPage";
 
 export function AppRouter() {
   return (
@@ -118,6 +124,23 @@ export function AppRouter() {
         />
 
         <Route path="/teacher/assignments" element={<TeacherAssignmentOverviewPage />} />
+
+        <Route
+          path="/teacher/courses/:courseId/chapters/:chapterId/lessons/:lessonId/written-assignments"
+          element={<WrittenAssignmentManagementPage />}
+        />
+
+        <Route
+          path="/teacher/written-assignments/:writtenAssignmentId/submissions/:submissionId"
+          element={<TeacherWrittenAssignmentSubmissionDetailPage />}
+        />
+
+        <Route path="/teacher/written-assignments" element={<TeacherWrittenAssignmentsPage />} />
+
+        <Route
+          path="/teacher/written-assignments/:writtenAssignmentId/submissions"
+          element={<TeacherWrittenAssignmentSubmissionsPage />}
+        />
       </Route>
 
       {/* Admin routes */}

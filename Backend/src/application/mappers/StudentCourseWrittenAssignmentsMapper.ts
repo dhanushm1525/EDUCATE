@@ -1,7 +1,9 @@
+
 import { Course } from "../../domain/entities/Course";
 import { Chapter } from "../../domain/entities/Chapter";
 import { Lesson } from "../../domain/entities/Lesson";
 import { WrittenAssignment } from "../../domain/entities/WrittenAssignment";
+import { WrittenAssignmentSubmission } from "../../domain/entities/WrittenAssignmentSubmission";
 
 import {
     StudentCourseWrittenAssignmentsDTO,
@@ -16,6 +18,7 @@ export class StudentCourseWrittenAssignmentsMapper {
         chapters: Chapter[],
         lessons: Lesson[],
         assignments: WrittenAssignment[],
+        submissionsByAssignmentId: Map<string, WrittenAssignmentSubmission>,
     ): StudentCourseWrittenAssignmentsDTO {
         if (!course.courseId) {
             throw new Error("Course ID is missing");
@@ -37,23 +40,50 @@ export class StudentCourseWrittenAssignmentsMapper {
                             throw new Error("Lesson ID is missing");
                         }
 
-                        const assignmentDTOs: StudentWrittenAssignmentDTO[] = assignments
-                            .filter((assignment) => assignment.lessonId === lesson.lessonId)
-                            .map((assignment) => {
-                                if (!assignment.writtenAssignmentId) {
-                                    throw new Error("Written assignment ID is missing");
-                                }
+                        const assignmentDTOs: StudentWrittenAssignmentDTO[] =
+                            assignments
+                                .filter(
+                                    (assignment) =>
+                                        assignment.lessonId === lesson.lessonId,
+                                )
+                                .map((assignment) => {
+                                    if (!assignment.writtenAssignmentId) {
+                                        throw new Error(
+                                            "Written assignment ID is missing",
+                                        );
+                                    }
 
-                                return {
-                                    writtenAssignmentId: assignment.writtenAssignmentId,
-                                    lessonId: assignment.lessonId,
-                                    title: assignment.title,
-                                    description: assignment.description,
-                                    maxMarks: assignment.maxMarks,
-                                    dueDate: assignment.dueDate,
-                                    isRequired: assignment.isRequired,
-                                };
-                            });
+                                    const submission =
+                                        submissionsByAssignmentId.get(
+                                            assignment.writtenAssignmentId,
+                                        );
+
+                                    return {
+                                        writtenAssignmentId:
+                                            assignment.writtenAssignmentId,
+                                        lessonId: assignment.lessonId,
+                                        title: assignment.title,
+                                        description: assignment.description,
+                                        maxMarks: assignment.maxMarks,
+                                        dueDate: assignment.dueDate,
+                                        isRequired: assignment.isRequired,
+                                        ...(submission && {
+                                            submission: {
+                                                submissionId:
+                                                    submission.submissionId,
+                                                status: submission.status,
+                                                submittedAt:
+                                                    submission.submittedAt,
+                                                reviewedAt:
+                                                    submission.reviewedAt,
+                                                marksAwarded:
+                                                    submission.marksAwarded,
+                                                teacherFeedback:
+                                                    submission.teacherFeedback,
+                                            },
+                                        }),
+                                    };
+                                });
 
                         return {
                             lessonId: lesson.lessonId,

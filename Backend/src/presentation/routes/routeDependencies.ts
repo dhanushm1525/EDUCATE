@@ -108,6 +108,7 @@ export interface RouteDependencies {
     reviewSubmission: RouteController;
     getTeacherSubmissions: RouteController;
     generateTeacherDownloadUrl: RouteController;
+    getTeacherAssignments: RouteController;
 };
 
 }

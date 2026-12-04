@@ -32,6 +32,15 @@ export const createWrittenAssignmentRoutes = (
         ),
     );
 
+    router.get(
+        "/written-assignments/teacher",
+        dependencies.authenticateUser,
+        roleMiddleware(UserRole.TEACHER),
+        dependencies.writtenAssignments.getTeacherAssignments.handle.bind(
+            dependencies.writtenAssignments.getTeacherAssignments,
+        ),
+    );
+
     // ========================================
     // TEACHER REVIEW ROUTES
     // ========================================
@@ -88,6 +97,14 @@ export const createWrittenAssignmentRoutes = (
     );
 
 
+    router.get(
+        "/courses/:courseId/written-assignments",
+        dependencies.authenticateUser,
+        roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
+        dependencies.writtenAssignments.getStudentCourseAssignments.handle.bind(
+            dependencies.writtenAssignments.getStudentCourseAssignments,
+        ),
+    );
 
 
 

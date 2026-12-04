@@ -88,6 +88,7 @@ import {
   reviewWrittenAssignmentSubmissionController,
   getTeacherWrittenAssignmentSubmissionsController,
   generateTeacherWrittenAssignmentDownloadUrlController,
+  getTeacherWrittenAssignmentsController,
 } from "./writtenAssignmentDependencies";
 
 export const apiRoutes = createApiRouter({
@@ -177,8 +178,8 @@ export const apiRoutes = createApiRouter({
   writtenAssignments: {
     create: createWrittenAssignmentController,
     getByLesson: getWrittenAssignmentsByLessonController,
-    getStudentCourseAssignments:
-      getStudentCourseWrittenAssignmentsController,
+    getTeacherAssignments: getTeacherWrittenAssignmentsController,
+    getStudentCourseAssignments:getStudentCourseWrittenAssignmentsController,
     generateUploadUrl: generateWrittenAssignmentUploadUrlController,
     confirmSubmission: confirmWrittenAssignmentSubmissionController,
     reviewSubmission: reviewWrittenAssignmentSubmissionController,

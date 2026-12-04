@@ -1,8 +1,10 @@
+
 import { IStudentCourseAccessService } from "../../interfaces/course/IStudentCourseAccessService";
 
 import { IChapterRepository } from "../../../domain/repositories/courseRepositories/IChapterRepository";
 import { ILessonRepository } from "../../../domain/repositories/courseRepositories/ILessonRepository";
 import { IWrittenAssignmentRepository } from "../../../domain/repositories/courseRepositories/IWrittenAssignmentRepository";
+import { IWrittenAssignmentSubmissionRepository } from "../../../domain/repositories/courseRepositories/IWrittenAssignmentSubmissionRepository";
 
 import { IGetStudentCourseWrittenAssignmentsUseCase } from "../../interfaces/writtenAssignment/IGetStudentCourseWrittenAssignmentsUseCase";
 
@@ -17,6 +19,7 @@ export class GetStudentCourseWrittenAssignmentsUseCase
         private readonly _chapterRepository: IChapterRepository,
         private readonly _lessonRepository: ILessonRepository,
         private readonly _writtenAssignmentRepository: IWrittenAssignmentRepository,
+        private readonly _writtenAssignmentSubmissionRepository: IWrittenAssignmentSubmissionRepository,
     ) { }
 
     async execute(
@@ -48,11 +51,38 @@ export class GetStudentCourseWrittenAssignmentsUseCase
             ? await this._writtenAssignmentRepository.findByLessonIds(lessonIds)
             : [];
 
+        const submissions = await Promise.all(
+            assignments.map((assignment) =>
+                assignment.writtenAssignmentId
+                    ? this._writtenAssignmentSubmissionRepository.findByAssignmentAndUser(
+                        assignment.writtenAssignmentId,
+                        userId,
+                    )
+                    : Promise.resolve(null),
+            ),
+        );
+
+        const submissionsByAssignmentId = new Map(
+            assignments
+                .map((assignment, index) => ({
+                    assignmentId: assignment.writtenAssignmentId,
+                    submission: submissions[index],
+                }))
+                .filter(
+                    (item): item is {
+                        assignmentId: string;
+                        submission: NonNullable<typeof item.submission>;
+                    } => Boolean(item.assignmentId && item.submission),
+                )
+                .map((item) => [item.assignmentId, item.submission]),
+        );
+
         return StudentCourseWrittenAssignmentsMapper.toDTO(
             course,
             chapters,
             lessons,
             assignments,
+            submissionsByAssignmentId,
         );
     }
 }

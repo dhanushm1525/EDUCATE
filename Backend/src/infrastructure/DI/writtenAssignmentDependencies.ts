@@ -43,6 +43,9 @@ import { GetTeacherWrittenAssignmentSubmissionsController } from "../../presenta
 import { GenerateTeacherWrittenAssignmentDownloadUrlUseCase } from "../../application/use-cases/writtenAssignment/GenerateTeacherWrittenAssignmentDownloadUrlUseCase";
 import { GenerateTeacherWrittenAssignmentDownloadUrlController } from "../../presentation/controllers/writtenAssignment/GenerateTeacherWrittenAssignmentDownloadUrlController";
 
+import { GetTeacherWrittenAssignmentsUseCase } from "../../application/use-cases/writtenAssignment/GetTeacherWrittenAssignmentsUseCase";
+import { GetTeacherWrittenAssignmentsController } from "../../presentation/controllers/writtenAssignment/GetTeacherWrittenAssignmentsController";
+
 // ============================================
 // SERVICES
 // ============================================
@@ -86,6 +89,7 @@ const getStudentCourseWrittenAssignmentsUseCase =
         chapterRepository,
         lessonRepository,
         writtenAssignmentRepository,
+        writtenAssignmentSubmissionRepository,
     );
 
 const generateWrittenAssignmentUploadUrlUseCase =
@@ -141,6 +145,15 @@ const generateTeacherWrittenAssignmentDownloadUrlUseCase =
         s3StorageService,
     );
 
+const getTeacherWrittenAssignmentsUseCase =
+    new GetTeacherWrittenAssignmentsUseCase(
+        courseRepository,
+        chapterRepository,
+        lessonRepository,
+        writtenAssignmentRepository,
+        writtenAssignmentSubmissionRepository,
+    );
+
 // ============================================
 // CONTROLLERS
 // ============================================
@@ -191,4 +204,10 @@ export const generateTeacherWrittenAssignmentDownloadUrlController =
     new GenerateTeacherWrittenAssignmentDownloadUrlController(
         generateTeacherWrittenAssignmentDownloadUrlUseCase,
         identifierValidator,
+    );
+
+
+export const getTeacherWrittenAssignmentsController =
+    new GetTeacherWrittenAssignmentsController(
+        getTeacherWrittenAssignmentsUseCase,
     );
