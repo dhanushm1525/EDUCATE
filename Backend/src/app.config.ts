@@ -1,7 +1,9 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import type { IncomingMessage } from "http";
 
 import { env } from "./infrastructure/config/env";
 import cookieParser from "cookie-parser";
@@ -32,10 +34,24 @@ app.use(
     limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    skip: (req) => req.path === "/api/payments/webhook",
   }),
 );
 
-app.use(express.json({ limit: "1mb" }));
+app.use(
+  express.json({
+    limit: "1mb",
+    verify: (req: IncomingMessage, _res, buffer) => {
+      const requestPath = req.url?.split("?")[0];
+
+      if (requestPath === "/api/payments/webhook") {
+        (
+          req as IncomingMessage & { rawBody?: Buffer }
+        ).rawBody = Buffer.from(buffer);
+      }
+    },
+  }),
+);
 
 app.use(
   express.urlencoded({

@@ -1,6 +1,6 @@
 import type { Course } from "../../types/course";
 
-import { BookOpen, LoaderCircle } from "lucide-react";
+import { BookOpen, LoaderCircle, ShieldCheck } from "lucide-react";
 
 interface CoursePurchaseCardProps {
   course: Course;
@@ -58,7 +58,7 @@ export default function CoursePurchaseCard({
 
   const isFree = course.finalPrice <= 0;
 
-  const buttonDisabled = isOwnCourse || checkingEnrollment || enrolling || (!isFree && !isEnrolled);
+  const buttonDisabled = isOwnCourse || checkingEnrollment || enrolling;
 
   return (
     <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -87,7 +87,7 @@ export default function CoursePurchaseCard({
         )}
       </div>
 
-      {/* Enrollment button */}
+      {/* Enrollment / Payment button */}
       <button
         type="button"
         onClick={isEnrolled ? onGoToLearning : onEnroll}
@@ -99,8 +99,11 @@ export default function CoursePurchaseCard({
         ) : checkingEnrollment || enrolling ? (
           <>
             <LoaderCircle size={17} className="animate-spin" />
-
-            {checkingEnrollment ? "Checking enrollment..." : "Enrolling..."}
+            {checkingEnrollment
+              ? "Checking enrollment..."
+              : isFree
+                ? "Enrolling..."
+                : "Processing payment..."}
           </>
         ) : isEnrolled ? (
           <>
@@ -110,13 +113,14 @@ export default function CoursePurchaseCard({
         ) : isFree ? (
           "Enroll for free"
         ) : (
-          "Payment coming soon"
+          `Pay ${formatPrice(course.finalPrice)}`
         )}
       </button>
 
-      {!isFree && !isEnrolled && (
-        <p className="mt-2 text-center text-xs text-slate-400">
-          Online payment will be available soon.
+      {!isFree && !isEnrolled && !isOwnCourse && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
+          <ShieldCheck size={14} />
+          Secure checkout powered by Razorpay
         </p>
       )}
 
@@ -127,19 +131,16 @@ export default function CoursePurchaseCard({
         <ul className="mt-4 space-y-3 text-sm text-slate-600">
           <li className="flex justify-between gap-3">
             <span>Level</span>
-
             <span className="font-medium text-slate-900">{course.level}</span>
           </li>
 
           <li className="flex justify-between gap-3">
             <span>Language</span>
-
             <span className="font-medium text-slate-900">{course.language || "Not specified"}</span>
           </li>
 
           <li className="flex justify-between gap-3">
             <span>Duration</span>
-
             <span className="text-right font-medium text-slate-900">
               {formatDuration(course.duration)}
             </span>
@@ -147,7 +148,6 @@ export default function CoursePurchaseCard({
 
           <li className="flex justify-between gap-3">
             <span>Students</span>
-
             <span className="font-medium text-slate-900">{course.totalStudents ?? 0}</span>
           </li>
         </ul>

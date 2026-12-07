@@ -91,6 +91,14 @@ export interface RouteDependencies {
     getMine: RouteController;
   };
 
+
+  payments: {
+  createOrder: RouteController;
+  verify: RouteController;
+  webhook: RouteController;
+};
+
+
   courseProgress: {
     recordAccess: RouteController;
     completeLesson: RouteController;
@@ -109,6 +117,6 @@ export interface RouteDependencies {
     getTeacherSubmissions: RouteController;
     generateTeacherDownloadUrl: RouteController;
     getTeacherAssignments: RouteController;
-};
+  };
 
 }

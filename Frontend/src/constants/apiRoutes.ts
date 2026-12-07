@@ -110,6 +110,12 @@ export const API_ROUTES = {
     myCourses: "/enrollments/my-courses",
   },
 
+  payments: {
+    createOrder: (courseId: string) =>
+      `/payments/courses/${courseId}/order`,
+    verify: "/payments/verify",
+  },
+
   teacher: {
     submissions: (assignmentId: string) =>
       `/teacher/assignments/${assignmentId}/submissions`,
@@ -117,8 +123,8 @@ export const API_ROUTES = {
     submissionDetail: (assignmentId: string, submissionId: string) =>
       `/teacher/assignments/${assignmentId}/submissions/${submissionId}`,
 
-       gradeSubmission: (assignmentId: string, submissionId: string) =>
-        `/teacher/assignments/${assignmentId}/submissions/${submissionId}/grade`,
+    gradeSubmission: (assignmentId: string, submissionId: string) =>
+      `/teacher/assignments/${assignmentId}/submissions/${submissionId}/grade`,
   },
 
   adminUsers: {

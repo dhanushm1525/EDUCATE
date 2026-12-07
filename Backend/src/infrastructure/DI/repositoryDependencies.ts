@@ -20,6 +20,8 @@ import { MongoAssignmentRepository } from "../repositories/MongoAssignmentReposi
 import { MongoWrittenAssignmentRepository } from "../repositories/MongoWrittenAssignmentRepository";
 import { MongoWrittenAssignmentSubmissionRepository } from "../repositories/MongoWrittenAssignmentSubmissionRepository";
 
+import { MongoPaymentRepository } from "../repositories/MongoPaymentRepository";
+
 export const userRepository = new MongoUserRepository();
 
 export const courseRepository = new MongoCourseRepository();
@@ -34,6 +36,8 @@ export const teacherApplicationRepository = new MongoTeacherApplicationRepositor
 
 export const enrollmentRepository = new MongoEnrollmentRepository();
 
+export const paymentRepository = new MongoPaymentRepository();
+
 export const assignmentSubmissionRepository = new MongoAssignmentSubmissionRepository();
 
 export const courseProgressRepository = new MongoCourseProgressRepository();
@@ -43,3 +47,4 @@ export const assignmentRepository = new MongoAssignmentRepository();
 export const writtenAssignmentRepository = new MongoWrittenAssignmentRepository();
 
 export const writtenAssignmentSubmissionRepository = new MongoWrittenAssignmentSubmissionRepository();
+

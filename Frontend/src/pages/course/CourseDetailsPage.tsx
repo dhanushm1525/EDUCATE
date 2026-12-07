@@ -5,8 +5,11 @@ import { usePublishedCourse } from "../../hooks/usePublishedCourse";
 import CourseDetailsContent from "../../components/course/CourseDetailsContent";
 
 import { enrollmentService } from "../../services/enrollment.service";
+import { paymentService } from "../../services/payment.service";
+
 import { useAuthStore } from "../../store/authStore";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { loadRazorpayCheckout } from "../../utils/razorpay";
 
 export default function CourseDetailsPage() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -15,8 +18,8 @@ export default function CourseDetailsPage() {
   const { course, isLoading, errorMessage } = usePublishedCourse(courseId);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
   const user = useAuthStore((state) => state.user);
+
   const courseTeacherId = course?.teacherId;
   const isOwnCourse = Boolean(user && courseTeacherId === user.id);
 
@@ -81,16 +84,99 @@ export default function CourseDetailsPage() {
       return;
     }
 
+    if (isEnrolled || enrolling) return;
+
+    setEnrollmentError(null);
+
+    // PAID COURSE
     if (course.finalPrice > 0) {
-      setEnrollmentError("Online payment for paid courses is not available yet.");
+      try {
+        setEnrolling(true);
+
+        await loadRazorpayCheckout();
+
+        // Backend calculates the amount and creates the order.
+        const order = await paymentService.createOrder(courseId);
+
+        const Razorpay = window.Razorpay;
+
+        if (!Razorpay) {
+          throw new Error("Razorpay Checkout is unavailable");
+        }
+
+        let verificationStarted = false;
+
+        const checkout = new Razorpay({
+          key: order.razorpayKeyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: "EDUCATE",
+          description: `Enrollment for ${course.title}`,
+          order_id: order.razorpayOrderId,
+
+          handler: (response) => {
+            verificationStarted = true;
+
+            void (async () => {
+              try {
+                const result = await paymentService.verifyPayment({
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                });
+
+                if (result.enrollment.status !== "active") {
+                  throw new Error(
+                    "Payment was verified, but enrollment is not active. Please contact support.",
+                  );
+                }
+
+                setIsEnrolled(true);
+                navigate(learningRoute);
+              } catch (error) {
+                setEnrollmentError(getApiErrorMessage(error));
+              } finally {
+                setEnrolling(false);
+              }
+            })();
+          },
+
+          modal: {
+            ondismiss: () => {
+              if (!verificationStarted) {
+                setEnrolling(false);
+              }
+            },
+          },
+
+          theme: {
+            color: "#4f46e5",
+          },
+        });
+
+        // Handle failed Razorpay payments.
+        checkout.on("payment.failed", (response) => {
+          const failureMessage =
+            response.error.description ||
+            response.error.reason ||
+            "Payment failed. Please try again.";
+
+          setEnrollmentError(failureMessage);
+          setEnrolling(false);
+        });
+
+        checkout.open();
+      } catch (error) {
+        setEnrollmentError(getApiErrorMessage(error));
+        setEnrolling(false);
+      }
+
       return;
     }
 
-    if (isEnrolled || enrolling) return;
-
+    // FREE COURSE
     try {
       setEnrolling(true);
-      setEnrollmentError(null);
 
       await enrollmentService.enroll(courseId);
 
@@ -154,7 +240,7 @@ export default function CourseDetailsPage() {
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <Link to="/courses" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-          ← Back to courses
+          Back to courses
         </Link>
       </div>
 

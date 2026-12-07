@@ -14,6 +14,7 @@ import { createAdminUserRoutes } from "./adminUserRoutes";
 import type { RouteDependencies } from "./routeDependencies";
 import { createCourseProgressRoutes } from "./courseProgressRoutes";
 import { createWrittenAssignmentRoutes } from "./writtenAssignmentRoutes";
+import { createPaymentRoutes } from "./paymentRoutes";
 
 export const createApiRouter = (dependencies: RouteDependencies) => {
   const router = Router();
@@ -48,6 +49,8 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   router.use("/", createAssignmentRoutes(dependencies));
 
   router.use("/enrollments", createEnrollmentRoutes(dependencies));
+
+  router.use("/payments", createPaymentRoutes(dependencies));
 
   router.use("/admin/users", createAdminUserRoutes(dependencies));
 

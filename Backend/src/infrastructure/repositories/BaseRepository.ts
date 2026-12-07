@@ -31,6 +31,19 @@ export abstract class BaseRepository<TDocument extends Document> {
       .exec();
   }
 
+
+  protected async findOneAndUpdateDocument(
+  filter: QueryFilter<TDocument>,
+  update: UpdateQuery<TDocument>,
+): Promise<TDocument | null> {
+  return this.model
+    .findOneAndUpdate(filter, update, {
+      new: true,
+      runValidators: true,
+    })
+    .exec();
+}
+
   protected async deleteByIdDocument(id: string): Promise<boolean> {
     const result = await this.model.deleteOne({ _id: id }).exec();
     return result.deletedCount > 0;

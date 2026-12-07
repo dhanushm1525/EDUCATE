@@ -12,6 +12,9 @@ const requiredEnv = [
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
   "AWS_S3_BUCKET_NAME",
+  "RAZORPAY_KEY_ID",
+  "RAZORPAY_KEY_SECRET",
+  
 ];
 
 for (const key of requiredEnv) {
@@ -57,4 +60,10 @@ export const env = {
   awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
 
   awsS3BucketName: process.env.AWS_S3_BUCKET_NAME!,
+
+  razorpayKeyId: process.env.RAZORPAY_KEY_ID!,
+
+  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET!,
+
+  razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
 };

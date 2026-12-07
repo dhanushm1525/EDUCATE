@@ -90,6 +90,13 @@ import {
   generateTeacherWrittenAssignmentDownloadUrlController,
   getTeacherWrittenAssignmentsController,
 } from "./writtenAssignmentDependencies";
+import {
+  createPaymentOrderController,
+  verifyPaymentController,
+  handlePaymentWebhookController,
+} from "./paymentDependencies";
+
+
 
 export const apiRoutes = createApiRouter({
   authenticateUser,
@@ -179,7 +186,7 @@ export const apiRoutes = createApiRouter({
     create: createWrittenAssignmentController,
     getByLesson: getWrittenAssignmentsByLessonController,
     getTeacherAssignments: getTeacherWrittenAssignmentsController,
-    getStudentCourseAssignments:getStudentCourseWrittenAssignmentsController,
+    getStudentCourseAssignments: getStudentCourseWrittenAssignmentsController,
     generateUploadUrl: generateWrittenAssignmentUploadUrlController,
     confirmSubmission: confirmWrittenAssignmentSubmissionController,
     reviewSubmission: reviewWrittenAssignmentSubmissionController,
@@ -190,6 +197,12 @@ export const apiRoutes = createApiRouter({
   enrollments: {
     enroll: enrollInCourseController,
     getMine: getMyEnrolledCoursesController,
+  },
+
+  payments: {
+    createOrder: createPaymentOrderController,
+    verify: verifyPaymentController,
+    webhook: handlePaymentWebhookController,
   },
   courseProgress: courseProgressControllers,
 

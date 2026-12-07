@@ -1,0 +1,97 @@
+
+import {
+  IVerifyPaymentUseCase,
+  VerifyPaymentInput,
+} from "../../interfaces/payment/IVerifyPaymentUseCase";
+
+import { IPaymentRepository } from "../../../domain/repositories/paymentRepositories/IPaymentRepository";
+import { IPaymentGateway } from "../../interfaces/services/IPaymentGateway";
+import { IPaidEnrollmentTransaction } from "../../interfaces/services/IPaidEnrollmentTransaction";
+
+import { PaymentStatus } from "../../../domain/entities/Payment";
+import { AppError } from "../../../shared/errors/AppError";
+import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
+
+export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
+  constructor(
+    private readonly _paymentRepository: IPaymentRepository,
+    private readonly _paymentGateway: IPaymentGateway,
+    private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
+  ) {}
+
+  async execute(
+    userId: string,
+    input: VerifyPaymentInput,
+  ) {
+    const payment = await this._paymentRepository.findByRazorpayOrderId(
+      input.razorpayOrderId,
+    );
+
+    if (!payment) {
+      throw new AppError("Payment record not found", HttpStatusCode.NOT_FOUND);
+    }
+
+    if (payment.userId !== userId) {
+      throw new AppError("You are not authorized to verify this payment", HttpStatusCode.FORBIDDEN);
+    }
+
+    if (payment.status === PaymentStatus.PAID) {
+      if (payment.razorpayPaymentId !== input.razorpayPaymentId) {
+        throw new AppError("Payment was completed with another payment ID", HttpStatusCode.CONFLICT);
+      }
+
+      return this._paidEnrollmentTransaction.execute({
+        paymentRecordId: payment.paymentId!,
+        razorpayPaymentId: input.razorpayPaymentId,
+        userId,
+        courseId: payment.courseId,
+      });
+    }
+
+    if (
+      payment.status !== PaymentStatus.CREATED &&
+      payment.status !== PaymentStatus.PROCESSING
+    ) {
+      throw new AppError("Payment is not eligible for verification", HttpStatusCode.BAD_REQUEST);
+    }
+
+    const isSignatureValid = this._paymentGateway.verifyPaymentSignature(
+      input.razorpayOrderId,
+      input.razorpayPaymentId,
+      input.razorpaySignature,
+    );
+
+    if (!isSignatureValid) {
+      throw new AppError("Invalid payment signature", HttpStatusCode.BAD_REQUEST);
+    }
+
+    const razorpayPayment = await this._paymentGateway.fetchPayment(
+      input.razorpayPaymentId,
+    );
+
+    if (
+      razorpayPayment.id !== input.razorpayPaymentId ||
+      razorpayPayment.order_id !== payment.razorpayOrderId
+    ) {
+      throw new AppError("Payment details do not match the order", HttpStatusCode.BAD_REQUEST);
+    }
+
+    if (
+      razorpayPayment.amount !== payment.amount ||
+      razorpayPayment.currency !== payment.currency
+    ) {
+      throw new AppError("Payment amount or currency mismatch", HttpStatusCode.BAD_REQUEST);
+    }
+
+    if (razorpayPayment.status !== "captured") {
+      throw new AppError("Payment has not been captured", HttpStatusCode.BAD_REQUEST);
+    }
+
+    return this._paidEnrollmentTransaction.execute({
+      paymentRecordId: payment.paymentId!,
+      razorpayPaymentId: input.razorpayPaymentId,
+      userId,
+      courseId: payment.courseId,
+    });
+  }
+}

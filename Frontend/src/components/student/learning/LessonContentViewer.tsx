@@ -46,6 +46,7 @@ export default function LessonContentViewer({
       observer.disconnect();
     };
   }, [lesson.lessonId, lesson.type, lesson.content]);
+
   const handleVideoProgress = (event: React.SyntheticEvent<HTMLVideoElement>) => {
     const video = event.currentTarget;
 
@@ -58,15 +59,24 @@ export default function LessonContentViewer({
     onVideoProgress?.(lesson.lessonId, percentage);
   };
 
+  const handleVideoContextMenu = (event: React.MouseEvent<HTMLVideoElement>) => {
+    event.preventDefault();
+  };
+
   return (
     <div className="min-w-0">
       {lesson.type === "video" ? (
-        <div className="overflow-hidden rounded-2xl bg-black">
+        <div
+          className="overflow-hidden rounded-2xl bg-black"
+          onContextMenu={(event) => event.preventDefault()}
+        >
           {lesson.videoUrl ? (
             <video
               key={lesson.lessonId}
               controls
               controlsList="nodownload"
+              disablePictureInPicture
+              onContextMenu={handleVideoContextMenu}
               poster={lesson.thumbnailUrl}
               onTimeUpdate={handleVideoProgress}
               onEnded={handleVideoProgress}
@@ -101,7 +111,6 @@ export default function LessonContentViewer({
                 {lesson.content}
               </div>
 
-              {/* Observed when the student reaches the end of the reading */}
               <div ref={readingEndRef} aria-hidden="true" className="h-px w-full" />
             </>
           ) : (
