@@ -9,6 +9,7 @@ import { enrollmentService } from "../../services/enrollment.service";
 import { paymentService } from "../../services/payment.service";
 
 import { useAuthStore } from "../../store/authStore";
+import { useWishlistStore } from "../../store/wishlistStore";
 
 import { getApiErrorMessage } from "../../utils/apiError";
 import { loadRazorpayCheckout } from "../../utils/razorpay";
@@ -70,11 +71,14 @@ export default function CourseDetailsPage() {
 
       if (!enrollmentKey || !courseId) {
         setEnrolledCourseKey(null);
+
         setCheckedEnrollmentKey(null);
+
         return;
       }
 
       setEnrolledCourseKey(null);
+
       setCheckedEnrollmentKey(null);
 
       try {
@@ -118,11 +122,13 @@ export default function CourseDetailsPage() {
 
     if (!isAuthenticated) {
       navigate("/login");
+
       return;
     }
 
     if (!isLearner || !enrollmentKey) {
       setEnrollmentError("Only students and teachers can enroll in courses.");
+
       return;
     }
 
@@ -142,7 +148,8 @@ export default function CourseDetailsPage() {
 
         await loadRazorpayCheckout();
 
-        // Backend calculates the amount and creates the order.
+        // Backend calculates the amount
+        // and creates the Razorpay order.
         const order = await paymentService.createOrder(courseId);
 
         const Razorpay = window.Razorpay;
@@ -194,6 +201,14 @@ export default function CourseDetailsPage() {
                 setEnrolledCourseKey(enrollmentKey);
 
                 setCheckedEnrollmentKey(enrollmentKey);
+
+                // ============================================
+                // WISHLIST SYNCHRONIZATION
+                // ============================================
+
+                if (user?.id) {
+                  useWishlistStore.getState().removeEnrolledCourse(user.id, courseId);
+                }
 
                 navigate(learningRoute);
               } catch (error: unknown) {
@@ -258,6 +273,14 @@ export default function CourseDetailsPage() {
       setEnrolledCourseKey(enrollmentKey);
 
       setCheckedEnrollmentKey(enrollmentKey);
+
+      // ============================================
+      // WISHLIST SYNCHRONIZATION
+      // ============================================
+
+      if (user?.id) {
+        useWishlistStore.getState().removeEnrolledCourse(user.id, courseId);
+      }
 
       navigate(learningRoute);
     } catch (error: unknown) {

@@ -208,4 +208,17 @@ export const API_ROUTES = {
     adminDelete: (reviewId: string) =>
       `/admin/reviews/${reviewId}`,
   },
+
+  wishlist: {
+    add: (courseId: string) =>
+      `/wishlist/${courseId}`,
+
+    remove: (courseId: string) =>
+      `/wishlist/${courseId}`,
+
+    getMine: "/wishlist",
+
+    getStatus: (courseId: string) =>
+      `/wishlist/${courseId}/status`,
+  },
 } as const;

@@ -96,6 +96,7 @@ import {
   handlePaymentWebhookController,
 } from "./paymentDependencies";
 import { reviewControllers } from "./reviewDependencies";
+import { wishlistControllers } from "./wishlistDependencies";
 
 
 
@@ -208,6 +209,8 @@ export const apiRoutes = createApiRouter({
   courseProgress: courseProgressControllers,
 
   reviews: reviewControllers,
+
+  wishlist: wishlistControllers,
 
 
 });

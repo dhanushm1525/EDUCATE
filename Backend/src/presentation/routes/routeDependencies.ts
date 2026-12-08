@@ -130,4 +130,11 @@ export interface RouteDependencies {
     adminDelete: RouteController;
   };
 
+  wishlist: {
+    add: RouteController;
+    remove: RouteController;
+    getMine: RouteController;
+    getStatus: RouteController;
+};
+
 }

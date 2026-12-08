@@ -10,6 +10,7 @@ import {
   LogOut,
   Search,
   GraduationCap,
+  Heart,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -38,6 +39,11 @@ const menuItems = [
     icon: GraduationCap,
   },
   {
+    name: "Wishlist",
+    path: "/teacher/wishlist",
+    icon: Heart,
+  },
+  {
     name: "Create Course",
     path: "/teacher/courses/create",
     icon: PlusCircle,
@@ -47,7 +53,6 @@ const menuItems = [
     path: "/teacher/assignments",
     icon: FileText,
   },
-
   {
     name: "Written Assignments",
     path: "/teacher/written-assignments",
@@ -69,14 +74,16 @@ export default function TeacherSidebar() {
   const { logout } = useLogout();
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-slate-800 bg-[#0F172A] p-5">
-      <div className="mb-10">
+    <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-slate-800 bg-[#0F172A] p-5">
+      {/* Logo */}
+      <div className="mb-10 shrink-0">
         <h1 className="text-xl font-bold tracking-wide text-white">EDUCATE</h1>
 
         <p className="mt-1 text-xs text-slate-500">Teacher Portal</p>
       </div>
 
-      <nav className="space-y-2">
+      {/* Navigation */}
+      <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto">
         {menuItems.map(({ name, path, icon: Icon }) => (
           <NavLink
             key={path}
@@ -90,13 +97,14 @@ export default function TeacherSidebar() {
               }`
             }
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 shrink-0" />
             {name}
           </NavLink>
         ))}
       </nav>
 
-      <div className="absolute bottom-6 left-5 right-5">
+      {/* Profile and logout */}
+      <div className="mt-4 shrink-0 border-t border-slate-800 pt-4">
         <NavLink
           to="/teacher/profile"
           className="mb-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-white"

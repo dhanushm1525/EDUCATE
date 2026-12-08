@@ -24,6 +24,14 @@ import { MongoPaymentRepository } from "../repositories/MongoPaymentRepository";
 
 import { MongoReviewRepository } from "../repositories/MongoReviewRepository";
 
+import { MongoWishlistRepository } from "../repositories/MongoWishlistRepository";
+
+
+
+
+
+
+
 export const userRepository = new MongoUserRepository();
 
 export const courseRepository = new MongoCourseRepository();
@@ -51,3 +59,5 @@ export const writtenAssignmentRepository = new MongoWrittenAssignmentRepository(
 export const writtenAssignmentSubmissionRepository = new MongoWrittenAssignmentSubmissionRepository();
 
 export const reviewRepository = new MongoReviewRepository();
+
+export const wishlistRepository = new MongoWishlistRepository();

@@ -2,6 +2,8 @@ import type { Course } from "../../types/course";
 
 import { BookOpen, LoaderCircle, ShieldCheck } from "lucide-react";
 
+import WishlistButton from "../wishlist/WishlistButton";
+
 interface CoursePurchaseCardProps {
   course: Course;
   isOwnCourse: boolean;
@@ -116,6 +118,12 @@ export default function CoursePurchaseCard({
           `Pay ${formatPrice(course.finalPrice)}`
         )}
       </button>
+
+      {!isOwnCourse && !isEnrolled && !checkingEnrollment && !enrolling && (
+        <div className="mt-3">
+          <WishlistButton course={course} isEnrolled={isEnrolled} variant="full" />
+        </div>
+      )}
 
       {!isFree && !isEnrolled && !isOwnCourse && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { LogOut, GraduationCap } from "lucide-react";
+import { LogOut, GraduationCap, Heart } from "lucide-react";
 
 import { useLogout } from "../../hooks/useLogout";
 import { useAuthStore } from "../../store/authStore";
@@ -13,6 +13,7 @@ import ProfileAvatar from "../profile/ProfileAvatar";
 
 export function StudentNavbar() {
   const accessToken = useAuthStore((state) => state.accessToken);
+
   const isLoggedIn = Boolean(accessToken);
 
   const { logout } = useLogout();
@@ -53,6 +54,7 @@ export function StudentNavbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+        {/* Logo and navigation */}
         <div className="flex items-center gap-8">
           <Link
             to={isLoggedIn ? "/student" : "/"}
@@ -75,6 +77,14 @@ export function StudentNavbar() {
                 My Courses
               </NavLink>
 
+              {/* Wishlist */}
+              <NavLink to="/student/wishlist" className={navLinkClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Heart size={16} />
+                  Wishlist
+                </span>
+              </NavLink>
+
               <NavLink to="/student/become-teacher" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1.5">
                   <GraduationCap size={16} />
@@ -85,6 +95,7 @@ export function StudentNavbar() {
           )}
         </div>
 
+        {/* Authentication and profile */}
         <div className="flex items-center gap-3">
           {isLoggedIn ? (
             <>

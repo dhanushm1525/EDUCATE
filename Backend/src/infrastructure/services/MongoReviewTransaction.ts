@@ -93,18 +93,10 @@ export class MongoReviewTransaction implements IReviewTransaction {
 
                         return false;
                     }
-
-
-
-
-
                     await this.updateCourseStatistics(
                         document.courseId.toString(),
                         session,
                     );
-
-
-
                     return true;
                 },
             );

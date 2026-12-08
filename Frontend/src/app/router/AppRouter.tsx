@@ -17,6 +17,7 @@ import MyLearningPage from "../../pages/student/MyLearningPage";
 import StudentCoursesPage from "../../pages/student/StudentCoursesPage";
 import StudentLearningPage from "../../pages/student/StudentLearningPage";
 import BecomeTeacherPage from "../../pages/student/BecomeTeacherPage";
+import StudentWishlistPage from "../../pages/student/StudentWishlistPage";
 
 // Teacher pages
 import TeacherDashboard from "../../pages/teacher/TeacherDashboard";
@@ -38,6 +39,7 @@ import WrittenAssignmentManagementPage from "../../pages/teacher/WrittenAssignme
 import TeacherWrittenAssignmentSubmissionDetailPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionDetailPage";
 
 import TeacherWrittenAssignmentsPage from "../../pages/teacher/TeacherWrittenAssignmentsPage";
+import TeacherWishlistPage from "../../pages/teacher/TeacherWishlistPage";
 
 // Admin pages
 import AdminDashboard from "../../pages/admin/AdminDashboard";
@@ -85,6 +87,7 @@ export function AppRouter() {
         <Route path="/student/courses/:courseId/learn" element={<StudentLearningPage />} />
 
         <Route path="/student/become-teacher" element={<BecomeTeacherPage />} />
+        <Route path="/student/wishlist" element={<StudentWishlistPage />} />
       </Route>
 
       {/* Teacher routes */}
@@ -142,9 +145,10 @@ export function AppRouter() {
           path="/teacher/written-assignments/:writtenAssignmentId/submissions"
           element={<TeacherWrittenAssignmentSubmissionsPage />}
         />
+
+        <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
       </Route>
 
-      
       {/* Admin routes */}
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
         <Route element={<AdminLayout />}>
