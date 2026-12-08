@@ -15,6 +15,7 @@ import type { RouteDependencies } from "./routeDependencies";
 import { createCourseProgressRoutes } from "./courseProgressRoutes";
 import { createWrittenAssignmentRoutes } from "./writtenAssignmentRoutes";
 import { createPaymentRoutes } from "./paymentRoutes";
+import { createReviewRoutes } from "./reviewRoutes";
 
 export const createApiRouter = (dependencies: RouteDependencies) => {
   const router = Router();
@@ -57,6 +58,8 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   router.use("/course-progress", createCourseProgressRoutes(dependencies));
 
   router.use("/", createWrittenAssignmentRoutes(dependencies));
+
+  router.use("/", createReviewRoutes(dependencies));
 
   return router;
 };

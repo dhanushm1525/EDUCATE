@@ -32,8 +32,9 @@ export class CoursePersistenceMapper {
 
       featured: document.featured,
 
-      averageRating: document.averageRating,
-      totalStudents: document.totalStudents,
+      averageRating: document.averageRating ?? 0,
+      totalReviews: document.totalReviews ?? 0,
+      totalStudents: document.totalStudents ?? 0,
 
       status: document.status as Course["status"],
       rejectionReason: document.rejectionReason,
@@ -72,6 +73,7 @@ export class CoursePersistenceMapper {
       featured: course.featured ?? false,
 
       averageRating: course.averageRating ?? 0,
+      totalReviews: course.totalReviews ?? 0,
       totalStudents: course.totalStudents ?? 0,
 
       status: course.status,

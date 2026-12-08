@@ -57,6 +57,7 @@ export class CourseMapper {
       featured: false,
 
       averageRating: 0,
+      totalReviews: 0,
       totalStudents: 0,
 
       status: CourseStatus.DRAFT,

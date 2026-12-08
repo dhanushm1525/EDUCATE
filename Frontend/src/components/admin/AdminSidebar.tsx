@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Users,
   ClipboardList,
+  Star,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -44,6 +45,11 @@ const menuItems = [
     name: "Course Management",
     icon: Library,
     path: "/admin/courses",
+  },
+  {
+    name: "Review Management",
+    icon: Star,
+    path: "/admin/reviews",
   },
   {
     name: "Categories",

@@ -30,6 +30,7 @@ export interface CourseDocument extends Document {
   featured: boolean;
 
   averageRating: number;
+  totalReviews: number;
   totalStudents: number;
 
   status: string;
@@ -136,6 +137,12 @@ const courseSchema = new Schema(
     averageRating: {
       type: Number,
       default: 0,
+    },
+
+    totalReviews: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
 
     totalStudents: {

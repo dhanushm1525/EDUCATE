@@ -1,10 +1,15 @@
 import type { Course } from "../../types/course";
 
+import StarRating from "../review/StarRating";
+
 interface CourseOverviewProps {
   course: Course;
 }
 
 export default function CourseOverview({ course }: CourseOverviewProps) {
+  const averageRating = course.averageRating ?? 0;
+  const totalReviews = course.totalReviews ?? 0;
+
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       {/* Course thumbnail */}
@@ -38,17 +43,20 @@ export default function CourseOverview({ course }: CourseOverviewProps) {
           <p className="mt-3 text-base leading-7 text-slate-600">{course.subtitle}</p>
         )}
 
+        {/* Course statistics */}
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-100 pt-5 text-sm text-slate-600">
-          {typeof course.averageRating === "number" && course.averageRating > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="text-amber-500">★</span>
-              <span className="font-semibold text-slate-900">
-                {course.averageRating.toFixed(1)}
-              </span>
-              <span>Course rating</span>
-            </div>
-          )}
+          {/* Rating and review count */}
+          <div className="flex flex-wrap items-center gap-2">
+            <StarRating rating={averageRating} size={16} />
 
+            <span className="font-semibold text-slate-900">{averageRating.toFixed(1)}</span>
+
+            <span className="text-slate-500">
+              ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
+            </span>
+          </div>
+
+          {/* Enrollment count */}
           <div>
             <span className="font-semibold text-slate-900">{course.totalStudents ?? 0}</span>{" "}
             students enrolled

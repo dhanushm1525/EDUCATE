@@ -33,6 +33,7 @@ export class CourseResponseMapper {
 
       featured: course.featured ?? false,
       averageRating: course.averageRating ?? 0,
+      totalReviews: course.totalReviews ?? 0,
       totalStudents: course.totalStudents ?? 0,
 
       status: course.status,

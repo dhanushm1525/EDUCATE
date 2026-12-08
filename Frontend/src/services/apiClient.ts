@@ -101,6 +101,11 @@ apiClient.interceptors.response.use(
   },
 
   async (error: AxiosError) => {
+    // Cancelled requests are not application errors.
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
     if (error.response?.status !== 401 || !error.config) {
       useToastStore.getState().addToast(getApiErrorMessage(error), "error");
 

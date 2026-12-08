@@ -186,4 +186,26 @@ export const API_ROUTES = {
         `/written-assignments/${writtenAssignmentId}/submissions`,
     },
   },
+
+  reviews: {
+    create: (courseId: string) =>
+      `/courses/${courseId}/reviews`,
+
+    getByCourse: (courseId: string) =>
+      `/courses/${courseId}/reviews`,
+
+    getMine: (courseId: string) =>
+      `/courses/${courseId}/reviews/me`,
+
+    update: (reviewId: string) =>
+      `/reviews/${reviewId}`,
+
+    delete: (reviewId: string) =>
+      `/reviews/${reviewId}`,
+
+    getAll: "/admin/reviews",
+
+    adminDelete: (reviewId: string) =>
+      `/admin/reviews/${reviewId}`,
+  },
 } as const;

@@ -2,68 +2,98 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { usePublishedCourse } from "../../hooks/usePublishedCourse";
+
 import CourseDetailsContent from "../../components/course/CourseDetailsContent";
 
 import { enrollmentService } from "../../services/enrollment.service";
 import { paymentService } from "../../services/payment.service";
 
 import { useAuthStore } from "../../store/authStore";
+
 import { getApiErrorMessage } from "../../utils/apiError";
 import { loadRazorpayCheckout } from "../../utils/razorpay";
 
 export default function CourseDetailsPage() {
   const { courseId } = useParams<{ courseId: string }>();
+
   const navigate = useNavigate();
 
   const { course, isLoading, errorMessage } = usePublishedCourse(courseId);
 
+  // ============================================
+  // AUTHENTICATION
+  // ============================================
+
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
   const user = useAuthStore((state) => state.user);
 
   const courseTeacherId = course?.teacherId;
+
   const isOwnCourse = Boolean(user && courseTeacherId === user.id);
+
+  const isLearner = user?.role === "student" || user?.role === "teacher";
 
   const learningRoute =
     user?.role === "teacher" ? `/teacher/learn/${courseId}` : `/student/courses/${courseId}/learn`;
 
-  const [isEnrolled, setIsEnrolled] = useState(false);
-  const [checkingEnrollment, setCheckingEnrollment] = useState(false);
+  // ============================================
+  // ENROLLMENT STATE
+  // ============================================
+
+  const [enrolledCourseKey, setEnrolledCourseKey] = useState<string | null>(null);
+
+  const [checkedEnrollmentKey, setCheckedEnrollmentKey] = useState<string | null>(null);
+
   const [enrolling, setEnrolling] = useState(false);
+
   const [enrollmentError, setEnrollmentError] = useState<string | null>(null);
+
+  const enrollmentKey =
+    isAuthenticated && isLearner && user?.id && courseId && !isOwnCourse
+      ? `${user.id}:${courseId}`
+      : null;
+
+  const isEnrolled = Boolean(enrollmentKey && enrolledCourseKey === enrollmentKey);
+
+  const checkingEnrollment = Boolean(enrollmentKey && checkedEnrollmentKey !== enrollmentKey);
+
+  // ============================================
+  // CHECK EXISTING ENROLLMENT
+  // ============================================
 
   useEffect(() => {
     let isMounted = true;
 
-    const checkEnrollment = async () => {
-      if (courseTeacherId && user?.id === courseTeacherId) {
-        setIsEnrolled(false);
-        setCheckingEnrollment(false);
+    const checkEnrollment = async (): Promise<void> => {
+      setEnrollmentError(null);
+
+      if (!enrollmentKey || !courseId) {
+        setEnrolledCourseKey(null);
+        setCheckedEnrollmentKey(null);
         return;
       }
 
-      if (!isAuthenticated || !courseId) {
-        setIsEnrolled(false);
-        setCheckingEnrollment(false);
-        return;
-      }
+      setEnrolledCourseKey(null);
+      setCheckedEnrollmentKey(null);
 
       try {
-        setCheckingEnrollment(true);
-
         const enrolledCourses = await enrollmentService.getMyCourses();
 
         if (!isMounted) return;
 
         const alreadyEnrolled = enrolledCourses.some((item) => item.course.courseId === courseId);
 
-        setIsEnrolled(alreadyEnrolled);
-      } catch (error) {
+        setEnrolledCourseKey(alreadyEnrolled ? enrollmentKey : null);
+      } catch (error: unknown) {
         if (isMounted) {
+          setEnrolledCourseKey(null);
+
           setEnrollmentError(getApiErrorMessage(error));
         }
       } finally {
         if (isMounted) {
-          setCheckingEnrollment(false);
+          setCheckedEnrollmentKey(enrollmentKey);
         }
       }
     };
@@ -73,10 +103,17 @@ export default function CourseDetailsPage() {
     return () => {
       isMounted = false;
     };
-  }, [courseTeacherId, courseId, isAuthenticated, user?.id]);
+  }, [courseId, enrollmentKey]);
 
-  const handleEnroll = async () => {
+  // ============================================
+  // COURSE ENROLLMENT
+  // ============================================
+
+  const handleEnroll = async (): Promise<void> => {
     if (!courseId || !course) return;
+
+    if (course.courseId !== courseId) return;
+
     if (user?.id === course.teacherId) return;
 
     if (!isAuthenticated) {
@@ -84,11 +121,21 @@ export default function CourseDetailsPage() {
       return;
     }
 
-    if (isEnrolled || enrolling) return;
+    if (!isLearner || !enrollmentKey) {
+      setEnrollmentError("Only students and teachers can enroll in courses.");
+      return;
+    }
+
+    if (isEnrolled || enrolling || checkingEnrollment) {
+      return;
+    }
 
     setEnrollmentError(null);
 
-    // PAID COURSE
+    // ============================================
+    // PAID COURSE - RAZORPAY
+    // ============================================
+
     if (course.finalPrice > 0) {
       try {
         setEnrolling(true);
@@ -108,20 +155,33 @@ export default function CourseDetailsPage() {
 
         const checkout = new Razorpay({
           key: order.razorpayKeyId,
+
           amount: order.amount,
+
           currency: order.currency,
+
           name: "EDUCATE",
+
           description: `Enrollment for ${course.title}`,
+
           order_id: order.razorpayOrderId,
 
+          // ============================================
+          // PAYMENT SUCCESS
+          // ============================================
+
           handler: (response) => {
+            if (verificationStarted) return;
+
             verificationStarted = true;
 
             void (async () => {
               try {
                 const result = await paymentService.verifyPayment({
                   razorpayOrderId: response.razorpay_order_id,
+
                   razorpayPaymentId: response.razorpay_payment_id,
+
                   razorpaySignature: response.razorpay_signature,
                 });
 
@@ -131,15 +191,22 @@ export default function CourseDetailsPage() {
                   );
                 }
 
-                setIsEnrolled(true);
+                setEnrolledCourseKey(enrollmentKey);
+
+                setCheckedEnrollmentKey(enrollmentKey);
+
                 navigate(learningRoute);
-              } catch (error) {
+              } catch (error: unknown) {
                 setEnrollmentError(getApiErrorMessage(error));
               } finally {
                 setEnrolling(false);
               }
             })();
           },
+
+          // ============================================
+          // CHECKOUT DISMISS
+          // ============================================
 
           modal: {
             ondismiss: () => {
@@ -154,7 +221,10 @@ export default function CourseDetailsPage() {
           },
         });
 
-        // Handle failed Razorpay payments.
+        // ============================================
+        // PAYMENT FAILURE
+        // ============================================
+
         checkout.on("payment.failed", (response) => {
           const failureMessage =
             response.error.description ||
@@ -162,40 +232,56 @@ export default function CourseDetailsPage() {
             "Payment failed. Please try again.";
 
           setEnrollmentError(failureMessage);
+
           setEnrolling(false);
         });
 
         checkout.open();
-      } catch (error) {
+      } catch (error: unknown) {
         setEnrollmentError(getApiErrorMessage(error));
+
         setEnrolling(false);
       }
 
       return;
     }
 
-    // FREE COURSE
+    // ============================================
+    // FREE COURSE ENROLLMENT
+    // ============================================
+
     try {
       setEnrolling(true);
 
       await enrollmentService.enroll(courseId);
 
-      setIsEnrolled(true);
+      setEnrolledCourseKey(enrollmentKey);
+
+      setCheckedEnrollmentKey(enrollmentKey);
+
       navigate(learningRoute);
-    } catch (error) {
+    } catch (error: unknown) {
       setEnrollmentError(getApiErrorMessage(error));
     } finally {
       setEnrolling(false);
     }
   };
 
-  const handleGoToLearning = () => {
-    if (courseId) {
+  // ============================================
+  // NAVIGATE TO LEARNING PAGE
+  // ============================================
+
+  const handleGoToLearning = (): void => {
+    if (courseId && isEnrolled) {
       navigate(learningRoute);
     }
   };
 
-  if (isLoading) {
+  // ============================================
+  // LOADING STATE
+  // ============================================
+
+  if (isLoading || (course && course.courseId !== courseId && !errorMessage)) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-12">
         <div role="status" aria-live="polite" className="mx-auto max-w-7xl animate-pulse space-y-6">
@@ -203,6 +289,7 @@ export default function CourseDetailsPage() {
 
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="h-96 rounded-2xl bg-slate-200" />
+
             <div className="h-80 rounded-2xl bg-slate-200" />
           </div>
 
@@ -211,6 +298,10 @@ export default function CourseDetailsPage() {
       </main>
     );
   }
+
+  // ============================================
+  // ERROR STATE
+  // ============================================
 
   if (errorMessage || !course) {
     return (
@@ -236,14 +327,20 @@ export default function CourseDetailsPage() {
     );
   }
 
+  // ============================================
+  // COURSE DETAILS
+  // ============================================
+
   return (
     <main className="min-h-screen bg-slate-50">
+      {/* Back navigation */}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <Link to="/courses" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
           Back to courses
         </Link>
       </div>
 
+      {/* Enrollment and payment errors */}
       {enrollmentError && (
         <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
@@ -255,7 +352,9 @@ export default function CourseDetailsPage() {
         </div>
       )}
 
+      {/* Course information, purchase card and reviews */}
       <CourseDetailsContent
+        key={course.courseId}
         course={course}
         isOwnCourse={isOwnCourse}
         onEnroll={handleEnroll}

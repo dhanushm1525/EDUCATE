@@ -93,10 +93,10 @@ export interface RouteDependencies {
 
 
   payments: {
-  createOrder: RouteController;
-  verify: RouteController;
-  webhook: RouteController;
-};
+    createOrder: RouteController;
+    verify: RouteController;
+    webhook: RouteController;
+  };
 
 
   courseProgress: {
@@ -117,6 +117,17 @@ export interface RouteDependencies {
     getTeacherSubmissions: RouteController;
     generateTeacherDownloadUrl: RouteController;
     getTeacherAssignments: RouteController;
+  };
+
+
+  reviews: {
+    create: RouteController;
+    update: RouteController;
+    delete: RouteController;
+    getByCourse: RouteController;
+    getMine: RouteController;
+    getAll: RouteController;
+    adminDelete: RouteController;
   };
 
 }

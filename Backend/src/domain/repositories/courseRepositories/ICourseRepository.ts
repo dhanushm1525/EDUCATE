@@ -6,6 +6,8 @@ export interface ICourseRepository {
 
   findById(courseId: string): Promise<Course | null>;
 
+  findByIds(courseIds: string[]): Promise<Course[]>;
+
   findByTeacherId(teacherId: string): Promise<Course[]>;
 
   findPublished(criteria: CourseSearchCriteria): Promise<Course[]>;

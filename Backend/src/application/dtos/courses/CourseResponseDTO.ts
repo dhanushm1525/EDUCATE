@@ -27,6 +27,7 @@ export interface CourseResponseDTO {
 
   featured: boolean;
   averageRating: number;
+  totalReviews: number;
   totalStudents: number;
 
   status: CourseStatus;

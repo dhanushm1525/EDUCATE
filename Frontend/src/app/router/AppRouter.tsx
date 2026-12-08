@@ -48,6 +48,7 @@ import AdminStudentsPage from "../../pages/admin/AdminStudentsPage";
 import AdminTeachersPage from "../../pages/admin/AdminTeachersPage";
 import TeacherApplicationsPage from "../../pages/admin/TeacherApplicationsPage";
 import AdminCoursesPage from "../../pages/admin/AdminCoursesPage";
+import AdminReviewsPage from "../../pages/admin/AdminReviewsPage";
 
 // Layouts
 import AdminLayout from "../../components/admin/AdminLayout";
@@ -143,20 +144,27 @@ export function AppRouter() {
         />
       </Route>
 
+      
       {/* Admin routes */}
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
+
           <Route path="/admin/profile" element={<AdminProfilePage />} />
 
           <Route path="/admin/courses/pending" element={<CourseApprovalPage />} />
 
           <Route path="/admin/categories" element={<CategoriesPage />} />
+
           <Route path="/admin/students" element={<AdminStudentsPage />} />
+
           <Route path="/admin/teachers" element={<AdminTeachersPage />} />
 
           <Route path="/admin/teacher-applications" element={<TeacherApplicationsPage />} />
+
           <Route path="/admin/courses" element={<AdminCoursesPage />} />
+
+          <Route path="/admin/reviews" element={<AdminReviewsPage />} />
         </Route>
       </Route>
     </Routes>

@@ -95,6 +95,7 @@ import {
   verifyPaymentController,
   handlePaymentWebhookController,
 } from "./paymentDependencies";
+import { reviewControllers } from "./reviewDependencies";
 
 
 
@@ -205,6 +206,8 @@ export const apiRoutes = createApiRouter({
     webhook: handlePaymentWebhookController,
   },
   courseProgress: courseProgressControllers,
+
+  reviews: reviewControllers,
 
 
 });

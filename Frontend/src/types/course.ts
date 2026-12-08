@@ -41,6 +41,8 @@ export interface Course {
 
   averageRating?: number;
 
+  totalReviews?: number;
+
   totalStudents?: number;
 
   status: CourseStatus;

@@ -31,8 +31,8 @@ export interface Course {
   featured?: boolean;
 
   averageRating?: number;
+  totalReviews?: number;
   totalStudents?: number;
-
   status: CourseStatus;
   rejectionReason?: string;
 
