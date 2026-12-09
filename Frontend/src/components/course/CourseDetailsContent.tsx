@@ -2,26 +2,39 @@ import { useCallback, useState } from "react";
 
 import type { Course } from "../../types/course";
 
+import type { CouponCheckoutProps } from "../../types/couponCheckout";
+
 import { useAuthStore } from "../../store/authStore";
 
 import CourseOverview from "./CourseOverview";
+
 import CourseLearningContent from "./CourseLearningContent";
+
 import CoursePurchaseCard from "./CoursePurchaseCard";
 
 import CourseReviews from "../review/CourseReviews";
 
 interface CourseDetailsContentProps {
   course: Course;
+
   isOwnCourse: boolean;
+
   onEnroll: () => void;
+
   onGoToLearning: () => void;
+
   isEnrolled: boolean;
+
   enrolling: boolean;
+
   checkingEnrollment: boolean;
+
+  couponCheckout?: CouponCheckoutProps;
 }
 
 interface ReviewStatistics {
   averageRating: number;
+
   totalReviews: number;
 }
 
@@ -33,6 +46,7 @@ export default function CourseDetailsContent({
   isEnrolled,
   enrolling,
   checkingEnrollment,
+  couponCheckout,
 }: CourseDetailsContentProps) {
   const user = useAuthStore((state) => state.user);
 
@@ -80,15 +94,13 @@ export default function CourseDetailsContent({
 
   return (
     <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
-      {/* Main course information */}
+      {/* MAIN COURSE INFORMATION */}
+
       <div className="min-w-0 space-y-8">
-        {/* Course overview */}
         <CourseOverview course={displayCourse} />
 
-        {/* Course curriculum */}
         <CourseLearningContent course={course} />
 
-        {/* Course ratings and reviews */}
         <CourseReviews
           key={`${course.courseId}:${user?.id ?? "guest"}`}
           courseId={course.courseId}
@@ -100,7 +112,8 @@ export default function CourseDetailsContent({
         />
       </div>
 
-      {/* Pricing and enrollment information */}
+      {/* PRICING AND ENROLLMENT */}
+
       <div className="lg:sticky lg:top-6">
         <CoursePurchaseCard
           course={displayCourse}
@@ -110,6 +123,7 @@ export default function CourseDetailsContent({
           isEnrolled={isEnrolled}
           enrolling={enrolling}
           checkingEnrollment={checkingEnrollment}
+          couponCheckout={couponCheckout}
         />
       </div>
     </div>

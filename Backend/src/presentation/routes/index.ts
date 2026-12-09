@@ -17,6 +17,8 @@ import { createWrittenAssignmentRoutes } from "./writtenAssignmentRoutes";
 import { createPaymentRoutes } from "./paymentRoutes";
 import { createReviewRoutes } from "./reviewRoutes";
 import { createWishlistRoutes } from "./wishlistRoutes";
+import { createAdminCouponRoutes } from "./adminCouponRoutes";
+import { createCouponRoutes } from "./couponRoutes";
 
 export const createApiRouter = (dependencies: RouteDependencies) => {
   const router = Router();
@@ -63,6 +65,13 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   router.use("/", createReviewRoutes(dependencies));
 
   router.use("/wishlist", createWishlistRoutes(dependencies));
+
+  router.use("/admin/coupons", createAdminCouponRoutes(dependencies),);
+
+  router.use("/admin/coupons", createAdminCouponRoutes(dependencies),);
+
+  router.use("/coupons", createCouponRoutes(dependencies),);
+
 
   return router;
 };

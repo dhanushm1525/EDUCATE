@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 
 import {
     CompletePaidEnrollmentInput,
@@ -9,19 +9,27 @@ import {
 import { EnrollmentStatus } from "../../domain/entities/Enrollment";
 import { PaymentStatus } from "../../domain/entities/Payment";
 
-import { CourseStatus } from "../../shared/enums/CourseStatus";
+import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
 
-import { PaymentModel } from "../database/models/PaymentModel";
+import { CourseStatus } from "../../shared/enums/CourseStatus";
+import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatus";
+
+import {
+    PaymentModel,
+    PaymentDocument,
+} from "../database/models/PaymentModel";
+
 import { EnrollmentModel } from "../database/models/EnrollmentModel";
 import { CourseModel } from "../database/models/CourseModel";
 import { WishlistModel } from "../database/models/WishlistModel";
+import { CouponModel } from "../database/models/CouponModel";
+import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel";
 
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 import { EnrollmentPersistenceMapper } from "../mappers/EnrollmentPersistenceMapper";
 
 export class MongoPaidEnrollmentTransaction
     implements IPaidEnrollmentTransaction {
-
     async execute(
         input: CompletePaidEnrollmentInput,
     ): Promise<CompletePaidEnrollmentResult> {
@@ -31,7 +39,6 @@ export class MongoPaidEnrollmentTransaction
         let result: CompletePaidEnrollmentResult | null = null;
 
         try {
-
             await session.withTransaction(async () => {
 
                 // ============================================
@@ -44,9 +51,7 @@ export class MongoPaidEnrollmentTransaction
                     ).session(session);
 
                 if (!paymentDocument) {
-                    throw new Error(
-                        "Payment record not found",
-                    );
+                    throw new Error("Payment record not found");
                 }
 
                 // ============================================
@@ -54,8 +59,11 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 if (
-                    paymentDocument.userId.toString() !== input.userId ||
-                    paymentDocument.courseId.toString() !== input.courseId
+                    paymentDocument.userId.toString() !==
+                    input.userId ||
+
+                    paymentDocument.courseId.toString() !==
+                    input.courseId
                 ) {
                     throw new Error(
                         "Payment ownership or course mismatch",
@@ -63,13 +71,13 @@ export class MongoPaidEnrollmentTransaction
                 }
 
                 // ============================================
-                // IDEMPOTENCY - ALREADY COMPLETED PAYMENT
+                // HANDLE ALREADY COMPLETED PAYMENT
                 // ============================================
 
                 if (
-                    paymentDocument.status === PaymentStatus.PAID
+                    paymentDocument.status ===
+                    PaymentStatus.PAID
                 ) {
-
                     if (
                         paymentDocument.razorpayPaymentId !==
                         input.razorpayPaymentId
@@ -78,6 +86,17 @@ export class MongoPaidEnrollmentTransaction
                             "Payment was completed with another payment ID",
                         );
                     }
+
+                    // Validate coupon consistency without
+                    // updating usage counters again.
+
+                    await this._redeemCoupon(
+                        paymentDocument,
+                        session,
+                        true,
+                    );
+
+                    // Find existing active enrollment.
 
                     const existingEnrollment =
                         await EnrollmentModel.findOne({
@@ -95,9 +114,7 @@ export class MongoPaidEnrollmentTransaction
                         );
                     }
 
-                    // ============================================
-                    // REMOVE REMAINING WISHLIST ENTRY
-                    // ============================================
+                    // Remove any remaining wishlist entry.
 
                     await WishlistModel.deleteOne(
                         {
@@ -129,8 +146,11 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 if (
-                    paymentDocument.status !== PaymentStatus.CREATED &&
-                    paymentDocument.status !== PaymentStatus.PROCESSING
+                    paymentDocument.status !==
+                    PaymentStatus.CREATED &&
+
+                    paymentDocument.status !==
+                    PaymentStatus.PROCESSING
                 ) {
                     throw new Error(
                         "Payment is not eligible for completion",
@@ -154,7 +174,7 @@ export class MongoPaidEnrollmentTransaction
                 }
 
                 // ============================================
-                // CHECK EXISTING ENROLLMENT
+                // FIND EXISTING ENROLLMENT
                 // ============================================
 
                 const existingEnrollment =
@@ -172,18 +192,17 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 if (existingEnrollment) {
-
                     if (
                         existingEnrollment.status ===
                         EnrollmentStatus.ACTIVE
                     ) {
-
-                        // Do not increment student count again.
-                        enrollmentDocument = existingEnrollment;
+                        enrollmentDocument =
+                            existingEnrollment;
 
                     } else {
 
                         // Activate pending or cancelled enrollment.
+
                         enrollmentDocument =
                             await EnrollmentModel.findOneAndUpdate(
                                 {
@@ -191,7 +210,9 @@ export class MongoPaidEnrollmentTransaction
                                 },
                                 {
                                     $set: {
-                                        status: EnrollmentStatus.ACTIVE,
+                                        status:
+                                            EnrollmentStatus.ACTIVE,
+
                                         enrolledAt: new Date(),
                                     },
                                 },
@@ -223,7 +244,10 @@ export class MongoPaidEnrollmentTransaction
                                 {
                                     userId: input.userId,
                                     courseId: input.courseId,
-                                    status: EnrollmentStatus.ACTIVE,
+
+                                    status:
+                                        EnrollmentStatus.ACTIVE,
+
                                     enrolledAt: new Date(),
                                 },
                             ],
@@ -240,7 +264,6 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 if (shouldIncrementStudentCount) {
-
                     const updatedCourse =
                         await CourseModel.findByIdAndUpdate(
                             input.courseId,
@@ -261,6 +284,15 @@ export class MongoPaidEnrollmentTransaction
                         );
                     }
                 }
+
+                // ============================================
+                // REDEEM COUPON IF APPLICABLE
+                // ============================================
+
+                await this._redeemCoupon(
+                    paymentDocument,
+                    session,
+                );
 
                 // ============================================
                 // MARK PAYMENT AS PAID
@@ -345,12 +377,198 @@ export class MongoPaidEnrollmentTransaction
             return result;
 
         } finally {
-
-            // ============================================
-            // CLOSE DATABASE SESSION
-            // ============================================
-
             await session.endSession();
+        }
+    }
+
+    // ============================================
+    // VALIDATE AND REDEEM COUPON
+    // ============================================
+
+    private async _redeemCoupon(
+        payment: PaymentDocument,
+        session: ClientSession,
+        alreadyCompleted: boolean = false,
+    ): Promise<void> {
+
+        // ============================================
+        // CHECK WHETHER PAYMENT HAS A COUPON
+        // ============================================
+
+        const hasCouponData =
+            payment.couponId !== undefined ||
+            payment.couponCode !== undefined ||
+            payment.couponRedemptionId !== undefined ||
+            (payment.discountAmount ?? 0) !== 0;
+
+        if (!hasCouponData) {
+            return;
+        }
+
+        // ============================================
+        // VALIDATE COUPON REFERENCES
+        // ============================================
+
+        if (
+            !payment.couponId ||
+            !payment.couponCode ||
+            !payment.couponRedemptionId ||
+            payment.originalAmount === undefined ||
+            payment.discountAmount === undefined ||
+            payment.discountAmount <= 0
+        ) {
+            throw new Error(
+                "Payment coupon information is incomplete",
+            );
+        }
+
+        // ============================================
+        // VALIDATE PAYMENT PRICING
+        // ============================================
+
+        PaymentAmountPolicy.validatePricing(
+            payment.originalAmount,
+            payment.discountAmount,
+            payment.amount,
+        );
+
+        // ============================================
+        // FIND COUPON RESERVATION
+        // ============================================
+
+        const redemption =
+            await CouponRedemptionModel.findById(
+                payment.couponRedemptionId,
+            ).session(session);
+
+        if (!redemption) {
+            throw new Error(
+                "Coupon reservation not found",
+            );
+        }
+
+        // ============================================
+        // VALIDATE PAYMENT AND RESERVATION LINK
+        // ============================================
+
+        if (
+            redemption.paymentId?.toString() !==
+            payment._id.toString() ||
+
+            redemption.couponId.toString() !==
+            payment.couponId.toString() ||
+
+            redemption.userId.toString() !==
+            payment.userId.toString() ||
+
+            redemption.courseId.toString() !==
+            payment.courseId.toString() ||
+
+            redemption.couponCode !==
+            payment.couponCode ||
+
+            redemption.originalAmount !==
+            payment.originalAmount ||
+
+            redemption.discountAmount !==
+            payment.discountAmount ||
+
+            redemption.finalAmount !==
+            payment.amount
+        ) {
+            throw new Error(
+                "Payment and coupon reservation mismatch",
+            );
+        }
+
+        // ============================================
+        // VALIDATE RESERVATION STATUS
+        // ============================================
+
+        const expectedStatus = alreadyCompleted
+            ? CouponRedemptionStatus.REDEEMED
+            : CouponRedemptionStatus.RESERVED;
+
+        if (redemption.status !== expectedStatus) {
+            throw new Error(
+                "Coupon reservation status does not match payment status",
+            );
+        }
+
+        // ============================================
+        // IDEMPOTENCY - ALREADY REDEEMED
+        // ============================================
+
+        if (alreadyCompleted) {
+            return;
+        }
+
+        // ============================================
+        // MARK COUPON AS REDEEMED
+        // ============================================
+
+        const redeemedCoupon =
+            await CouponRedemptionModel.findOneAndUpdate(
+                {
+                    _id: redemption._id,
+
+                    paymentId: payment._id,
+
+                    status:
+                        CouponRedemptionStatus.RESERVED,
+                },
+                {
+                    $set: {
+                        status:
+                            CouponRedemptionStatus.REDEEMED,
+
+                        redeemedAt: new Date(),
+                    },
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session,
+                },
+            );
+
+        if (!redeemedCoupon) {
+            throw new Error(
+                "Failed to redeem coupon reservation",
+            );
+        }
+
+        // ============================================
+        // UPDATE COUPON USAGE COUNTERS
+        // ============================================
+
+        const updatedCoupon =
+            await CouponModel.findOneAndUpdate(
+                {
+                    _id: redemption.couponId,
+
+                    reservedCount: {
+                        $gt: 0,
+                    },
+                },
+                {
+                    $inc: {
+                        reservedCount: -1,
+                        usedCount: 1,
+                        version: 1,
+                    },
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session,
+                },
+            );
+
+        if (!updatedCoupon) {
+            throw new Error(
+                "Failed to update coupon usage counters",
+            );
         }
     }
 }

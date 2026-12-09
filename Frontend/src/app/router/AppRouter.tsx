@@ -51,6 +51,7 @@ import AdminTeachersPage from "../../pages/admin/AdminTeachersPage";
 import TeacherApplicationsPage from "../../pages/admin/TeacherApplicationsPage";
 import AdminCoursesPage from "../../pages/admin/AdminCoursesPage";
 import AdminReviewsPage from "../../pages/admin/AdminReviewsPage";
+import AdminCouponsPage from "../../pages/admin/AdminCouponsPage";
 
 // Layouts
 import AdminLayout from "../../components/admin/AdminLayout";
@@ -169,6 +170,8 @@ export function AppRouter() {
           <Route path="/admin/courses" element={<AdminCoursesPage />} />
 
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+
+          <Route path="/admin/coupons" element={<AdminCouponsPage />} />
         </Route>
       </Route>
     </Routes>

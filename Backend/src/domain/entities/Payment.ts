@@ -1,29 +1,36 @@
-
 export enum PaymentStatus {
-  CREATED = "created",
-  PROCESSING = "processing",
-  PAID = "paid",
-  FAILED = "failed",
-  REFUNDED = "refunded",
+    CREATED = "created",
+    PROCESSING = "processing",
+    PAID = "paid",
+    FAILED = "failed",
+    REFUNDED = "refunded",
 }
 
 export interface Payment {
-  paymentId?: string;
+    paymentId?: string;
 
-  userId: string;
-  courseId: string;
+    userId: string;
+    courseId: string;
 
-  razorpayOrderId: string;
-  razorpayPaymentId?: string;
+    razorpayOrderId: string;
+    razorpayPaymentId?: string;
 
-  amount: number;
-  currency: string;
+    // Pricing snapshot (paise)
+    originalAmount?: number;
+    discountAmount?: number;
+    amount: number;
+    currency: string;
 
-  status: PaymentStatus;
+    // Coupon details
+    couponId?: string;
+    couponCode?: string;
+    couponRedemptionId?: string;
 
-  failureReason?: string;
-  paidAt?: Date;
+    status: PaymentStatus;
 
-  createdAt: Date;
-  updatedAt: Date;
+    failureReason?: string;
+    paidAt?: Date;
+
+    createdAt: Date;
+    updatedAt: Date;
 }

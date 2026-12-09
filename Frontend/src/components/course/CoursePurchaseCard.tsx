@@ -1,17 +1,33 @@
 import type { Course } from "../../types/course";
 
+import type { CouponCheckoutProps } from "../../types/couponCheckout";
+
 import { BookOpen, LoaderCircle, ShieldCheck } from "lucide-react";
 
 import WishlistButton from "../wishlist/WishlistButton";
 
+import CouponApplySection from "./coupon/CouponApplySection";
+
+import CouponPriceSummary from "./coupon/CouponPriceSummary";
+
+import { formatCouponAmount } from "../../utils/coupon";
+
 interface CoursePurchaseCardProps {
   course: Course;
+
   isOwnCourse: boolean;
+
   onEnroll: () => void;
+
   onGoToLearning: () => void;
+
   isEnrolled: boolean;
+
   enrolling: boolean;
+
   checkingEnrollment: boolean;
+
+  couponCheckout?: CouponCheckoutProps;
 }
 
 function formatPrice(price: number): string {
@@ -32,6 +48,7 @@ function formatDuration(duration: number): string {
   }
 
   const hours = Math.floor(duration / 60);
+
   const minutes = duration % 60;
 
   if (hours === 0) {
@@ -53,14 +70,38 @@ export default function CoursePurchaseCard({
   isEnrolled,
   enrolling,
   checkingEnrollment,
+  couponCheckout,
 }: CoursePurchaseCardProps) {
+  // ============================================
+  // COURSE PRICING
+  // ============================================
+
   const hasDiscount = course.price > 0 && course.discount > 0 && course.finalPrice < course.price;
 
   const savings = hasDiscount ? course.price - course.finalPrice : 0;
 
   const isFree = course.finalPrice <= 0;
 
-  const buttonDisabled = isOwnCourse || checkingEnrollment || enrolling;
+  // ============================================
+  // COUPON ELIGIBILITY
+  // ============================================
+
+  const canUseCoupon =
+    !isFree && !isOwnCourse && !isEnrolled && !checkingEnrollment && Boolean(couponCheckout);
+
+  const appliedCoupon = canUseCoupon ? (couponCheckout?.appliedCoupon ?? null) : null;
+
+  const isApplyingCoupon = canUseCoupon && Boolean(couponCheckout?.isApplying);
+
+  // ============================================
+  // DISPLAY PRICING
+  // ============================================
+
+  const payablePrice = appliedCoupon
+    ? formatCouponAmount(appliedCoupon.finalAmount)
+    : formatPrice(course.finalPrice);
+
+  const buttonDisabled = isOwnCourse || checkingEnrollment || enrolling || isApplyingCoupon;
 
   return (
     <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -68,28 +109,63 @@ export default function CoursePurchaseCard({
         {isOwnCourse || isEnrolled ? "Your course" : "Get this course"}
       </h2>
 
-      {/* Price */}
+      {/* COURSE PRICE */}
+
       <div className="mt-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-3xl font-extrabold text-slate-900">
-            {formatPrice(course.finalPrice)}
-          </span>
+          <span className="text-3xl font-extrabold text-slate-900">{payablePrice}</span>
 
-          {hasDiscount && (
-            <span className="text-sm text-slate-400 line-through">{formatPrice(course.price)}</span>
+          {(hasDiscount || appliedCoupon) && (
+            <span className="text-sm text-slate-400 line-through">
+              {formatPrice(hasDiscount ? course.price : course.finalPrice)}
+            </span>
           )}
         </div>
 
         {hasDiscount && (
           <div className="mt-2 space-y-1">
-            <p className="text-sm font-semibold text-green-700">{course.discount}% off</p>
+            <p className="text-sm font-semibold text-green-700">
+              {course.discount}% course discount
+            </p>
 
-            <p className="text-xs text-slate-500">You save {formatPrice(savings)}</p>
+            <p className="text-xs text-slate-500">Course discount saves {formatPrice(savings)}</p>
           </div>
+        )}
+
+        {appliedCoupon && (
+          <p className="mt-2 text-xs font-medium text-emerald-700">
+            Additional coupon savings of {formatCouponAmount(appliedCoupon.discountAmount)}
+          </p>
         )}
       </div>
 
-      {/* Enrollment / Payment button */}
+      {/* COUPON APPLICATION */}
+
+      {canUseCoupon && couponCheckout && (
+        <div className="mt-5">
+          <CouponApplySection
+            couponCode={couponCheckout.couponCode}
+            appliedCoupon={appliedCoupon}
+            isApplying={couponCheckout.isApplying}
+            errorMessage={couponCheckout.errorMessage}
+            disabled={enrolling}
+            onCodeChange={couponCheckout.onCodeChange}
+            onApply={couponCheckout.onApply}
+            onRemove={couponCheckout.onRemove}
+          />
+        </div>
+      )}
+
+      {/* COUPON PRICING SUMMARY */}
+
+      {appliedCoupon && (
+        <div className="mt-4">
+          <CouponPriceSummary appliedCoupon={appliedCoupon} />
+        </div>
+      )}
+
+      {/* ENROLLMENT / PAYMENT BUTTON */}
+
       <button
         type="button"
         onClick={isEnrolled ? onGoToLearning : onEnroll}
@@ -98,14 +174,17 @@ export default function CoursePurchaseCard({
       >
         {isOwnCourse ? (
           "You created this course"
-        ) : checkingEnrollment || enrolling ? (
+        ) : checkingEnrollment || enrolling || isApplyingCoupon ? (
           <>
             <LoaderCircle size={17} className="animate-spin" />
+
             {checkingEnrollment
               ? "Checking enrollment..."
-              : isFree
-                ? "Enrolling..."
-                : "Processing payment..."}
+              : isApplyingCoupon
+                ? "Validating coupon..."
+                : isFree
+                  ? "Enrolling..."
+                  : "Processing payment..."}
           </>
         ) : isEnrolled ? (
           <>
@@ -115,15 +194,19 @@ export default function CoursePurchaseCard({
         ) : isFree ? (
           "Enroll for free"
         ) : (
-          `Pay ${formatPrice(course.finalPrice)}`
+          `Pay ${payablePrice}`
         )}
       </button>
+
+      {/* WISHLIST */}
 
       {!isOwnCourse && !isEnrolled && !checkingEnrollment && !enrolling && (
         <div className="mt-3">
           <WishlistButton course={course} isEnrolled={isEnrolled} variant="full" />
         </div>
       )}
+
+      {/* PAYMENT SECURITY */}
 
       {!isFree && !isEnrolled && !isOwnCourse && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
@@ -132,23 +215,27 @@ export default function CoursePurchaseCard({
         </p>
       )}
 
-      {/* Course information */}
+      {/* COURSE INFORMATION */}
+
       <div className="mt-6 border-t border-slate-100 pt-5">
         <h3 className="font-semibold text-slate-900">Course information</h3>
 
         <ul className="mt-4 space-y-3 text-sm text-slate-600">
           <li className="flex justify-between gap-3">
             <span>Level</span>
+
             <span className="font-medium text-slate-900">{course.level}</span>
           </li>
 
           <li className="flex justify-between gap-3">
             <span>Language</span>
+
             <span className="font-medium text-slate-900">{course.language || "Not specified"}</span>
           </li>
 
           <li className="flex justify-between gap-3">
             <span>Duration</span>
+
             <span className="text-right font-medium text-slate-900">
               {formatDuration(course.duration)}
             </span>
@@ -156,6 +243,7 @@ export default function CoursePurchaseCard({
 
           <li className="flex justify-between gap-3">
             <span>Students</span>
+
             <span className="font-medium text-slate-900">{course.totalStudents ?? 0}</span>
           </li>
         </ul>

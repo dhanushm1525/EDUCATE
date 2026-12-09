@@ -221,4 +221,24 @@ export const API_ROUTES = {
     getStatus: (courseId: string) =>
       `/wishlist/${courseId}/status`,
   },
+
+  coupons: {
+    create: "/admin/coupons",
+
+    getAll: "/admin/coupons",
+
+    getById: (couponId: string) =>
+      `/admin/coupons/${couponId}`,
+
+    update: (couponId: string) =>
+      `/admin/coupons/${couponId}`,
+
+    updateStatus: (couponId: string) =>
+      `/admin/coupons/${couponId}/status`,
+
+    getRedemptions: (couponId: string) =>
+      `/admin/coupons/${couponId}/redemptions`,
+
+    validate: "/coupons/validate",
+  },
 } as const;

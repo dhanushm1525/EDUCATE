@@ -135,6 +135,16 @@ export interface RouteDependencies {
     remove: RouteController;
     getMine: RouteController;
     getStatus: RouteController;
+  };
+
+  coupons: {
+    create: RouteController;
+    getAll: RouteController;
+    getById: RouteController;
+    update: RouteController;
+    updateStatus: RouteController;
+    getRedemptions: RouteController;
+    validate: RouteController;
 };
 
 }

@@ -10,9 +10,11 @@ import {
   Users,
   ClipboardList,
   Star,
+  Ticket,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
+
 import { useLogout } from "../../hooks/useLogout";
 
 const menuItems = [
@@ -56,6 +58,11 @@ const menuItems = [
     icon: Tags,
     path: "/admin/categories",
   },
+  {
+    name: "Coupon Management",
+    icon: Ticket,
+    path: "/admin/coupons",
+  },
 ];
 
 export default function AdminSidebar() {
@@ -91,6 +98,7 @@ export default function AdminSidebar() {
               `}
             >
               <Icon className="h-5 w-5 shrink-0" />
+
               {item.name}
             </NavLink>
           );

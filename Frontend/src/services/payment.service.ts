@@ -1,40 +1,68 @@
-
 import { apiClient } from "./apiClient";
+
 import { API_ROUTES } from "../constants/apiRoutes";
 
 import type {
-  CreatePaymentOrderResponse,
-  CreatePaymentOrderResult,
-  VerifyPaymentInput,
-  VerifyPaymentResponse,
-  VerifyPaymentResult,
+    CreatePaymentOrderInput,
+    CreatePaymentOrderResponse,
+    CreatePaymentOrderResult,
+    VerifyPaymentInput,
+    VerifyPaymentResponse,
+    VerifyPaymentResult,
 } from "../types/payment";
 
 export const paymentService = {
-  createOrder: async (courseId: string): Promise<CreatePaymentOrderResult> => {
-    const response = await apiClient.post<CreatePaymentOrderResponse>(
-      API_ROUTES.payments.createOrder(courseId),
-    );
+    // ============================================
+    // CREATE PAYMENT ORDER
+    // ============================================
 
-    if (!response.data.data) {
-      throw new Error("Payment order response is empty");
-    }
+    createOrder: async (
+        courseId: string,
+        couponCode?: string,
+    ): Promise<CreatePaymentOrderResult> => {
+        const input: CreatePaymentOrderInput = {};
 
-    return response.data.data;
-  },
+        const normalizedCouponCode =
+            couponCode?.trim().toUpperCase();
 
-  verifyPayment: async (
-    input: VerifyPaymentInput,
-  ): Promise<VerifyPaymentResult> => {
-    const response = await apiClient.post<VerifyPaymentResponse>(
-      API_ROUTES.payments.verify,
-      input,
-    );
+        if (normalizedCouponCode) {
+            input.couponCode = normalizedCouponCode;
+        }
 
-    if (!response.data.data) {
-      throw new Error("Payment verification response is empty");
-    }
+        const response =
+            await apiClient.post<CreatePaymentOrderResponse>(
+                API_ROUTES.payments.createOrder(courseId),
+                input,
+            );
 
-    return response.data.data;
-  },
+        if (!response.data.data) {
+            throw new Error(
+                "Payment order response is empty",
+            );
+        }
+
+        return response.data.data;
+    },
+
+    // ============================================
+    // VERIFY PAYMENT
+    // ============================================
+
+    verifyPayment: async (
+        input: VerifyPaymentInput,
+    ): Promise<VerifyPaymentResult> => {
+        const response =
+            await apiClient.post<VerifyPaymentResponse>(
+                API_ROUTES.payments.verify,
+                input,
+            );
+
+        if (!response.data.data) {
+            throw new Error(
+                "Payment verification response is empty",
+            );
+        }
+
+        return response.data.data;
+    },
 };
