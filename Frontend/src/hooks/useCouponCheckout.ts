@@ -94,9 +94,6 @@ export function useCouponCheckout({
     const requestRef =
         useRef<AbortController | null>(null);
 
-    // Prevent displaying coupon state belonging
-    // to another learner, course or price.
-
     const currentState =
         state.contextKey === contextKey
             ? state
@@ -129,7 +126,8 @@ export function useCouponCheckout({
             !enabled ||
             disabled ||
             currentState.isApplying ||
-            currentState.appliedCoupon
+            currentState.appliedCoupon ||
+            requestRef.current
         ) {
             return;
         }
@@ -149,167 +147,176 @@ export function useCouponCheckout({
     // APPLY COUPON
     // ============================================
 
-    const applyCoupon =
-        async (): Promise<boolean> => {
-            if (
-                !enabled ||
-                disabled ||
-                !courseId ||
-                !userId ||
-                currentState.appliedCoupon ||
-                currentState.isApplying ||
-                requestRef.current
-            ) {
-                return false;
-            }
+    const applyCoupon = async (
+        selectedCouponCode?: string,
+    ): Promise<boolean> => {
+        if (
+            !enabled ||
+            disabled ||
+            !courseId ||
+            !userId ||
+            currentState.appliedCoupon ||
+            currentState.isApplying ||
+            requestRef.current
+        ) {
+            return false;
+        }
 
-            const normalizedCode =
-                currentState.couponCode
-                    .trim()
-                    .toUpperCase();
+        const normalizedCode = (
+            selectedCouponCode ??
+            currentState.couponCode
+        )
+            .trim()
+            .toUpperCase();
 
-            // ==========================================
-            // CLIENT-SIDE INPUT VALIDATION
-            // ==========================================
+        // ==========================================
+        // CLIENT-SIDE INPUT VALIDATION
+        // ==========================================
 
-            if (!normalizedCode) {
-                setState({
-                    ...currentState,
-                    errorMessage:
-                        "Please enter a coupon code.",
-                });
-
-                return false;
-            }
-
-            if (
-                !COUPON_CODE_PATTERN.test(
-                    normalizedCode,
-                )
-            ) {
-                setState({
-                    ...currentState,
-                    errorMessage:
-                        "Coupon code must contain 3 to 30 letters, numbers, underscores or hyphens.",
-                });
-
-                return false;
-            }
-
-            // ==========================================
-            // REQUEST LOCK
-            // ==========================================
-
-            const controller =
-                new AbortController();
-
-            requestRef.current = controller;
-
+        if (!normalizedCode) {
             setState({
                 ...currentState,
+
                 couponCode: normalizedCode,
-                isApplying: true,
+
+                errorMessage:
+                    "Please enter a coupon code.",
+            });
+
+            return false;
+        }
+
+        if (
+            !COUPON_CODE_PATTERN.test(
+                normalizedCode,
+            )
+        ) {
+            setState({
+                ...currentState,
+
+                couponCode: normalizedCode.slice(0, 30),
+
+                errorMessage:
+                    "Coupon code must contain 3 to 30 letters, numbers, underscores or hyphens.",
+            });
+
+            return false;
+        }
+
+        // ==========================================
+        // REQUEST LOCK
+        // ==========================================
+
+        const controller =
+            new AbortController();
+
+        requestRef.current = controller;
+
+        setState({
+            ...currentState,
+            couponCode: normalizedCode,
+            isApplying: true,
+            errorMessage: "",
+        });
+
+        try {
+            // ========================================
+            // BACKEND COUPON VALIDATION
+            // ========================================
+
+            const result =
+                await couponService.validate(
+                    {
+                        courseId,
+                        couponCode: normalizedCode,
+                    },
+                    controller.signal,
+                );
+
+            if (
+                controller.signal.aborted ||
+                requestRef.current !== controller
+            ) {
+                return false;
+            }
+
+            // ========================================
+            // RESPONSE CONSISTENCY CHECK
+            // ========================================
+
+            if (
+                result.courseId !== courseId ||
+                result.couponCode !== normalizedCode ||
+                result.currency !== "INR" ||
+                result.originalAmount !== originalAmount ||
+                !Number.isSafeInteger(
+                    result.originalAmount,
+                ) ||
+                !Number.isSafeInteger(
+                    result.discountAmount,
+                ) ||
+                !Number.isSafeInteger(
+                    result.finalAmount,
+                ) ||
+                result.discountAmount < 0 ||
+                result.finalAmount < 100 ||
+                result.originalAmount -
+                result.discountAmount !==
+                result.finalAmount
+            ) {
+                throw new Error(
+                    "Course pricing or coupon details have changed. Please refresh the course and try again.",
+                );
+            }
+
+            // ========================================
+            // STORE VALIDATED COUPON
+            // ========================================
+
+            setState({
+                contextKey,
+
+                couponCode: result.couponCode,
+
+                appliedCoupon: result,
+
+                isApplying: false,
+
                 errorMessage: "",
             });
 
-            try {
-                // ========================================
-                // BACKEND COUPON VALIDATION
-                // ========================================
-
-                const result =
-                    await couponService.validate(
-                        {
-                            courseId,
-                            couponCode: normalizedCode,
-                        },
-                        controller.signal,
-                    );
-
-                if (
-                    controller.signal.aborted ||
-                    requestRef.current !== controller
-                ) {
-                    return false;
-                }
-
-                // ========================================
-                // RESPONSE CONSISTENCY CHECK
-                // ========================================
-
-                if (
-                    result.courseId !== courseId ||
-                    result.couponCode !== normalizedCode ||
-                    result.currency !== "INR" ||
-                    result.originalAmount !== originalAmount ||
-                    !Number.isSafeInteger(
-                        result.originalAmount,
-                    ) ||
-                    !Number.isSafeInteger(
-                        result.discountAmount,
-                    ) ||
-                    !Number.isSafeInteger(
-                        result.finalAmount,
-                    ) ||
-                    result.discountAmount < 0 ||
-                    result.finalAmount < 100 ||
-                    result.originalAmount -
-                    result.discountAmount !==
-                    result.finalAmount
-                ) {
-                    throw new Error(
-                        "Course pricing or coupon details have changed. Please refresh the course and try again.",
-                    );
-                }
-
-                // ========================================
-                // STORE VALIDATED COUPON
-                // ========================================
-
-                setState({
-                    contextKey,
-
-                    couponCode: result.couponCode,
-
-                    appliedCoupon: result,
-
-                    isApplying: false,
-
-                    errorMessage: "",
-                });
-
-                return true;
-            } catch (error) {
-                if (
-                    controller.signal.aborted ||
-                    requestRef.current !== controller
-                ) {
-                    return false;
-                }
-
-                setState({
-                    contextKey,
-
-                    couponCode: normalizedCode,
-
-                    appliedCoupon: null,
-
-                    isApplying: false,
-
-                    errorMessage:
-                        getApiErrorMessage(error) ||
-                        "Unable to apply coupon.",
-                });
-
+            return true;
+        } catch (error) {
+            if (
+                controller.signal.aborted ||
+                requestRef.current !== controller
+            ) {
                 return false;
-            } finally {
-                if (
-                    requestRef.current === controller
-                ) {
-                    requestRef.current = null;
-                }
             }
-        };
+
+            setState({
+                contextKey,
+
+                couponCode: normalizedCode,
+
+                appliedCoupon: null,
+
+                isApplying: false,
+
+                errorMessage:
+                    getApiErrorMessage(error) ||
+                    "Unable to apply coupon.",
+            });
+
+            return false;
+        } finally {
+            if (
+                requestRef.current === controller
+            ) {
+                requestRef.current = null;
+            }
+        }
+    };
 
     // ============================================
     // RESET COUPON

@@ -1,10 +1,13 @@
 import { CouponDiscountType } from "../../shared/enums/CouponDiscountType";
+import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 
 export interface Coupon {
     couponId?: string;
 
     code: string;
     description?: string;
+
+    visibility: CouponVisibility;
 
     discountType: CouponDiscountType;
     discountValue: number;

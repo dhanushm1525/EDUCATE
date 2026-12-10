@@ -1,11 +1,12 @@
 import { Modal } from "../../../common/ui/Modal";
 import { Button } from "../../../common/ui/Button";
 
-import CouponBasicDetails from ".././form/CouponBasicDetails";
-import CouponDiscountFields from ".././form/CouponDiscountFields";
-import CouponUsageFields from ".././form/CouponUsageFields";
-import CouponCourseSelector from ".././form/CouponCourseSelector";
-import CouponValidityFields from ".././form/CouponValidityFields";
+import CouponBasicDetails from "./CouponBasicDetails";
+import CouponVisibilityFields from "./CouponVisibilityFields";
+import CouponDiscountFields from "./CouponDiscountFields";
+import CouponUsageFields from "./CouponUsageFields";
+import CouponCourseSelector from "./CouponCourseSelector";
+import CouponValidityFields from "./CouponValidityFields";
 
 import { useCouponForm } from "../../../../hooks/useCouponForm";
 
@@ -85,6 +86,15 @@ function CouponFormContent({
           values={values}
           errors={errors}
           isEditMode={isEditMode}
+          disabled={disabled}
+          onChange={changeField}
+        />
+
+        {/* COUPON VISIBILITY */}
+
+        <CouponVisibilityFields
+          values={values}
+          errors={errors}
           disabled={disabled}
           onChange={changeField}
         />

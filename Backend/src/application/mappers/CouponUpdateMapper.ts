@@ -16,6 +16,10 @@ export class CouponUpdateMapper {
             update.description = data.description.trim();
         }
 
+        if (data.visibility !== undefined) {
+            update.visibility = data.visibility;
+        }
+
         if (data.discountType !== undefined) {
             update.discountType = data.discountType;
         }

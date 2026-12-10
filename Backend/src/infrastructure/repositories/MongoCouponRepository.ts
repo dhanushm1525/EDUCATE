@@ -7,6 +7,7 @@ import {
     CouponSearchCriteria,
     CouponPagination,
     CouponUpdateData,
+    PublicCouponSearchCriteria,
 } from "../../domain/repositories/couponRepositories/ICouponRepository";
 
 import {
@@ -19,6 +20,8 @@ import {
 } from "../mappers/CouponPersistenceMapper";
 
 import { CouponPolicy } from "../../domain/policies/CouponPolicy";
+
+import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 
 import { BaseRepository } from "./BaseRepository";
 
@@ -138,6 +141,48 @@ export class MongoCouponRepository
             ),
             total,
         };
+    }
+
+    async findPublicCandidates(
+        criteria: PublicCouponSearchCriteria,
+    ): Promise<Coupon[]> {
+        const filter: QueryFilter<CouponDocument> = {
+            visibility: CouponVisibility.PUBLIC,
+
+            isActive: true,
+
+            startsAt: {
+                $lte: criteria.now,
+            },
+
+            expiresAt: {
+                $gt: criteria.now,
+            },
+
+            minPurchaseAmount: {
+                $lte: criteria.purchaseAmount,
+            },
+
+            $or: [
+                {
+                    applicableCourseIds: {
+                        $size: 0,
+                    },
+                },
+                {
+                    applicableCourseIds: new Types.ObjectId(
+                        criteria.courseId,
+                    ),
+                },
+            ],
+        };
+
+        const documents = await CouponModel.find(filter)
+            .exec();
+
+        return documents.map((document) =>
+            CouponPersistenceMapper.toDomain(document),
+        );
     }
 
     async update(

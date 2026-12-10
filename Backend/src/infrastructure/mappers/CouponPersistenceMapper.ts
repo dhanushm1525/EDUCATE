@@ -10,6 +10,8 @@ import {
     CouponDocument,
 } from "../database/models/CouponModel";
 
+import { CouponVisibility } from "../../shared/enums/CouponVisibility";
+
 export class CouponPersistenceMapper {
     static toDomain(document: CouponDocument): Coupon {
         return {
@@ -17,6 +19,9 @@ export class CouponPersistenceMapper {
 
             code: document.code,
             description: document.description,
+
+            visibility:
+                document.visibility ?? CouponVisibility.PRIVATE,
 
             discountType: document.discountType,
             discountValue: document.discountValue,
@@ -53,6 +58,8 @@ export class CouponPersistenceMapper {
             code: coupon.code,
             description: coupon.description,
 
+            visibility: coupon.visibility,
+
             discountType: coupon.discountType,
             discountValue: coupon.discountValue,
 
@@ -86,6 +93,10 @@ export class CouponPersistenceMapper {
 
         if (data.description !== undefined) {
             $set.description = data.description;
+        }
+
+        if (data.visibility !== undefined) {
+            $set.visibility = data.visibility;
         }
 
         if (data.discountType !== undefined) {

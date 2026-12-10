@@ -7,7 +7,10 @@ import { validate } from "../middlewares/validationMiddleware";
 
 import { UserRole } from "../../shared/enums/UserRole";
 
-import { validateCouponSchema } from "../../shared/schema/coupon/couponSchema";
+import {
+    validateCouponSchema,
+    getAvailableCouponsSchema,
+} from "../../shared/schema/coupon/couponSchema";
 
 export const createCouponRoutes = (
     dependencies: Pick<
@@ -19,6 +22,19 @@ export const createCouponRoutes = (
 
     const { authenticateUser, coupons } = dependencies;
 
+    router.get(
+        "/courses/:courseId/available",
+        authenticateUser,
+        roleMiddleware([
+            UserRole.STUDENT,
+            UserRole.TEACHER,
+        ]),
+        validate(getAvailableCouponsSchema),
+        coupons.getAvailable.handle.bind(
+            coupons.getAvailable,
+        ),
+    );
+
     router.post(
         "/validate",
         authenticateUser,
@@ -27,8 +43,10 @@ export const createCouponRoutes = (
             UserRole.TEACHER,
         ]),
         validate(validateCouponSchema),
-        coupons.validate.handle.bind(coupons.validate),
+        coupons.validate.handle.bind(
+            coupons.validate,
+        ),
     );
 
     return router;
-};  
+};

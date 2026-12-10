@@ -15,6 +15,11 @@ export interface CouponRedemptionPagination {
     total: number;
 }
 
+export interface CouponUserUsage {
+    couponId: string;
+    usageCount: number;
+}
+
 export interface ICouponRedemptionRepository {
     findById(
         redemptionId: string,
@@ -28,6 +33,11 @@ export interface ICouponRedemptionRepository {
         couponId: string,
         userId: string,
     ): Promise<number>;
+
+    countActiveUsageByUserForCoupons(
+        couponIds: string[],
+        userId: string,
+    ): Promise<CouponUserUsage[]>;
 
     findAll(
         criteria: CouponRedemptionSearchCriteria,

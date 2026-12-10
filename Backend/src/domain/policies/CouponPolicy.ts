@@ -1,5 +1,6 @@
 import { Coupon } from "../entities/Coupon";
 import { CouponDiscountType } from "../../shared/enums/CouponDiscountType";
+import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 import { AppError } from "../../shared/errors/AppError";
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
@@ -17,6 +18,21 @@ export class CouponPolicy {
                 HttpStatusCode.BAD_REQUEST,
             );
         }
+    }
+
+    static validateVisibility(
+        visibility: CouponVisibility,
+    ): void {
+        if (!Object.values(CouponVisibility).includes(visibility)) {
+            throw new AppError(
+                "Invalid coupon visibility",
+                HttpStatusCode.BAD_REQUEST,
+            );
+        }
+    }
+
+    static isPubliclyDiscoverable(coupon: Coupon): boolean {
+        return coupon.visibility === CouponVisibility.PUBLIC;
     }
 
     static validateDiscount(
@@ -159,6 +175,8 @@ export class CouponPolicy {
 
     static validateConfiguration(coupon: Coupon): void {
         this.validateCode(coupon.code);
+
+        this.validateVisibility(coupon.visibility);
 
         this.validateDiscount(
             coupon.discountType,

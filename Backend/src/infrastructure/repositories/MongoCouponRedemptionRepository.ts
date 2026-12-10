@@ -8,6 +8,7 @@ import {
     ICouponRedemptionRepository,
     CouponRedemptionSearchCriteria,
     CouponRedemptionPagination,
+    CouponUserUsage,
 } from "../../domain/repositories/couponRepositories/ICouponRedemptionRepository";
 
 import {
@@ -24,6 +25,11 @@ import {
 } from "../../shared/enums/CouponRedemptionStatus";
 
 import { BaseRepository } from "./BaseRepository";
+
+interface CouponUsageAggregationResult {
+    _id: Types.ObjectId;
+    usageCount: number;
+}
 
 export class MongoCouponRedemptionRepository
     extends BaseRepository<CouponRedemptionDocument>
@@ -71,6 +77,55 @@ export class MongoCouponRedemptionRepository
                 ],
             },
         }).exec();
+    }
+
+    async countActiveUsageByUserForCoupons(
+        couponIds: string[],
+        userId: string,
+    ): Promise<CouponUserUsage[]> {
+        if (couponIds.length === 0) {
+            return [];
+        }
+
+        const couponObjectIds = couponIds.map(
+            (couponId) => new Types.ObjectId(couponId),
+        );
+
+        const results =
+            await CouponRedemptionModel.aggregate<
+                CouponUsageAggregationResult
+            >([
+                {
+                    $match: {
+                        couponId: {
+                            $in: couponObjectIds,
+                        },
+
+                        userId: new Types.ObjectId(userId),
+
+                        status: {
+                            $in: [
+                                CouponRedemptionStatus.RESERVED,
+                                CouponRedemptionStatus.REDEEMED,
+                            ],
+                        },
+                    },
+                },
+                {
+                    $group: {
+                        _id: "$couponId",
+
+                        usageCount: {
+                            $sum: 1,
+                        },
+                    },
+                },
+            ]).exec();
+
+        return results.map((result) => ({
+            couponId: result._id.toString(),
+            usageCount: result.usageCount,
+        }));
     }
 
     async findAll(

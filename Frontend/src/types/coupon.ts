@@ -6,6 +6,10 @@ export type CouponDiscountType =
     | "percentage"
     | "fixed";
 
+export type CouponVisibility =
+    | "public"
+    | "private";
+
 export type CouponRedemptionStatus =
     | "reserved"
     | "redeemed"
@@ -20,6 +24,8 @@ export interface CouponRecord {
 
     code: string;
     description?: string;
+
+    visibility: CouponVisibility;
 
     discountType: CouponDiscountType;
     discountValue: number;
@@ -55,6 +61,8 @@ export interface CreateCouponInput {
     code: string;
     description?: string;
 
+    visibility?: CouponVisibility;
+
     discountType: CouponDiscountType;
     discountValue: number;
 
@@ -78,6 +86,8 @@ export interface CreateCouponInput {
 
 export interface UpdateCouponInput {
     description?: string;
+
+    visibility?: CouponVisibility;
 
     discountType?: CouponDiscountType;
     discountValue?: number;
@@ -201,6 +211,17 @@ export interface CouponValidationResult {
     finalAmount: number;
 
     currency: "INR";
+}
+
+// ============================================
+// AVAILABLE COUPONS
+// ============================================
+
+export interface AvailableCoupon
+    extends CouponValidationResult {
+    description?: string;
+
+    expiresAt: string;
 }
 
 // ============================================

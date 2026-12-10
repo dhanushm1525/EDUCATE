@@ -1,6 +1,19 @@
 import type {
+    AvailableCoupon,
     CouponValidationResult,
 } from "./coupon";
+
+export interface AvailableCouponDiscoveryProps {
+    coupons: AvailableCoupon[];
+
+    isLoading: boolean;
+
+    errorMessage: string;
+
+    onApply: (couponCode: string) => void;
+
+    onRetry: () => void;
+}
 
 export interface CouponCheckoutProps {
     couponCode: string;
@@ -16,4 +29,6 @@ export interface CouponCheckoutProps {
     onApply: () => void;
 
     onRemove: () => void;
+
+    discovery: AvailableCouponDiscoveryProps;
 }

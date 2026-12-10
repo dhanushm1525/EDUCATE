@@ -10,6 +10,8 @@ import CouponApplySection from "./coupon/CouponApplySection";
 
 import CouponPriceSummary from "./coupon/CouponPriceSummary";
 
+import AvailableCoupons from "./coupon/AvailableCoupons";
+
 import { formatCouponAmount } from "../../utils/coupon";
 
 interface CoursePurchaseCardProps {
@@ -30,6 +32,10 @@ interface CoursePurchaseCardProps {
   couponCheckout?: CouponCheckoutProps;
 }
 
+// ============================================
+// FORMAT COURSE PRICE
+// ============================================
+
 function formatPrice(price: number): string {
   if (price <= 0) {
     return "Free";
@@ -41,6 +47,10 @@ function formatPrice(price: number): string {
     maximumFractionDigits: 2,
   }).format(price);
 }
+
+// ============================================
+// FORMAT COURSE DURATION
+// ============================================
 
 function formatDuration(duration: number): string {
   if (duration <= 0) {
@@ -61,6 +71,10 @@ function formatDuration(duration: number): string {
 
   return `${hours} hours ${minutes} minutes`;
 }
+
+// ============================================
+// COURSE PURCHASE CARD
+// ============================================
 
 export default function CoursePurchaseCard({
   course,
@@ -103,13 +117,19 @@ export default function CoursePurchaseCard({
 
   const buttonDisabled = isOwnCourse || checkingEnrollment || enrolling || isApplyingCoupon;
 
+  // ============================================
+  // RENDER PURCHASE CARD
+  // ============================================
+
   return (
     <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <h2 className="text-lg font-bold text-slate-900">
         {isOwnCourse || isEnrolled ? "Your course" : "Get this course"}
       </h2>
 
-      {/* COURSE PRICE */}
+      {/* ============================================
+          COURSE PRICE
+      ============================================ */}
 
       <div className="mt-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -139,10 +159,14 @@ export default function CoursePurchaseCard({
         )}
       </div>
 
-      {/* COUPON APPLICATION */}
+      {/* ============================================
+          COUPON APPLICATION AND DISCOVERY
+      ============================================ */}
 
       {canUseCoupon && couponCheckout && (
-        <div className="mt-5">
+        <div className="mt-5 space-y-4">
+          {/* MANUAL COUPON APPLICATION */}
+
           <CouponApplySection
             couponCode={couponCheckout.couponCode}
             appliedCoupon={appliedCoupon}
@@ -153,10 +177,24 @@ export default function CoursePurchaseCard({
             onApply={couponCheckout.onApply}
             onRemove={couponCheckout.onRemove}
           />
+
+          {/* AVAILABLE PUBLIC COUPONS */}
+
+          <AvailableCoupons
+            coupons={couponCheckout.discovery.coupons}
+            appliedCouponCode={appliedCoupon?.couponCode}
+            isLoading={couponCheckout.discovery.isLoading}
+            errorMessage={couponCheckout.discovery.errorMessage}
+            disabled={enrolling || couponCheckout.isApplying}
+            onApply={couponCheckout.discovery.onApply}
+            onRetry={couponCheckout.discovery.onRetry}
+          />
         </div>
       )}
 
-      {/* COUPON PRICING SUMMARY */}
+      {/* ============================================
+          COUPON PRICING SUMMARY
+      ============================================ */}
 
       {appliedCoupon && (
         <div className="mt-4">
@@ -164,7 +202,9 @@ export default function CoursePurchaseCard({
         </div>
       )}
 
-      {/* ENROLLMENT / PAYMENT BUTTON */}
+      {/* ============================================
+          ENROLLMENT / PAYMENT BUTTON
+      ============================================ */}
 
       <button
         type="button"
@@ -198,7 +238,9 @@ export default function CoursePurchaseCard({
         )}
       </button>
 
-      {/* WISHLIST */}
+      {/* ============================================
+          WISHLIST
+      ============================================ */}
 
       {!isOwnCourse && !isEnrolled && !checkingEnrollment && !enrolling && (
         <div className="mt-3">
@@ -206,7 +248,9 @@ export default function CoursePurchaseCard({
         </div>
       )}
 
-      {/* PAYMENT SECURITY */}
+      {/* ============================================
+          PAYMENT SECURITY
+      ============================================ */}
 
       {!isFree && !isEnrolled && !isOwnCourse && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
@@ -215,7 +259,9 @@ export default function CoursePurchaseCard({
         </p>
       )}
 
-      {/* COURSE INFORMATION */}
+      {/* ============================================
+          COURSE INFORMATION
+      ============================================ */}
 
       <div className="mt-6 border-t border-slate-100 pt-5">
         <h3 className="font-semibold text-slate-900">Course information</h3>

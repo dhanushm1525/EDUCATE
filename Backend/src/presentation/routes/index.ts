@@ -68,8 +68,6 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
 
   router.use("/admin/coupons", createAdminCouponRoutes(dependencies),);
 
-  router.use("/admin/coupons", createAdminCouponRoutes(dependencies),);
-
   router.use("/coupons", createCouponRoutes(dependencies),);
 
 

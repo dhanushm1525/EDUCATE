@@ -49,6 +49,8 @@ export function createDefaultCouponFormValues(
         code: "",
         description: "",
 
+        visibility: "private",
+
         discountType: "percentage",
         discountValue: "",
 
@@ -85,6 +87,8 @@ export function toCouponFormValues(
         code: coupon.code,
 
         description: coupon.description ?? "",
+
+        visibility: coupon.visibility,
 
         discountType: coupon.discountType,
 
@@ -192,6 +196,8 @@ export function toCreateCouponInput(
         description:
             values.description.trim() || undefined,
 
+        visibility: values.visibility,
+
         discountType: values.discountType,
 
         discountValue: getDiscountValue(values),
@@ -259,6 +265,10 @@ export function toUpdateCouponInput(
         description !== (coupon.description ?? "")
     ) {
         update.description = description;
+    }
+
+    if (values.visibility !== coupon.visibility) {
+        update.visibility = values.visibility;
     }
 
     if (values.discountType !== coupon.discountType) {

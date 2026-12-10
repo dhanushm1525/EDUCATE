@@ -13,6 +13,7 @@ import type {
     PaginatedCouponRedemptionsResult,
     ValidateCouponInput,
     CouponValidationResult,
+    AvailableCoupon,
     CouponApiResponse,
 } from "../types/coupon";
 
@@ -156,6 +157,27 @@ export const couponService = {
         >(
             API_ROUTES.coupons.validate,
             input,
+            {
+                signal,
+            },
+        );
+
+        return response.data.data;
+    },
+
+    // ============================================
+    // GET AVAILABLE COUPONS
+    // ============================================
+
+    getAvailable: async (
+        courseId: string,
+        signal?: AbortSignal,
+    ): Promise<AvailableCoupon[]> => {
+
+        const response = await apiClient.get<
+            CouponApiResponse<AvailableCoupon[]>
+        >(
+            API_ROUTES.coupons.getAvailable(courseId),
             {
                 signal,
             },

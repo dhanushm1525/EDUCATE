@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { CouponDiscountType } from "../../enums/CouponDiscountType";
 import { CouponRedemptionStatus } from "../../enums/CouponRedemptionStatus";
+import { CouponVisibility } from "../../enums/CouponVisibility";
 import { couponCodeSchema } from "../common/couponCodeSchema";
 
 const objectIdSchema = z
@@ -67,6 +68,10 @@ export const createCouponBodySchema = z.object({
         .max(500)
         .optional(),
 
+    visibility: z
+        .nativeEnum(CouponVisibility)
+        .optional(),
+
     discountType: z.nativeEnum(CouponDiscountType),
 
     discountValue: positiveIntegerSchema,
@@ -98,6 +103,10 @@ export const updateCouponBodySchema = z.object({
         .string()
         .trim()
         .max(500)
+        .optional(),
+
+    visibility: z
+        .nativeEnum(CouponVisibility)
         .optional(),
 
     discountType: z
@@ -199,7 +208,6 @@ export const getCouponRedemptionsSchema = z.object({
     query: couponRedemptionListQuerySchema,
 });
 
-
 // Learner coupon validation
 
 export const validateCouponBodySchema = z.object({
@@ -209,4 +217,14 @@ export const validateCouponBodySchema = z.object({
 
 export const validateCouponSchema = z.object({
     body: validateCouponBodySchema,
+});
+
+// Available coupon discovery
+
+export const availableCouponParamsSchema = z.object({
+    courseId: objectIdSchema,
+}).strict();
+
+export const getAvailableCouponsSchema = z.object({
+    params: availableCouponParamsSchema,
 });

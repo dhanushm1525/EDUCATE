@@ -1,12 +1,15 @@
 import { Schema, model, Document, Types } from "mongoose";
 
 import { CouponDiscountType } from "../../../shared/enums/CouponDiscountType";
+import { CouponVisibility } from "../../../shared/enums/CouponVisibility";
 
 export interface CouponDocument extends Document {
     _id: Types.ObjectId;
 
     code: string;
     description?: string;
+
+    visibility: CouponVisibility;
 
     discountType: CouponDiscountType;
     discountValue: number;
@@ -51,6 +54,13 @@ const couponSchema = new Schema<CouponDocument>(
             type: String,
             trim: true,
             maxlength: 500,
+        },
+
+        visibility: {
+            type: String,
+            enum: Object.values(CouponVisibility),
+            required: true,
+            default: CouponVisibility.PRIVATE,
         },
 
         discountType: {
@@ -185,6 +195,14 @@ couponSchema.index({
     discountType: 1,
     createdAt: -1,
     _id: -1,
+});
+
+// Discoverable coupon lookup.
+couponSchema.index({
+    visibility: 1,
+    isActive: 1,
+    expiresAt: 1,
+    startsAt: 1,
 });
 
 export const CouponModel = model<CouponDocument>(

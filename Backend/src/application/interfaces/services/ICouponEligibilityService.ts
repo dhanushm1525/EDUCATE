@@ -15,3 +15,11 @@ export interface ICouponEligibilityService {
         purchaseAmount: number,
     ): Promise<EligibleCoupon>;
 }
+
+export interface IAvailableCouponService {
+    getAvailableCoupons(
+        userId: string,
+        courseId: string,
+        purchaseAmount: number,
+    ): Promise<EligibleCoupon[]>;
+}

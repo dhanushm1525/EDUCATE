@@ -80,6 +80,14 @@ export function validateCouponForm(
             "Description cannot exceed 500 characters";
     }
 
+    if (
+        values.visibility !== "public" &&
+        values.visibility !== "private"
+    ) {
+        errors.visibility =
+            "Select a valid coupon visibility";
+    }
+
     // ============================================
     // DISCOUNT
     // ============================================

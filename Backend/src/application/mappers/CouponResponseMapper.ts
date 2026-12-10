@@ -24,6 +24,8 @@ export class CouponResponseMapper {
             code: coupon.code,
             description: coupon.description,
 
+            visibility: coupon.visibility,
+
             discountType: coupon.discountType,
             discountValue: coupon.discountValue,
 

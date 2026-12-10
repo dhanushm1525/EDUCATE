@@ -1,52 +1,55 @@
 import type {
-  CouponDiscountType,
+    CouponDiscountType,
+    CouponVisibility,
 } from "./coupon";
 
 export type CouponFormMode =
-  | "create"
-  | "edit";
+    | "create"
+    | "edit";
 
 export type CouponScope =
-  | "all"
-  | "specific";
+    | "all"
+    | "specific";
 
 export interface CouponFormValues {
-  code: string;
+    code: string;
 
-  description: string;
+    description: string;
 
-  discountType: CouponDiscountType;
+    visibility: CouponVisibility;
 
-  discountValue: string;
+    discountType: CouponDiscountType;
 
-  minPurchaseAmount: string;
+    discountValue: string;
 
-  maxDiscountAmount: string;
+    minPurchaseAmount: string;
 
-  unlimitedUsage: boolean;
+    maxDiscountAmount: string;
 
-  usageLimit: string;
+    unlimitedUsage: boolean;
 
-  perUserLimit: string;
+    usageLimit: string;
 
-  scope: CouponScope;
+    perUserLimit: string;
 
-  applicableCourseIds: string[];
+    scope: CouponScope;
 
-  startsAt: string;
+    applicableCourseIds: string[];
 
-  expiresAt: string;
+    startsAt: string;
 
-  isActive: boolean;
+    expiresAt: string;
+
+    isActive: boolean;
 }
 
 export type CouponFormErrors = Partial<
-  Record<keyof CouponFormValues, string>
+    Record<keyof CouponFormValues, string>
 >;
 
 export type CouponFormFieldChange = <
-  K extends keyof CouponFormValues,
+    K extends keyof CouponFormValues,
 >(
-  field: K,
-  value: CouponFormValues[K],
+    field: K,
+    value: CouponFormValues[K],
 ) => void;

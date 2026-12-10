@@ -1,5 +1,6 @@
 import { Coupon } from "../../domain/entities/Coupon";
 import { CouponPolicy } from "../../domain/policies/CouponPolicy";
+import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 
 import { CreateCouponDTO } from "../dtos/coupon/CreateCouponDTO";
 
@@ -14,6 +15,9 @@ export class CouponCreationMapper {
             code: CouponPolicy.normalizeCode(data.code),
 
             description: data.description?.trim(),
+
+            visibility:
+                data.visibility ?? CouponVisibility.PRIVATE,
 
             discountType: data.discountType,
             discountValue: data.discountValue,

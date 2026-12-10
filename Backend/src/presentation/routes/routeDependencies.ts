@@ -137,7 +137,7 @@ export interface RouteDependencies {
     getStatus: RouteController;
   };
 
-  coupons: {
+coupons: {
     create: RouteController;
     getAll: RouteController;
     getById: RouteController;
@@ -145,6 +145,6 @@ export interface RouteDependencies {
     updateStatus: RouteController;
     getRedemptions: RouteController;
     validate: RouteController;
+    getAvailable: RouteController;
 };
-
 }

@@ -98,13 +98,14 @@ import {
 import { reviewControllers } from "./reviewDependencies";
 import { wishlistControllers } from "./wishlistDependencies";
 import {
-    createCouponController,
-    getCouponsController,
-    getCouponDetailsController,
-    updateCouponController,
-    updateCouponStatusController,
-    getCouponRedemptionsController,
-    validateCouponController,
+  createCouponController,
+  getCouponsController,
+  getCouponDetailsController,
+  updateCouponController,
+  updateCouponStatusController,
+  getCouponRedemptionsController,
+  validateCouponController,
+  getAvailableCouponsController,
 } from "./couponDependencies";
 
 
@@ -230,6 +231,7 @@ export const apiRoutes = createApiRouter({
     updateStatus: updateCouponStatusController,
     getRedemptions: getCouponRedemptionsController,
     validate: validateCouponController,
-},
+    getAvailable: getAvailableCouponsController,
+  },
 
 });

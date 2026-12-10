@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { usePublishedCourse } from "../../hooks/usePublishedCourse";
 import { useCouponCheckout } from "../../hooks/useCouponCheckout";
+import { useAvailableCoupons } from "../../hooks/useAvailableCoupons";
 
 import CourseDetailsContent from "../../components/course/CourseDetailsContent";
 
@@ -67,7 +68,7 @@ export default function CourseDetailsPage() {
   const checkingEnrollment = Boolean(enrollmentKey && checkedEnrollmentKey !== enrollmentKey);
 
   // ============================================
-  // COUPON CHECKOUT
+  // COUPON ELIGIBILITY
   // ============================================
 
   const canUseCoupon = Boolean(
@@ -85,6 +86,10 @@ export default function CourseDetailsPage() {
 
   const originalAmount = rupeesToPaise(course?.finalPrice ?? 0);
 
+  // ============================================
+  // COUPON CHECKOUT
+  // ============================================
+
   const couponCheckout = useCouponCheckout({
     courseId,
 
@@ -96,6 +101,66 @@ export default function CourseDetailsPage() {
 
     originalAmount,
   });
+
+  // ============================================
+  // AVAILABLE COUPONS
+  // ============================================
+
+  const availableCoupons = useAvailableCoupons({
+    courseId,
+
+    userId: user?.id,
+
+    enabled: canUseCoupon,
+  });
+
+  // ============================================
+  // APPLY DISCOVERED COUPON
+  // ============================================
+
+  const handleApplyAvailableCoupon = async (couponCode: string): Promise<void> => {
+    if (
+      !canUseCoupon ||
+      enrolling ||
+      checkoutLockRef.current ||
+      couponCheckout.isApplying ||
+      couponCheckout.appliedCoupon
+    ) {
+      return;
+    }
+
+    const isAvailable = availableCoupons.coupons.some((coupon) => coupon.couponCode === couponCode);
+
+    if (!isAvailable) {
+      availableCoupons.refresh();
+
+      return;
+    }
+
+    const applied = await couponCheckout.applyCoupon(couponCode);
+
+    if (!applied) {
+      availableCoupons.refresh();
+    }
+  };
+
+  // ============================================
+  // REMOVE APPLIED COUPON
+  // ============================================
+
+  const handleRemoveCoupon = (): void => {
+    if (enrolling || checkoutLockRef.current) {
+      return;
+    }
+
+    couponCheckout.removeCoupon();
+
+    availableCoupons.refresh();
+  };
+
+  // ============================================
+  // COUPON PRESENTATION PROPS
+  // ============================================
 
   const couponCheckoutProps: CouponCheckoutProps | undefined = canUseCoupon
     ? {
@@ -110,10 +175,28 @@ export default function CourseDetailsPage() {
         onCodeChange: couponCheckout.changeCouponCode,
 
         onApply: () => {
+          if (checkoutLockRef.current) {
+            return;
+          }
+
           void couponCheckout.applyCoupon();
         },
 
-        onRemove: couponCheckout.removeCoupon,
+        onRemove: handleRemoveCoupon,
+
+        discovery: {
+          coupons: availableCoupons.coupons,
+
+          isLoading: availableCoupons.isLoading,
+
+          errorMessage: availableCoupons.errorMessage,
+
+          onApply: (couponCode: string) => {
+            void handleApplyAvailableCoupon(couponCode);
+          },
+
+          onRetry: availableCoupons.refresh,
+        },
       }
     : undefined;
 
@@ -392,6 +475,8 @@ export default function CourseDetailsPage() {
             ondismiss: () => {
               if (!verificationStarted) {
                 finishCheckout();
+
+                availableCoupons.refresh();
               }
             },
           },
@@ -427,6 +512,8 @@ export default function CourseDetailsPage() {
         setEnrollmentError(getApiErrorMessage(error));
 
         releaseCheckout();
+
+        availableCoupons.refresh();
       }
 
       return;

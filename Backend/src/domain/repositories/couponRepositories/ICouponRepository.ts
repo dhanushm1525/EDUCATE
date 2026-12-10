@@ -15,10 +15,17 @@ export interface CouponPagination {
     total: number;
 }
 
+export interface PublicCouponSearchCriteria {
+    courseId: string;
+    purchaseAmount: number;
+    now: Date;
+}
+
 export type CouponUpdateData = Partial<
     Pick<
         Coupon,
         | "description"
+        | "visibility"
         | "discountType"
         | "discountValue"
         | "minPurchaseAmount"
@@ -46,9 +53,13 @@ export interface ICouponRepository {
         criteria: CouponSearchCriteria,
     ): Promise<CouponPagination>;
 
+    findPublicCandidates(
+        criteria: PublicCouponSearchCriteria,
+    ): Promise<Coupon[]>;
+
     update(
-    couponId: string,
-    data: CouponUpdateData,
-    expectedVersion: number,
-): Promise<Coupon | null>;
+        couponId: string,
+        data: CouponUpdateData,
+        expectedVersion: number,
+    ): Promise<Coupon | null>;
 }

@@ -240,5 +240,8 @@ export const API_ROUTES = {
       `/admin/coupons/${couponId}/redemptions`,
 
     validate: "/coupons/validate",
+
+    getAvailable: (courseId: string) =>
+      `/coupons/courses/${courseId}/available`,
   },
 } as const;

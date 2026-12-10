@@ -5,6 +5,7 @@ import { Button } from "../../common/ui/Button";
 import { EmptyState } from "../../common/ui/EmptyState";
 
 import CouponStatusBadge from "./CouponStatusBadge";
+import CouponVisibilityBadge from "./CouponVisibilityBadge";
 
 import { useCurrentTime } from "../../../hooks/useCurrentTime";
 
@@ -99,6 +100,10 @@ export default function CouponTable({
 
               <th scope="col" className="px-5 py-4">
                 Scope
+              </th>
+
+              <th scope="col" className="px-5 py-4">
+                Visibility
               </th>
 
               <th scope="col" className="px-5 py-4">
@@ -223,6 +228,14 @@ export default function CouponTable({
                         ? "Platform-wide"
                         : `${coupon.applicableCourseIds.length} course(s)`}
                     </span>
+                  </td>
+
+                  {/* ============================================
+                      COUPON VISIBILITY
+                  ============================================ */}
+
+                  <td className="whitespace-nowrap px-5 py-4">
+                    <CouponVisibilityBadge visibility={coupon.visibility} />
                   </td>
 
                   {/* ============================================
