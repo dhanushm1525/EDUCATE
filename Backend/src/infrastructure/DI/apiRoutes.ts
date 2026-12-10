@@ -108,6 +108,13 @@ import {
   getAvailableCouponsController,
 } from "./couponDependencies";
 
+import {
+  teacherFinanceControllers,
+  adminFinanceControllers,
+} from "./financeDependencies";
+
+
+
 
 
 export const apiRoutes = createApiRouter({
@@ -210,18 +217,17 @@ export const apiRoutes = createApiRouter({
     enroll: enrollInCourseController,
     getMine: getMyEnrolledCoursesController,
   },
-
   payments: {
     createOrder: createPaymentOrderController,
     verify: verifyPaymentController,
     webhook: handlePaymentWebhookController,
   },
+
   courseProgress: courseProgressControllers,
 
   reviews: reviewControllers,
 
   wishlist: wishlistControllers,
-
 
   coupons: {
     create: createCouponController,
@@ -233,5 +239,9 @@ export const apiRoutes = createApiRouter({
     validate: validateCouponController,
     getAvailable: getAvailableCouponsController,
   },
+
+  teacherFinance: teacherFinanceControllers,
+
+  adminFinance: adminFinanceControllers,
 
 });

@@ -13,6 +13,8 @@ import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
 
 import { CourseStatus } from "../../shared/enums/CourseStatus";
 import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatus";
+import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
+import { EarningStatus } from "../../shared/enums/EarningStatus";
 
 import {
     PaymentModel,
@@ -28,8 +30,16 @@ import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel"
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 import { EnrollmentPersistenceMapper } from "../mappers/EnrollmentPersistenceMapper";
 
+import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
+
 export class MongoPaidEnrollmentTransaction
     implements IPaidEnrollmentTransaction {
+
+    constructor(
+        private readonly _teacherEarningTransaction:
+            IMongoTeacherEarningTransaction,
+    ) { }
+
     async execute(
         input: CompletePaidEnrollmentInput,
     ): Promise<CompletePaidEnrollmentResult> {
@@ -51,7 +61,9 @@ export class MongoPaidEnrollmentTransaction
                     ).session(session);
 
                 if (!paymentDocument) {
-                    throw new Error("Payment record not found");
+                    throw new Error(
+                        "Payment record not found",
+                    );
                 }
 
                 // ============================================
@@ -185,51 +197,47 @@ export class MongoPaidEnrollmentTransaction
 
                 let enrollmentDocument;
 
-                let shouldIncrementStudentCount = false;
-
                 // ============================================
                 // HANDLE EXISTING ENROLLMENT
                 // ============================================
 
                 if (existingEnrollment) {
+
                     if (
                         existingEnrollment.status ===
                         EnrollmentStatus.ACTIVE
                     ) {
-                        enrollmentDocument =
-                            existingEnrollment;
+                        throw new Error(
+                            "Captured payment for an existing active enrollment requires reconciliation",
+                        );
+                    }
 
-                    } else {
+                    // Activate pending or cancelled enrollment.
 
-                        // Activate pending or cancelled enrollment.
+                    enrollmentDocument =
+                        await EnrollmentModel.findOneAndUpdate(
+                            {
+                                _id: existingEnrollment._id,
+                            },
+                            {
+                                $set: {
+                                    status:
+                                        EnrollmentStatus.ACTIVE,
 
-                        enrollmentDocument =
-                            await EnrollmentModel.findOneAndUpdate(
-                                {
-                                    _id: existingEnrollment._id,
+                                    enrolledAt: new Date(),
                                 },
-                                {
-                                    $set: {
-                                        status:
-                                            EnrollmentStatus.ACTIVE,
+                            },
+                            {
+                                new: true,
+                                runValidators: true,
+                                session,
+                            },
+                        );
 
-                                        enrolledAt: new Date(),
-                                    },
-                                },
-                                {
-                                    new: true,
-                                    runValidators: true,
-                                    session,
-                                },
-                            );
-
-                        if (!enrollmentDocument) {
-                            throw new Error(
-                                "Failed to activate enrollment",
-                            );
-                        }
-
-                        shouldIncrementStudentCount = true;
+                    if (!enrollmentDocument) {
+                        throw new Error(
+                            "Failed to activate enrollment",
+                        );
                     }
 
                 } else {
@@ -255,34 +263,30 @@ export class MongoPaidEnrollmentTransaction
                         );
 
                     enrollmentDocument = createdEnrollment;
-
-                    shouldIncrementStudentCount = true;
                 }
 
                 // ============================================
                 // UPDATE COURSE STUDENT COUNT
                 // ============================================
 
-                if (shouldIncrementStudentCount) {
-                    const updatedCourse =
-                        await CourseModel.findByIdAndUpdate(
-                            input.courseId,
-                            {
-                                $inc: {
-                                    totalStudents: 1,
-                                },
+                const updatedCourse =
+                    await CourseModel.findByIdAndUpdate(
+                        input.courseId,
+                        {
+                            $inc: {
+                                totalStudents: 1,
                             },
-                            {
-                                new: true,
-                                session,
-                            },
-                        );
+                        },
+                        {
+                            new: true,
+                            session,
+                        },
+                    );
 
-                    if (!updatedCourse) {
-                        throw new Error(
-                            "Failed to update course student count",
-                        );
-                    }
+                if (!updatedCourse) {
+                    throw new Error(
+                        "Failed to update course student count",
+                    );
                 }
 
                 // ============================================
@@ -332,6 +336,39 @@ export class MongoPaidEnrollmentTransaction
                         "Failed to complete payment record",
                     );
                 }
+
+                // ============================================
+                // RECORD TEACHER EARNING AND WALLET CREDIT
+                // ============================================
+
+                await this._teacherEarningTransaction.execute(
+                    {
+                        paymentId:
+                            updatedPayment._id.toString(),
+
+                        sourceType:
+                            RevenueSourceType.COURSE,
+
+                        sourceId:
+                            input.courseId,
+
+                        teacherId:
+                            courseDocument.teacherId.toString(),
+
+                        learnerId:
+                            input.userId,
+
+                        grossAmount:
+                            updatedPayment.amount,
+
+                        currency:
+                            updatedPayment.currency,
+
+                        status:
+                            EarningStatus.AVAILABLE,
+                    },
+                    session,
+                );
 
                 // ============================================
                 // REMOVE COURSE FROM WISHLIST

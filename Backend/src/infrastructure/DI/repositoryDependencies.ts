@@ -30,6 +30,13 @@ import { MongoCouponRepository } from "../repositories/MongoCouponRepository";
 
 import { MongoCouponRedemptionRepository } from "../repositories/MongoCouponRedemptionRepository";
 
+import { MongoTeacherEarningRepository } from "../repositories/MongoTeacherEarningRepository";
+
+import { MongoWalletRepository } from "../repositories/MongoWalletRepository";
+
+import { MongoWalletTransactionRepository } from "../repositories/MongoWalletTransactionRepository";
+
+import { MongoPayoutRequestRepository } from "../repositories/MongoPayoutRequestRepository";
 
 
 
@@ -69,3 +76,19 @@ export const wishlistRepository = new MongoWishlistRepository();
 export const couponRepository = new MongoCouponRepository();
 
 export const couponRedemptionRepository = new MongoCouponRedemptionRepository();
+
+// ============================================
+// FINANCIAL REPOSITORIES
+// ============================================
+
+export const teacherEarningRepository =
+    new MongoTeacherEarningRepository();
+
+export const walletRepository =
+    new MongoWalletRepository();
+
+export const walletTransactionRepository =
+    new MongoWalletTransactionRepository();
+
+export const payoutRequestRepository =
+    new MongoPayoutRequestRepository();

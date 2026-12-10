@@ -10,6 +10,8 @@ import { logger } from "../services/logger";
 
 import { RazorpayPaymentGateway } from "../services/RazorpayPaymentGateway";
 
+import { MongoTeacherEarningTransaction } from "../services/MongoTeacherEarningTransaction";
+
 import { MongoPaidEnrollmentTransaction } from "../services/MongoPaidEnrollmentTransaction";
 
 import { MongoCouponReservationTransaction } from "../services/MongoCouponReservationTransaction";
@@ -85,8 +87,13 @@ export const paymentGateway =
 // TRANSACTION SERVICES
 // ============================================
 
+export const teacherEarningTransaction =
+    new MongoTeacherEarningTransaction();
+
 export const paidEnrollmentTransaction =
-    new MongoPaidEnrollmentTransaction();
+    new MongoPaidEnrollmentTransaction(
+        teacherEarningTransaction,
+    );
 
 export const couponReservationTransaction =
     new MongoCouponReservationTransaction();

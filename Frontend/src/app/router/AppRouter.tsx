@@ -37,9 +37,11 @@ import TeacherLearningPage from "../../pages/teacher/TeacherLearningPage";
 
 import WrittenAssignmentManagementPage from "../../pages/teacher/WrittenAssignmentManagementPage";
 import TeacherWrittenAssignmentSubmissionDetailPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionDetailPage";
+import TeacherWrittenAssignmentSubmissionsPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionsPage";
 
 import TeacherWrittenAssignmentsPage from "../../pages/teacher/TeacherWrittenAssignmentsPage";
 import TeacherWishlistPage from "../../pages/teacher/TeacherWishlistPage";
+import TeacherFinancePage from "../../pages/teacher/TeacherFinancePage";
 
 // Admin pages
 import AdminDashboard from "../../pages/admin/AdminDashboard";
@@ -52,14 +54,15 @@ import TeacherApplicationsPage from "../../pages/admin/TeacherApplicationsPage";
 import AdminCoursesPage from "../../pages/admin/AdminCoursesPage";
 import AdminReviewsPage from "../../pages/admin/AdminReviewsPage";
 import AdminCouponsPage from "../../pages/admin/AdminCouponsPage";
+import AdminFinancePage from "../../pages/admin/AdminFinancePage";
 
 // Layouts
 import AdminLayout from "../../components/admin/AdminLayout";
+import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
 // Route guards
 import RoleRoute from "./RoleRoute";
 import PublicRoute from "./PublicRoute";
-import TeacherWrittenAssignmentSubmissionsPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionsPage";
 
 export function AppRouter() {
   return (
@@ -88,6 +91,7 @@ export function AppRouter() {
         <Route path="/student/courses/:courseId/learn" element={<StudentLearningPage />} />
 
         <Route path="/student/become-teacher" element={<BecomeTeacherPage />} />
+
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
       </Route>
 
@@ -148,6 +152,16 @@ export function AppRouter() {
         />
 
         <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
+
+        {/* Teacher finance */}
+        <Route
+          path="/teacher/finance"
+          element={
+            <TeacherLayout mainClassName="min-h-screen min-w-0 bg-gray-50 text-gray-900">
+              <TeacherFinancePage />
+            </TeacherLayout>
+          }
+        />
       </Route>
 
       {/* Admin routes */}
@@ -172,6 +186,16 @@ export function AppRouter() {
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
 
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
+
+          {/* Admin finance */}
+          <Route
+            path="/admin/finance"
+            element={
+              <div className="min-h-[70vh] min-w-0 rounded-xl bg-gray-50 text-gray-900">
+                <AdminFinancePage />
+              </div>
+            }
+          />
         </Route>
       </Route>
     </Routes>

@@ -137,7 +137,7 @@ export interface RouteDependencies {
     getStatus: RouteController;
   };
 
-coupons: {
+  coupons: {
     create: RouteController;
     getAll: RouteController;
     getById: RouteController;
@@ -146,5 +146,34 @@ coupons: {
     getRedemptions: RouteController;
     validate: RouteController;
     getAvailable: RouteController;
-};
+  };
+  teacherFinance: {
+
+    getSummary: RouteController;
+
+    getEarnings: RouteController;
+
+    getWallet: RouteController;
+
+    getWalletTransactions: RouteController;
+
+    getPayouts: RouteController;
+
+    createPayout: RouteController;
+  };
+
+  adminFinance: {
+
+    getSummary: RouteController;
+
+    getEarnings: RouteController;
+
+    getPayouts: RouteController;
+
+    approvePayout: RouteController;
+
+    rejectPayout: RouteController;
+
+    settlePayout: RouteController;
+  };
 }

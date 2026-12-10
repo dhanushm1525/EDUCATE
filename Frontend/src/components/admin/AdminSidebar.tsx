@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Star,
   Ticket,
+  Wallet,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -62,6 +63,11 @@ const menuItems = [
     name: "Coupon Management",
     icon: Ticket,
     path: "/admin/coupons",
+  },
+  {
+    name: "Financial Management",
+    icon: Wallet,
+    path: "/admin/finance",
   },
 ];
 

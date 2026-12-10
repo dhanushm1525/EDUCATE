@@ -244,4 +244,54 @@ export const API_ROUTES = {
     getAvailable: (courseId: string) =>
       `/coupons/courses/${courseId}/available`,
   },
+
+  // ============================================
+  // TEACHER FINANCE
+  // ============================================
+
+  teacherFinance: {
+
+    getSummary:
+      "/teacher/finance/summary",
+
+    getEarnings:
+      "/teacher/finance/earnings",
+
+    getWallet:
+      "/teacher/finance/wallet",
+
+    getWalletTransactions:
+      "/teacher/finance/wallet/transactions",
+
+    getPayouts:
+      "/teacher/finance/payouts",
+
+    createPayout:
+      "/teacher/finance/payouts",
+  },
+
+  // ============================================
+  // ADMIN FINANCE
+  // ============================================
+
+  adminFinance: {
+
+    getSummary:
+      "/admin/finance/summary",
+
+    getEarnings:
+      "/admin/finance/earnings",
+
+    getPayouts:
+      "/admin/finance/payouts",
+
+    approvePayout: (payoutId: string) =>
+      `/admin/finance/payouts/${payoutId}/approve`,
+
+    rejectPayout: (payoutId: string) =>
+      `/admin/finance/payouts/${payoutId}/reject`,
+
+    settlePayout: (payoutId: string) =>
+      `/admin/finance/payouts/${payoutId}/settle`,
+  },
 } as const;

@@ -1,5 +1,6 @@
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 import { Router } from "express";
+
 import { createAuthRoutes } from "./authRoutes";
 import { createUserRoutes } from "./userRoutes";
 import { createStorageRoutes } from "./storageRoutes";
@@ -11,7 +12,9 @@ import { createTeacherApplicationRoutes } from "./teacherApplicationRoutes";
 import { createAssignmentRoutes } from "./assingmentRoutes";
 import { createEnrollmentRoutes } from "./enrollmentRoutes";
 import { createAdminUserRoutes } from "./adminUserRoutes";
+
 import type { RouteDependencies } from "./routeDependencies";
+
 import { createCourseProgressRoutes } from "./courseProgressRoutes";
 import { createWrittenAssignmentRoutes } from "./writtenAssignmentRoutes";
 import { createPaymentRoutes } from "./paymentRoutes";
@@ -20,56 +23,130 @@ import { createWishlistRoutes } from "./wishlistRoutes";
 import { createAdminCouponRoutes } from "./adminCouponRoutes";
 import { createCouponRoutes } from "./couponRoutes";
 
-export const createApiRouter = (dependencies: RouteDependencies) => {
-  const router = Router();
+import { createTeacherFinanceRoutes } from "./teacherFinanceRoutes";
+import { createAdminFinanceRoutes } from "./adminFinanceRoutes";
 
-  router.get("/health", (_req, res) => {
-    return res.status(HttpStatusCode.OK).json({
-      success: true,
-      message: "EDUCATE API is running",
-      data: null,
+export const createApiRouter = (
+    dependencies: RouteDependencies,
+) => {
+
+    const router = Router();
+
+    router.get("/health", (_req, res) => {
+        return res.status(HttpStatusCode.OK).json({
+            success: true,
+            message: "EDUCATE API is running",
+            data: null,
+        });
     });
-  });
 
-  router.use(
-    "/auth",
-    createAuthRoutes({ ...dependencies.auth, authenticateUser: dependencies.authenticateUser }),
-  );
+    router.use(
+        "/auth",
+        createAuthRoutes({
+            ...dependencies.auth,
+            authenticateUser:
+                dependencies.authenticateUser,
+        }),
+    );
 
-  router.use("/users", createUserRoutes(dependencies));
+    router.use(
+        "/users",
+        createUserRoutes(dependencies),
+    );
 
-  router.use("/storage", createStorageRoutes(dependencies));
+    router.use(
+        "/storage",
+        createStorageRoutes(dependencies),
+    );
 
-  router.use("/courses", createCourseRoutes(dependencies));
+    router.use(
+        "/courses",
+        createCourseRoutes(dependencies),
+    );
 
-  router.use("/courses", createChapterRoutes(dependencies));
+    router.use(
+        "/courses",
+        createChapterRoutes(dependencies),
+    );
 
-  router.use("/categories", createCategoryRoutes(dependencies));
+    router.use(
+        "/categories",
+        createCategoryRoutes(dependencies),
+    );
 
-  router.use("/courses", createLessonRoutes(dependencies));
+    router.use(
+        "/courses",
+        createLessonRoutes(dependencies),
+    );
 
-  router.use("/teacher-applications", createTeacherApplicationRoutes(dependencies));
+    router.use(
+        "/teacher-applications",
+        createTeacherApplicationRoutes(dependencies),
+    );
 
-  router.use("/", createAssignmentRoutes(dependencies));
+    router.use(
+        "/",
+        createAssignmentRoutes(dependencies),
+    );
 
-  router.use("/enrollments", createEnrollmentRoutes(dependencies));
+    router.use(
+        "/enrollments",
+        createEnrollmentRoutes(dependencies),
+    );
 
-  router.use("/payments", createPaymentRoutes(dependencies));
+    router.use(
+        "/payments",
+        createPaymentRoutes(dependencies),
+    );
 
-  router.use("/admin/users", createAdminUserRoutes(dependencies));
+    router.use(
+        "/admin/users",
+        createAdminUserRoutes(dependencies),
+    );
 
-  router.use("/course-progress", createCourseProgressRoutes(dependencies));
+    router.use(
+        "/course-progress",
+        createCourseProgressRoutes(dependencies),
+    );
 
-  router.use("/", createWrittenAssignmentRoutes(dependencies));
+    router.use(
+        "/",
+        createWrittenAssignmentRoutes(dependencies),
+    );
 
-  router.use("/", createReviewRoutes(dependencies));
+    router.use(
+        "/",
+        createReviewRoutes(dependencies),
+    );
 
-  router.use("/wishlist", createWishlistRoutes(dependencies));
+    router.use(
+        "/wishlist",
+        createWishlistRoutes(dependencies),
+    );
 
-  router.use("/admin/coupons", createAdminCouponRoutes(dependencies),);
+    router.use(
+        "/admin/coupons",
+        createAdminCouponRoutes(dependencies),
+    );
 
-  router.use("/coupons", createCouponRoutes(dependencies),);
+    router.use(
+        "/coupons",
+        createCouponRoutes(dependencies),
+    );
 
+    // ============================================
+    // FINANCIAL ROUTES
+    // ============================================
 
-  return router;
+    router.use(
+        "/teacher/finance",
+        createTeacherFinanceRoutes(dependencies),
+    );
+
+    router.use(
+        "/admin/finance",
+        createAdminFinanceRoutes(dependencies),
+    );
+
+    return router;
 };

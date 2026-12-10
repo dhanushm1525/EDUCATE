@@ -64,8 +64,8 @@ const menuItems = [
     icon: MessageSquare,
   },
   {
-    name: "Wallet",
-    path: "/teacher/wallet",
+    name: "My Finance",
+    path: "/teacher/finance",
     icon: Wallet,
   },
 ];
