@@ -17,7 +17,7 @@ export default function CourseOverview({ course }: CourseOverviewProps) {
         {course.thumbnail ? (
           <img src={course.thumbnail} alt={course.title} className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-50 to-slate-100">
+          <div className="flex h-full items-center justify-center bg-linear-to-br from-indigo-50 to-slate-100">
             <span className="text-sm font-medium text-slate-400">Course preview</span>
           </div>
         )}

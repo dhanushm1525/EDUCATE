@@ -114,6 +114,24 @@ import {
 } from "./financeDependencies";
 
 
+import {
+  teacherLiveSessionControllers,
+} from "./liveSessionDependencies";
+
+import {
+
+  getPublishedLiveSessionsController,
+
+  getPublishedLiveSessionByIdController,
+
+} from "./liveSessionDependencies";
+
+
+
+import { liveSessionBookingControllers } from "./liveSessionDependencies";
+
+
+
 
 
 
@@ -243,5 +261,21 @@ export const apiRoutes = createApiRouter({
   teacherFinance: teacherFinanceControllers,
 
   adminFinance: adminFinanceControllers,
+
+  teacherLiveSessions:
+    teacherLiveSessionControllers,
+
+  publicLiveSessions: {
+
+    getPublished:
+      getPublishedLiveSessionsController,
+
+    getPublishedById:
+      getPublishedLiveSessionByIdController,
+
+  },
+
+  liveSessionBookings:
+    liveSessionBookingControllers,
 
 });

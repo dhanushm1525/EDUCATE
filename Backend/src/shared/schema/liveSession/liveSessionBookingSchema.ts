@@ -1,0 +1,82 @@
+import { z } from "zod";
+
+import { LiveSessionBookingStatus } from "../../enums/LiveSessionBookingStatus";
+
+const mongoIdSchema = z
+    .string()
+    .regex(
+        /^[a-fA-F0-9]{24}$/,
+        "Invalid MongoDB ID",
+    );
+
+const positiveIntegerQuerySchema = z
+    .string()
+    .regex(
+        /^[1-9]\d*$/,
+        "Expected a positive integer",
+    )
+    .transform(Number);
+
+export const reserveLiveSessionParamsSchema =
+    z.strictObject({
+
+        liveSessionId: mongoIdSchema,
+    });
+
+export const liveSessionBookingIdParamsSchema =
+    z.strictObject({
+
+        bookingId: mongoIdSchema,
+    });
+
+export const getMyLiveSessionBookingsQuerySchema =
+    z.strictObject({
+
+        page: positiveIntegerQuerySchema
+            .pipe(
+                z.number()
+                    .int()
+                    .min(1)
+                    .max(100_000),
+            )
+            .optional()
+            .default(1),
+
+        limit: positiveIntegerQuerySchema
+            .pipe(
+                z.number()
+                    .int()
+                    .min(1)
+                    .max(50),
+            )
+            .optional()
+            .default(10),
+
+        status: z
+            .enum(LiveSessionBookingStatus)
+            .optional(),
+    });
+
+export const reserveLiveSessionSchema =
+    z.object({
+
+        params:
+            reserveLiveSessionParamsSchema,
+
+        body:
+            z.strictObject({}).optional(),
+    });
+
+export const getMyLiveSessionBookingsSchema =
+    z.object({
+
+        query:
+            getMyLiveSessionBookingsQuerySchema,
+    });
+
+export const getMyLiveSessionBookingDetailsSchema =
+    z.object({
+
+        params:
+            liveSessionBookingIdParamsSchema,
+    });

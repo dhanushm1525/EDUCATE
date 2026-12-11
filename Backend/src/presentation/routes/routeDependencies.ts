@@ -176,4 +176,33 @@ export interface RouteDependencies {
 
     settlePayout: RouteController;
   };
+
+  teacherLiveSessions: {
+    create: RouteController;
+
+    update: RouteController;
+
+    publish: RouteController;
+
+    getMine: RouteController;
+
+    getById: RouteController;
+  };
+
+  publicLiveSessions: {
+
+    getPublished: RouteController;
+
+    getPublishedById: RouteController;
+
+  };
+
+  liveSessionBookings: {
+
+    reserve: RouteController;
+
+    getMine: RouteController;
+
+    getById: RouteController;
+  };
 }

@@ -38,6 +38,18 @@ import { MongoWalletTransactionRepository } from "../repositories/MongoWalletTra
 
 import { MongoPayoutRequestRepository } from "../repositories/MongoPayoutRequestRepository";
 
+import { MongoLiveSessionRepository } from "../repositories/MongoLiveSessionRepository";
+
+import { MongoLiveSessionBookingRepository } from "../repositories/MongoLiveSessionBookingRepository";
+
+import { MongoLiveSessionAttendanceRepository } from "../repositories/MongoLiveSessionAttendanceRepository";
+
+import { MongoAttendanceIntervalRepository } from "../repositories/MongoAttendanceIntervalRepository";
+
+import { MongoRefundRepository } from "../repositories/MongoRefundRepository";
+
+import { MongoLiveSessionScheduleGuard } from "../services/MongoLiveSessionScheduleGuard";
+
 
 
 
@@ -92,3 +104,23 @@ export const walletTransactionRepository =
 
 export const payoutRequestRepository =
     new MongoPayoutRequestRepository();
+
+const liveSessionScheduleGuard =
+    new MongoLiveSessionScheduleGuard();
+
+export const liveSessionRepository =
+    new MongoLiveSessionRepository(
+        liveSessionScheduleGuard,
+    );
+
+export const liveSessionBookingRepository =
+    new MongoLiveSessionBookingRepository();
+
+export const liveSessionAttendanceRepository =
+    new MongoLiveSessionAttendanceRepository();
+
+export const attendanceIntervalRepository =
+    new MongoAttendanceIntervalRepository();
+
+export const refundRepository =
+    new MongoRefundRepository();
