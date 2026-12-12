@@ -43,7 +43,7 @@ import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveS
 import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
 import { paymentGateway } from "./paymentDependencies";
 import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
-
+import { LiveSessionCheckoutRecoveryService } from "../../application/services/LiveSessionCheckoutRecoveryService";
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -236,6 +236,10 @@ export const liveSessionBookingControllers = {
 };
 
 
+// ============================================
+// LIVE SESSION CHECKOUT TRANSACTIONS
+// ============================================
+
 export const liveSessionCheckoutClaimTransaction =
     new MongoLiveSessionCheckoutClaimTransaction();
 
@@ -245,19 +249,29 @@ export const liveSessionCheckoutAuthorizationTransaction =
 export const liveSessionCheckoutOrderTransaction =
     new MongoLiveSessionCheckoutOrderTransaction();
 
-export const liveSessionCheckoutOrderService =
-    new LiveSessionCheckoutOrderService(
-
-        liveSessionCheckoutClaimTransaction,
-
-        liveSessionCheckoutAuthorizationTransaction,
-
-        liveSessionCheckoutOrderTransaction,
-
-        paymentGateway,
-
-        paymentRepository,
-    );
-
 export const liveSessionCheckoutRecoveryTransaction =
     new MongoLiveSessionCheckoutRecoveryTransaction();
+
+// ============================================
+// LIVE SESSION CHECKOUT RECOVERY SERVICE
+// ============================================
+
+export const liveSessionCheckoutRecoveryService =
+    new LiveSessionCheckoutRecoveryService(
+        liveSessionCheckoutRecoveryTransaction,
+        logger,
+    );
+
+// ============================================
+// LIVE SESSION CHECKOUT ORDER SERVICE
+// ============================================
+
+export const liveSessionCheckoutOrderService =
+    new LiveSessionCheckoutOrderService(
+        liveSessionCheckoutClaimTransaction,
+        liveSessionCheckoutAuthorizationTransaction,
+        liveSessionCheckoutOrderTransaction,
+        paymentGateway,
+        paymentRepository,
+        liveSessionCheckoutRecoveryService,
+    );
