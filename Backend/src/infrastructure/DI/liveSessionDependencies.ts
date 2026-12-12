@@ -36,6 +36,7 @@ import { MongoLiveSessionReservationTransaction } from "../services/MongoLiveSes
 import { MongoLiveSessionReservationCancellationTransaction } from "../services/MongoLiveSessionReservationCancellationTransaction";
 import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
 import { logger } from "../services/logger";
+import { MongoLiveSessionCheckoutClaimTransaction } from "../services/MongoLiveSessionCheckoutClaimTransaction";
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
@@ -227,3 +228,7 @@ export const liveSessionBookingControllers = {
     getById: getMyLiveSessionBookingDetailsController,
     cancelReservation: cancelLiveSessionReservationController,
 };
+
+
+export const liveSessionCheckoutClaimTransaction =
+    new MongoLiveSessionCheckoutClaimTransaction();
