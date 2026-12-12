@@ -63,6 +63,10 @@ import {
     couponEligibilityService,
 } from "./couponDependencies";
 
+import type {
+    IPaymentReconciliationGateway,
+} from "../../application/interfaces/services/IPaymentReconciliationGateway";
+
 // ============================================
 // RAZORPAY CLIENT
 // ============================================
@@ -82,6 +86,15 @@ export const paymentGateway =
         env.razorpayKeySecret,
         env.razorpayWebhookSecret,
     );
+
+
+// ============================================
+// PAYMENT RECONCILIATION GATEWAY
+// ============================================
+
+export const paymentReconciliationGateway:
+    IPaymentReconciliationGateway =
+        paymentGateway;
 
 // ============================================
 // TRANSACTION SERVICES
