@@ -23,7 +23,6 @@ export class MongoPaymentRepository
     implements IPaymentRepository {
 
     constructor() {
-
         super(PaymentModel);
     }
 
@@ -34,7 +33,6 @@ export class MongoPaymentRepository
     async create(
         payment: Payment,
     ): Promise<Payment> {
-
         const documentData =
             PaymentPersistenceMapper.toPersistence(
                 payment,
@@ -57,14 +55,12 @@ export class MongoPaymentRepository
     async findById(
         paymentId: string,
     ): Promise<Payment | null> {
-
         const document =
             await this.findByIdDocument(
                 paymentId,
             );
 
         if (!document) {
-
             return null;
         }
 
@@ -80,15 +76,12 @@ export class MongoPaymentRepository
     async findByRazorpayOrderId(
         orderId: string,
     ): Promise<Payment | null> {
-
         const document =
             await this.findOneDocument({
-
                 razorpayOrderId: orderId,
             });
 
         if (!document) {
-
             return null;
         }
 
@@ -104,15 +97,12 @@ export class MongoPaymentRepository
     async findByRazorpayPaymentId(
         paymentId: string,
     ): Promise<Payment | null> {
-
         const document =
             await this.findOneDocument({
-
                 razorpayPaymentId: paymentId,
             });
 
         if (!document) {
-
             return null;
         }
 
@@ -128,18 +118,16 @@ export class MongoPaymentRepository
     async findByReservationAttemptId(
         reservationAttemptId: string,
     ): Promise<Payment | null> {
-
         const document =
             await this.findOneDocument({
-
                 sourceType:
                     RevenueSourceType.LIVE_CLASS,
 
-                reservationAttemptId,
+                reservationAttemptId:
+                    reservationAttemptId.toLowerCase(),
             });
 
         if (!document) {
-
             return null;
         }
 
@@ -155,16 +143,16 @@ export class MongoPaymentRepository
     async findByUserId(
         userId: string,
     ): Promise<Payment[]> {
-
         const documents =
             await this.findManyDocuments({
-
                 userId:
                     new Types.ObjectId(userId),
             });
 
-        return documents.map(
-            PaymentPersistenceMapper.toDomain,
+        return documents.map((document) =>
+            PaymentPersistenceMapper.toDomain(
+                document,
+            ),
         );
     }
 
@@ -176,7 +164,6 @@ export class MongoPaymentRepository
         paymentId: string,
         payment: Partial<Payment>,
     ): Promise<Payment | null> {
-
         const updateData =
             PaymentPersistenceMapper.toPersistenceUpdate(
                 payment,
@@ -189,7 +176,6 @@ export class MongoPaymentRepository
             );
 
         if (!document) {
-
             return null;
         }
 
@@ -207,7 +193,6 @@ export class MongoPaymentRepository
         expectedStatus: PaymentStatus,
         payment: Partial<Payment>,
     ): Promise<Payment | null> {
-
         const updateData =
             PaymentPersistenceMapper.toPersistenceUpdate(
                 payment,
@@ -226,7 +211,6 @@ export class MongoPaymentRepository
             );
 
         if (!document) {
-
             return null;
         }
 

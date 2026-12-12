@@ -1,26 +1,20 @@
 import { LiveSessionModel } from "./models/LiveSessionModel";
-
 import { LiveSessionBookingModel } from "./models/LiveSessionBookingModel";
-
 import { LiveSessionScheduleGuardModel } from "./models/LiveSessionScheduleGuardModel";
-
 import { LiveSessionAttendanceModel } from "./models/LiveSessionAttendanceModel";
-
 import { AttendanceIntervalModel } from "./models/AttendanceIntervalModel";
-
+import { LiveSessionCheckoutIntentModel } from "./models/LiveSessionCheckoutIntentModel";
 import { RefundModel } from "./models/RefundModel";
 
 import { logger } from "../services/logger";
 
 interface RequiredUniqueIndex {
-
     key: Record<string, number>;
 
     partialFilterExpression?: Record<string, unknown>;
 }
 
 interface DatabaseIndex {
-
     key: Record<string, unknown>;
 
     unique?: boolean;
@@ -33,9 +27,7 @@ interface DatabaseIndex {
 function normalizeValue(
     value: unknown,
 ): unknown {
-
     if (Array.isArray(value)) {
-
         return value.map(normalizeValue);
     }
 
@@ -43,16 +35,27 @@ function normalizeValue(
         value !== null &&
         typeof value === "object"
     ) {
-
         return Object.fromEntries(
             Object.entries(value)
                 .sort(([first], [second]) =>
                     first.localeCompare(second),
                 )
-                .map(([key, entryValue]) => [
-                    key,
-                    normalizeValue(entryValue),
-                ]),
+                .map(([key, entryValue]) => {
+                    if (key === "$type") {
+                        if (entryValue === 2) {
+                            return [key, "string"];
+                        }
+
+                        if (entryValue === 7) {
+                            return [key, "objectId"];
+                        }
+                    }
+
+                    return [
+                        key,
+                        normalizeValue(entryValue),
+                    ];
+                }),
         );
     }
 
@@ -64,9 +67,7 @@ function verifyUniqueIndex(
     indexes: DatabaseIndex[],
     required: RequiredUniqueIndex,
 ): void {
-
     const matchingIndex = indexes.find((index) => {
-
         const sameKey =
             JSON.stringify(
                 Object.entries(index.key),
@@ -89,20 +90,15 @@ function verifyUniqueIndex(
 
         return (
             sameKey &&
-
             index.unique === true &&
-
             index.sparse !== true &&
-
             samePartialFilter
         );
     });
 
     if (!matchingIndex) {
-
         throw new Error(
-            `Required unique index missing or invalid in ${collectionName
-            }: ${JSON.stringify(required.key)}`,
+            `Required unique index missing or invalid in ${collectionName}: ${JSON.stringify(required.key)}`,
         );
     }
 }
@@ -128,6 +124,8 @@ export async function initializeLiveSessionIndexes():
 
     await AttendanceIntervalModel.createIndexes();
 
+    await LiveSessionCheckoutIntentModel.createIndexes();
+
     await RefundModel.createIndexes();
 
     // ============================================
@@ -148,6 +146,9 @@ export async function initializeLiveSessionIndexes():
 
     const intervalIndexes =
         await AttendanceIntervalModel.listIndexes();
+
+    const checkoutIntentIndexes =
+        await LiveSessionCheckoutIntentModel.listIndexes();
 
     const refundIndexes =
         await RefundModel.listIndexes();
@@ -225,6 +226,66 @@ export async function initializeLiveSessionIndexes():
                 },
             },
         },
+    );
+
+    // ============================================
+    // VERIFY CHECKOUT INTENT INDEXES
+    // ============================================
+
+    verifyUniqueIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            key: {
+                reservationAttemptId: 1,
+            },
+        },
+    );
+
+    verifyUniqueIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            key: {
+                receipt: 1,
+            },
+        },
+    );
+
+    verifyUniqueIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            key: {
+                razorpayOrderId: 1,
+            },
+
+            partialFilterExpression: {
+                razorpayOrderId: {
+                    $type: "string",
+                },
+            },
+        },
+    );
+
+    verifyUniqueIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            key: {
+                paymentId: 1,
+            },
+
+            partialFilterExpression: {
+                paymentId: {
+                    $type: "objectId",
+                },
+            },
+        },
+    );
+
+    logger.info(
+        "Live session checkout intent indexes verified successfully",
     );
 
     // ============================================

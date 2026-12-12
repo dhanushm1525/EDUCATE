@@ -1,93 +1,87 @@
 import { MongoUserRepository } from "../repositories/MongoUserRepository";
-
 import { MongoCourseRepository } from "../repositories/MongoCourseRepository";
-
 import { MongoCategoryRepository } from "../repositories/MongoCategoryRepository";
-
 import { MongoChapterRepository } from "../repositories/MongoChapterRepository";
-
 import { MongoLessonRepository } from "../repositories/MongoLessonRepository";
-
 import { MongoTeacherApplicationRepository } from "../repositories/MongoTeacherApplicationRepository";
-
 import { MongoEnrollmentRepository } from "../repositories/MongoEnrollmentRepository";
-
 import { MongoAssignmentSubmissionRepository } from "../repositories/MongoAssignmentSubmissionRepository";
-
 import { MongoCourseProgressRepository } from "../repositories/MongoCourseProgressRepository";
 import { MongoAssignmentRepository } from "../repositories/MongoAssignmentRepository";
-
 import { MongoWrittenAssignmentRepository } from "../repositories/MongoWrittenAssignmentRepository";
 import { MongoWrittenAssignmentSubmissionRepository } from "../repositories/MongoWrittenAssignmentSubmissionRepository";
-
 import { MongoPaymentRepository } from "../repositories/MongoPaymentRepository";
-
 import { MongoReviewRepository } from "../repositories/MongoReviewRepository";
-
 import { MongoWishlistRepository } from "../repositories/MongoWishlistRepository";
-
 import { MongoCouponRepository } from "../repositories/MongoCouponRepository";
-
 import { MongoCouponRedemptionRepository } from "../repositories/MongoCouponRedemptionRepository";
-
 import { MongoTeacherEarningRepository } from "../repositories/MongoTeacherEarningRepository";
-
 import { MongoWalletRepository } from "../repositories/MongoWalletRepository";
-
 import { MongoWalletTransactionRepository } from "../repositories/MongoWalletTransactionRepository";
-
 import { MongoPayoutRequestRepository } from "../repositories/MongoPayoutRequestRepository";
-
 import { MongoLiveSessionRepository } from "../repositories/MongoLiveSessionRepository";
-
 import { MongoLiveSessionBookingRepository } from "../repositories/MongoLiveSessionBookingRepository";
-
 import { MongoLiveSessionAttendanceRepository } from "../repositories/MongoLiveSessionAttendanceRepository";
-
 import { MongoAttendanceIntervalRepository } from "../repositories/MongoAttendanceIntervalRepository";
-
 import { MongoRefundRepository } from "../repositories/MongoRefundRepository";
+import { MongoLiveSessionCheckoutIntentRepository } from "../repositories/MongoLiveSessionCheckoutIntentRepository";
 
 import { MongoLiveSessionScheduleGuard } from "../services/MongoLiveSessionScheduleGuard";
 
+// ============================================
+// USER & COURSE REPOSITORIES
+// ============================================
 
+export const userRepository =
+    new MongoUserRepository();
 
+export const courseRepository =
+    new MongoCourseRepository();
 
+export const categoryRepository =
+    new MongoCategoryRepository();
 
+export const chapterRepository =
+    new MongoChapterRepository();
 
-export const userRepository = new MongoUserRepository();
+export const lessonRepository =
+    new MongoLessonRepository();
 
-export const courseRepository = new MongoCourseRepository();
+export const teacherApplicationRepository =
+    new MongoTeacherApplicationRepository();
 
-export const categoryRepository = new MongoCategoryRepository();
+export const enrollmentRepository =
+    new MongoEnrollmentRepository();
 
-export const chapterRepository = new MongoChapterRepository();
+export const paymentRepository =
+    new MongoPaymentRepository();
 
-export const lessonRepository = new MongoLessonRepository();
+export const assignmentSubmissionRepository =
+    new MongoAssignmentSubmissionRepository();
 
-export const teacherApplicationRepository = new MongoTeacherApplicationRepository();
+export const courseProgressRepository =
+    new MongoCourseProgressRepository();
 
-export const enrollmentRepository = new MongoEnrollmentRepository();
+export const assignmentRepository =
+    new MongoAssignmentRepository();
 
-export const paymentRepository = new MongoPaymentRepository();
+export const writtenAssignmentRepository =
+    new MongoWrittenAssignmentRepository();
 
-export const assignmentSubmissionRepository = new MongoAssignmentSubmissionRepository();
+export const writtenAssignmentSubmissionRepository =
+    new MongoWrittenAssignmentSubmissionRepository();
 
-export const courseProgressRepository = new MongoCourseProgressRepository();
+export const reviewRepository =
+    new MongoReviewRepository();
 
-export const assignmentRepository = new MongoAssignmentRepository();
+export const wishlistRepository =
+    new MongoWishlistRepository();
 
-export const writtenAssignmentRepository = new MongoWrittenAssignmentRepository();
+export const couponRepository =
+    new MongoCouponRepository();
 
-export const writtenAssignmentSubmissionRepository = new MongoWrittenAssignmentSubmissionRepository();
-
-export const reviewRepository = new MongoReviewRepository();
-
-export const wishlistRepository = new MongoWishlistRepository();
-
-export const couponRepository = new MongoCouponRepository();
-
-export const couponRedemptionRepository = new MongoCouponRedemptionRepository();
+export const couponRedemptionRepository =
+    new MongoCouponRedemptionRepository();
 
 // ============================================
 // FINANCIAL REPOSITORIES
@@ -105,6 +99,10 @@ export const walletTransactionRepository =
 export const payoutRequestRepository =
     new MongoPayoutRequestRepository();
 
+// ============================================
+// LIVE SESSION REPOSITORIES
+// ============================================
+
 const liveSessionScheduleGuard =
     new MongoLiveSessionScheduleGuard();
 
@@ -121,6 +119,13 @@ export const liveSessionAttendanceRepository =
 
 export const attendanceIntervalRepository =
     new MongoAttendanceIntervalRepository();
+
+export const liveSessionCheckoutIntentRepository =
+    new MongoLiveSessionCheckoutIntentRepository();
+
+// ============================================
+// REFUND REPOSITORY
+// ============================================
 
 export const refundRepository =
     new MongoRefundRepository();
