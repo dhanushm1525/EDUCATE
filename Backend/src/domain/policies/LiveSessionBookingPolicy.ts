@@ -128,4 +128,35 @@ export class LiveSessionBookingPolicy {
             LiveSessionBookingStatus.REFUND_PENDING
         );
     }
+
+    static isUnpaidBooking(
+        booking: LiveSessionBooking,
+    ): boolean {
+
+        return (
+            booking.paymentId === undefined &&
+
+            booking.bookedAt === undefined &&
+
+            booking.refundedAt === undefined
+        );
+    }
+
+    static canCancelReservation(
+        booking: LiveSessionBooking,
+        now: Date = new Date(),
+    ): boolean {
+
+        return (
+            booking.status ===
+            LiveSessionBookingStatus.RESERVED &&
+
+            this.isUnpaidBooking(booking) &&
+
+            !this.isReservationExpired(
+                booking,
+                now,
+            )
+        );
+    }
 }

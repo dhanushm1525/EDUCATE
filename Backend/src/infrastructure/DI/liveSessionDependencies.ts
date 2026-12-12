@@ -17,6 +17,9 @@ import { GetTeacherLiveSessionDetailsUseCase } from "../../application/use-cases
 import { GetPublishedLiveSessionsUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionsUseCase";
 import { GetPublishedLiveSessionByIdUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionByIdUseCase";
 import { ReserveLiveSessionUseCase } from "../../application/use-cases/liveSession/ReserveLiveSessionUseCase";
+import { GetMyLiveSessionBookingsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingsUseCase";
+import { GetMyLiveSessionBookingDetailsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingDetailsUseCase";
+import { CancelLiveSessionReservationUseCase } from "../../application/use-cases/liveSession/CancelLiveSessionReservationUseCase";
 import { CreateLiveSessionController } from "../../presentation/controllers/liveSession/CreateLiveSessionController";
 import { UpdateLiveSessionController } from "../../presentation/controllers/liveSession/UpdateLiveSessionController";
 import { PublishLiveSessionController } from "../../presentation/controllers/liveSession/PublishLiveSessionController";
@@ -24,19 +27,15 @@ import { GetTeacherLiveSessionsController } from "../../presentation/controllers
 import { GetTeacherLiveSessionDetailsController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionDetailsController";
 import { GetPublishedLiveSessionsController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionsController";
 import { GetPublishedLiveSessionByIdController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionByIdController";
+import { ReserveLiveSessionController } from "../../presentation/controllers/liveSession/ReserveLiveSessionController";
+import { GetMyLiveSessionBookingsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingsController";
+import { GetMyLiveSessionBookingDetailsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingDetailsController";
+import { CancelLiveSessionReservationController } from "../../presentation/controllers/liveSession/CancelLiveSessionReservationController";
 import { MongoLiveSessionReservationExpirationTransaction } from "../services/MongoLiveSessionReservationExpirationTransaction";
 import { MongoLiveSessionReservationTransaction } from "../services/MongoLiveSessionReservationTransaction";
+import { MongoLiveSessionReservationCancellationTransaction } from "../services/MongoLiveSessionReservationCancellationTransaction";
 import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
 import { logger } from "../services/logger";
-import { GetMyLiveSessionBookingsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingsUseCase";
-
-import { GetMyLiveSessionBookingDetailsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingDetailsUseCase";
-
-import { ReserveLiveSessionController } from "../../presentation/controllers/liveSession/ReserveLiveSessionController";
-
-import { GetMyLiveSessionBookingsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingsController";
-
-import { GetMyLiveSessionBookingDetailsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingDetailsController";
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
@@ -153,9 +152,19 @@ export const liveSessionReservationTransaction = new MongoLiveSessionReservation
     liveSessionReservationExpirationTransaction,
 );
 
+export const liveSessionReservationCancellationTransaction =
+    new MongoLiveSessionReservationCancellationTransaction(
+        liveSessionReservationExpirationTransaction,
+    );
+
 export const reserveLiveSessionUseCase = new ReserveLiveSessionUseCase(
     liveSessionReservationTransaction,
     userRepository,
+    liveSessionValidationService,
+);
+
+export const cancelLiveSessionReservationUseCase = new CancelLiveSessionReservationUseCase(
+    liveSessionReservationCancellationTransaction,
     liveSessionValidationService,
 );
 
@@ -182,61 +191,39 @@ export const liveSessionReservationExpirationWorker = new LiveSessionReservation
 // LEARNER BOOKING USE CASES
 // ============================================
 
-export const getMyLiveSessionBookingsUseCase =
-    new GetMyLiveSessionBookingsUseCase(
+export const getMyLiveSessionBookingsUseCase = new GetMyLiveSessionBookingsUseCase(
+    liveSessionBookingRepository,
+    liveSessionValidationService,
+);
 
-        liveSessionBookingRepository,
-
-        liveSessionValidationService,
-
-    );
-
-export const getMyLiveSessionBookingDetailsUseCase =
-    new GetMyLiveSessionBookingDetailsUseCase(
-
-        liveSessionBookingRepository,
-
-        liveSessionValidationService,
-
-    );
+export const getMyLiveSessionBookingDetailsUseCase = new GetMyLiveSessionBookingDetailsUseCase(
+    liveSessionBookingRepository,
+    liveSessionValidationService,
+);
 
 // ============================================
 // LEARNER BOOKING CONTROLLERS
 // ============================================
 
-export const reserveLiveSessionController =
-    new ReserveLiveSessionController(
+export const reserveLiveSessionController = new ReserveLiveSessionController(
+    reserveLiveSessionUseCase,
+);
 
-        reserveLiveSessionUseCase,
+export const getMyLiveSessionBookingsController = new GetMyLiveSessionBookingsController(
+    getMyLiveSessionBookingsUseCase,
+);
 
-    );
+export const getMyLiveSessionBookingDetailsController = new GetMyLiveSessionBookingDetailsController(
+    getMyLiveSessionBookingDetailsUseCase,
+);
 
-export const getMyLiveSessionBookingsController =
-    new GetMyLiveSessionBookingsController(
-
-        getMyLiveSessionBookingsUseCase,
-
-    );
-
-export const getMyLiveSessionBookingDetailsController =
-    new GetMyLiveSessionBookingDetailsController(
-
-        getMyLiveSessionBookingDetailsUseCase,
-
-    );
-
-// ============================================
-// LEARNER BOOKING CONTROLLER GROUP
-// ============================================
+export const cancelLiveSessionReservationController = new CancelLiveSessionReservationController(
+    cancelLiveSessionReservationUseCase,
+);
 
 export const liveSessionBookingControllers = {
-
-    reserve:
-        reserveLiveSessionController,
-
-    getMine:
-        getMyLiveSessionBookingsController,
-
-    getById:
-        getMyLiveSessionBookingDetailsController,
+    reserve: reserveLiveSessionController,
+    getMine: getMyLiveSessionBookingsController,
+    getById: getMyLiveSessionBookingDetailsController,
+    cancelReservation: cancelLiveSessionReservationController,
 };

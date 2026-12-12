@@ -197,12 +197,14 @@ export interface RouteDependencies {
 
   };
 
-  liveSessionBookings: {
+ liveSessionBookings: {
 
     reserve: RouteController;
 
     getMine: RouteController;
 
     getById: RouteController;
-  };
+
+    cancelReservation: RouteController;
+};
 }

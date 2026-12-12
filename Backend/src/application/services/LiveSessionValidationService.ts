@@ -21,9 +21,29 @@ export class LiveSessionValidationService {
             ICategoryRepository,
     ) { }
 
+    async isCategoryActive(
+        categoryId: string,
+    ): Promise<boolean> {
+
+        this.validateId(categoryId);
+
+        const category =
+            await this._categoryRepository.findById(
+                categoryId,
+            );
+
+        return (
+            category !== null &&
+
+            category.status ===
+            CategoryStatus.ACTIVE
+        );
+    }
+
     async validateCategory(
         categoryId: string,
     ): Promise<void> {
+
         this.validateId(categoryId);
 
         const category =
@@ -32,13 +52,18 @@ export class LiveSessionValidationService {
             );
 
         if (!category) {
+
             throw new AppError(
                 "Category not found",
                 HttpStatusCode.NOT_FOUND,
             );
         }
 
-        if (category.status !== CategoryStatus.ACTIVE) {
+        if (
+            category.status !==
+            CategoryStatus.ACTIVE
+        ) {
+
             throw new AppError(
                 "Selected category is not active",
                 HttpStatusCode.BAD_REQUEST,

@@ -80,3 +80,26 @@ export const getMyLiveSessionBookingDetailsSchema =
         params:
             liveSessionBookingIdParamsSchema,
     });
+
+
+export const cancelLiveSessionReservationQuerySchema =
+    z.strictObject({
+
+        reservationAttemptId:
+            z.uuidv4().transform(
+                (value) => value.toLowerCase(),
+            ),
+    });
+
+export const cancelLiveSessionReservationSchema =
+    z.object({
+
+        params:
+            liveSessionBookingIdParamsSchema,
+
+        query:
+            cancelLiveSessionReservationQuerySchema,
+
+        body:
+            z.strictObject({}).optional(),
+    });
