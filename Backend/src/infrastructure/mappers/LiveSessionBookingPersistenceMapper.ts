@@ -19,6 +19,9 @@ export class LiveSessionBookingPersistenceMapper {
             reservationAttemptId:
                 document.reservationAttemptId,
 
+            checkoutIntentId:
+                document.checkoutIntentId?.toString(),
+
             paymentId:
                 document.paymentId?.toString(),
 
@@ -60,6 +63,9 @@ export class LiveSessionBookingPersistenceMapper {
 
             reservationAttemptId:
                 booking.reservationAttemptId,
+
+            checkoutIntentId:
+                booking.checkoutIntentId,
 
             paymentId: booking.paymentId,
 

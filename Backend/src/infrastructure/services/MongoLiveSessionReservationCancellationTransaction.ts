@@ -1,300 +1,550 @@
 import mongoose, { ClientSession } from "mongoose";
 
 import {
-  CancelLiveSessionReservationInput,
-  CancelLiveSessionReservationResult,
-  ILiveSessionReservationCancellationTransaction,
+    CancelLiveSessionReservationInput,
+    CancelLiveSessionReservationResult,
+    ILiveSessionReservationCancellationTransaction,
 } from "../../application/interfaces/services/ILiveSessionReservationCancellationTransaction";
+
 import { IMongoLiveSessionReservationExpirationTransaction } from "./IMongoLiveSessionReservationExpirationTransaction";
+
 import { LiveSessionBooking } from "../../domain/entities/LiveSessionBooking";
+
 import { LiveSessionBookingPolicy } from "../../domain/policies/LiveSessionBookingPolicy";
 import { LiveSessionPolicy } from "../../domain/policies/LiveSessionPolicy";
+
 import { LiveSessionBookingStatus } from "../../shared/enums/LiveSessionBookingStatus";
+
 import { LiveSessionBookingModel } from "../database/models/LiveSessionBookingModel";
 import { LiveSessionModel } from "../database/models/LiveSessionModel";
+
 import { LiveSessionBookingPersistenceMapper } from "../mappers/LiveSessionBookingPersistenceMapper";
+
 import { AppError } from "../../shared/errors/AppError";
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
-const MONGO_ID_PATTERN = /^[a-fA-F0-9]{24}$/;
+const MONGO_ID_PATTERN =
+    /^[a-fA-F0-9]{24}$/;
+
 const UUID_V4_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class MongoLiveSessionReservationCancellationTransaction
-  implements ILiveSessionReservationCancellationTransaction
-{
-  constructor(
-    private readonly _expirationTransaction: IMongoLiveSessionReservationExpirationTransaction,
-  ) {}
+    implements ILiveSessionReservationCancellationTransaction {
+    constructor(
+        private readonly _expirationTransaction: IMongoLiveSessionReservationExpirationTransaction,
+    ) { }
 
-  async execute(
-    input: CancelLiveSessionReservationInput,
-  ): Promise<CancelLiveSessionReservationResult> {
-    this.validateInput(input);
-    const normalizedInput = this.normalizeInput(input);
+    async execute(
+        input: CancelLiveSessionReservationInput,
+    ): Promise<CancelLiveSessionReservationResult> {
 
-    const session = await mongoose.startSession();
+        this.validateInput(input);
 
-    try {
-      return await session.withTransaction(
-        async () => this.cancelWithinTransaction(normalizedInput, session),
-        {
-          readConcern: { level: "snapshot" },
-          writeConcern: { w: "majority" },
-          readPreference: "primary",
-        },
-      );
-    } finally {
-      await session.endSession();
-    }
-  }
+        const normalizedInput =
+            this.normalizeInput(input);
 
-  // ============================================
-  // TRANSACTION ORCHESTRATION
-  // ============================================
+        const session =
+            await mongoose.startSession();
 
-  private async cancelWithinTransaction(
-    input: CancelLiveSessionReservationInput,
-    session: ClientSession,
-  ): Promise<CancelLiveSessionReservationResult> {
-    const booking = await this.findOwnedBooking(input.bookingId, input.userId, session);
+        try {
 
-    this.ensureCancellableBooking(booking, input.reservationAttemptId);
+            return await session.withTransaction(
+                async () =>
+                    this.cancelWithinTransaction(
+                        normalizedInput,
+                        session,
+                    ),
+                {
+                    readConcern: {
+                        level: "snapshot",
+                    },
 
-    if (this.isAlreadyReleased(booking.status)) {
-      return {
-        booking,
-        alreadyReleased: true,
-      };
+                    writeConcern: {
+                        w: "majority",
+                    },
+
+                    readPreference: "primary",
+                },
+            );
+
+        } finally {
+
+            await session.endSession();
+        }
     }
 
-    if (booking.status !== LiveSessionBookingStatus.RESERVED) {
-      throw new AppError(
-        "Only unpaid reservations can be cancelled",
-        HttpStatusCode.CONFLICT,
-      );
+    // ============================================
+    // TRANSACTION ORCHESTRATION
+    // ============================================
+
+    private async cancelWithinTransaction(
+        input: CancelLiveSessionReservationInput,
+        session: ClientSession,
+    ): Promise<CancelLiveSessionReservationResult> {
+
+        const booking =
+            await this.findOwnedBooking(
+                input.bookingId,
+                input.userId,
+                session,
+            );
+
+        this.ensureCancellableBooking(
+            booking,
+            input.reservationAttemptId,
+        );
+
+        // ============================================
+        // HANDLE ALREADY RELEASED RESERVATIONS
+        // ============================================
+
+        if (
+            this.isAlreadyReleased(
+                booking.status,
+            )
+        ) {
+
+            return {
+                booking,
+                alreadyReleased: true,
+            };
+        }
+
+        // ============================================
+        // VALIDATE BOOKING STATUS
+        // ============================================
+
+        if (
+            booking.status !==
+            LiveSessionBookingStatus.RESERVED
+        ) {
+
+            throw new AppError(
+                "Only unpaid reservations can be cancelled",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        const now = new Date();
+
+        // ============================================
+        // HANDLE EXPIRED RESERVATIONS
+        // ============================================
+
+        if (
+            LiveSessionBookingPolicy.isReservationExpired(
+                booking,
+                now,
+            )
+        ) {
+
+            return this.expireReservation(
+                input,
+                session,
+            );
+        }
+
+        // ============================================
+        // PROTECT ASSOCIATED CHECKOUT
+        // ============================================
+
+        if (
+            LiveSessionBookingPolicy.hasCheckoutIntent(
+                booking,
+            )
+        ) {
+
+            throw new AppError(
+                "Reservation has an associated checkout. Checkout must be resolved before cancellation",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        // ============================================
+        // VALIDATE CANCELLATION POLICY
+        // ============================================
+
+        if (
+            !LiveSessionBookingPolicy.canCancelReservation(
+                booking,
+                now,
+            )
+        ) {
+
+            throw new AppError(
+                "Reservation cannot be cancelled",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        // ============================================
+        // RELEASE RESERVED SEAT
+        // ============================================
+
+        await this.releaseReservedSeat(
+            booking.liveSessionId,
+            session,
+        );
+
+        // ============================================
+        // UPDATE BOOKING STATUS
+        // ============================================
+
+        const cancelledBooking =
+            await this.markBookingAsCancelled(
+                input,
+                session,
+            );
+
+        return {
+            booking: cancelledBooking,
+
+            alreadyReleased: false,
+        };
     }
 
-    const now = new Date();
+    // ============================================
+    // FIND OWNED BOOKING
+    // ============================================
 
-    if (LiveSessionBookingPolicy.isReservationExpired(booking, now)) {
-      return this.expireReservation(input, session);
+    private async findOwnedBooking(
+        bookingId: string,
+        userId: string,
+        session: ClientSession,
+    ): Promise<LiveSessionBooking> {
+
+        const bookingDocument =
+            await LiveSessionBookingModel.findOne({
+                _id: bookingId,
+                userId,
+            }).session(session);
+
+        if (!bookingDocument) {
+
+            throw new AppError(
+                "Live session booking not found",
+                HttpStatusCode.NOT_FOUND,
+            );
+        }
+
+        return LiveSessionBookingPersistenceMapper.toDomain(
+            bookingDocument,
+        );
     }
 
-    if (!LiveSessionBookingPolicy.canCancelReservation(booking, now)) {
-      throw new AppError("Reservation cannot be cancelled", HttpStatusCode.CONFLICT);
+    // ============================================
+    // VALIDATE CANCELLABLE BOOKING
+    // ============================================
+
+    private ensureCancellableBooking(
+        booking: LiveSessionBooking,
+        expectedAttemptId: string,
+    ): void {
+
+        if (
+            booking.reservationAttemptId !==
+            expectedAttemptId
+        ) {
+
+            throw new AppError(
+                "Reservation attempt has changed. Please refresh and retry",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        if (
+            !LiveSessionBookingPolicy.isUnpaidBooking(
+                booking,
+            )
+        ) {
+
+            throw new AppError(
+                "A payment is associated with this booking",
+                HttpStatusCode.CONFLICT,
+            );
+        }
     }
 
-    await this.releaseReservedSeat(booking.liveSessionId, session);
-    const cancelledBooking = await this.markBookingAsCancelled(input, session);
+    // ============================================
+    // CHECK IDEMPOTENT CANCELLATION
+    // ============================================
 
-    return {
-      booking: cancelledBooking,
-      alreadyReleased: false,
-    };
-  }
+    private isAlreadyReleased(
+        status: LiveSessionBookingStatus,
+    ): boolean {
 
-  // ============================================
-  // TRANSACTION STEPS
-  // ============================================
+        return (
+            status ===
+            LiveSessionBookingStatus.CANCELLED ||
 
-  private async findOwnedBooking(
-    bookingId: string,
-    userId: string,
-    session: ClientSession,
-  ): Promise<LiveSessionBooking> {
-    const bookingDocument = await LiveSessionBookingModel.findOne({
-      _id: bookingId,
-      userId,
-    }).session(session);
-
-    if (!bookingDocument) {
-      throw new AppError("Live session booking not found", HttpStatusCode.NOT_FOUND);
+            status ===
+            LiveSessionBookingStatus.EXPIRED
+        );
     }
 
-    return LiveSessionBookingPersistenceMapper.toDomain(bookingDocument);
-  }
+    // ============================================
+    // EXPIRE RESERVATION
+    // ============================================
 
-  private ensureCancellableBooking(
-    booking: LiveSessionBooking,
-    expectedAttemptId: string,
-  ): void {
-    if (booking.reservationAttemptId !== expectedAttemptId) {
-      throw new AppError(
-        "Reservation attempt has changed. Please refresh and retry",
-        HttpStatusCode.CONFLICT,
-      );
+    private async expireReservation(
+        input: CancelLiveSessionReservationInput,
+        session: ClientSession,
+    ): Promise<CancelLiveSessionReservationResult> {
+
+        const expirationResult =
+            await this._expirationTransaction.expireWithinTransaction(
+                {
+                    bookingId:
+                        input.bookingId,
+
+                    reservationAttemptId:
+                        input.reservationAttemptId,
+                },
+                session,
+            );
+
+        if (!expirationResult.expired) {
+
+            throw new AppError(
+                "Reservation state has changed. Please retry",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        const expiredBooking =
+            await LiveSessionBookingModel.findById(
+                input.bookingId,
+            ).session(session);
+
+        if (!expiredBooking) {
+
+            throw new AppError(
+                "Unable to retrieve expired reservation",
+                HttpStatusCode.INTERNAL_SERVER_ERROR,
+            );
+        }
+
+        return {
+            booking:
+                LiveSessionBookingPersistenceMapper.toDomain(
+                    expiredBooking,
+                ),
+
+            alreadyReleased: false,
+        };
     }
 
-    if (!LiveSessionBookingPolicy.isUnpaidBooking(booking)) {
-      throw new AppError(
-        "A payment is associated with this booking",
-        HttpStatusCode.CONFLICT,
-      );
-    }
-  }
+    // ============================================
+    // RELEASE RESERVED SEAT
+    // ============================================
 
-  private isAlreadyReleased(status: LiveSessionBookingStatus): boolean {
-    return (
-      status === LiveSessionBookingStatus.CANCELLED ||
-      status === LiveSessionBookingStatus.EXPIRED
-    );
-  }
+    private async releaseReservedSeat(
+        liveSessionId: string,
+        session: ClientSession,
+    ): Promise<void> {
 
-  private async expireReservation(
-    input: CancelLiveSessionReservationInput,
-    session: ClientSession,
-  ): Promise<CancelLiveSessionReservationResult> {
-    const expirationResult = await this._expirationTransaction.expireWithinTransaction(
-      {
-        bookingId: input.bookingId,
-        reservationAttemptId: input.reservationAttemptId,
-      },
-      session,
-    );
+        const liveSession =
+            await LiveSessionModel.findById(
+                liveSessionId,
+            ).session(session);
 
-    if (!expirationResult.expired) {
-      throw new AppError(
-        "Reservation state has changed. Please retry",
-        HttpStatusCode.CONFLICT,
-      );
-    }
+        if (!liveSession) {
 
-    const expiredBooking = await LiveSessionBookingModel.findById(input.bookingId).session(
-      session,
-    );
+            throw new AppError(
+                "Associated live session not found",
+                HttpStatusCode.INTERNAL_SERVER_ERROR,
+            );
+        }
 
-    if (!expiredBooking) {
-      throw new AppError(
-        "Unable to retrieve expired reservation",
-        HttpStatusCode.INTERNAL_SERVER_ERROR,
-      );
-    }
+        LiveSessionPolicy.validateSeatCounters(
+            liveSession.maxParticipants,
+            liveSession.reservedSeats,
+            liveSession.confirmedSeats,
+        );
 
-    return {
-      booking: LiveSessionBookingPersistenceMapper.toDomain(expiredBooking),
-      alreadyReleased: false,
-    };
-  }
+        if (liveSession.reservedSeats <= 0) {
 
-  private async releaseReservedSeat(
-    liveSessionId: string,
-    session: ClientSession,
-  ): Promise<void> {
-    const liveSession = await LiveSessionModel.findById(liveSessionId).session(session);
+            throw new AppError(
+                "Invalid reserved seat count",
+                HttpStatusCode.INTERNAL_SERVER_ERROR,
+            );
+        }
 
-    if (!liveSession) {
-      throw new AppError(
-        "Associated live session not found",
-        HttpStatusCode.INTERNAL_SERVER_ERROR,
-      );
-    }
+        const nextUpdatedAt = new Date(
+            Math.max(
+                Date.now(),
+                liveSession.updatedAt.getTime() + 1,
+            ),
+        );
 
-    LiveSessionPolicy.validateSeatCounters(
-      liveSession.maxParticipants,
-      liveSession.reservedSeats,
-      liveSession.confirmedSeats,
-    );
+        const updatedSession =
+            await LiveSessionModel.findOneAndUpdate(
+                {
+                    _id: liveSession._id,
 
-    if (liveSession.reservedSeats <= 0) {
-      throw new AppError(
-        "Invalid reserved seat count",
-        HttpStatusCode.INTERNAL_SERVER_ERROR,
-      );
-    }
+                    reservedSeats: {
+                        $gt: 0,
+                    },
 
-    const nextUpdatedAt = new Date(
-      Math.max(Date.now(), liveSession.updatedAt.getTime() + 1),
-    );
+                    updatedAt:
+                        liveSession.updatedAt,
+                },
+                {
+                    $inc: {
+                        reservedSeats: -1,
+                    },
 
-    const updatedSession = await LiveSessionModel.findOneAndUpdate(
-      {
-        _id: liveSession._id,
-        reservedSeats: { $gt: 0 },
-        updatedAt: liveSession.updatedAt,
-      },
-      {
-        $inc: { reservedSeats: -1 },
-        $set: { updatedAt: nextUpdatedAt },
-      },
-      {
-        new: true,
-        timestamps: false,
-        session,
-      },
-    );
+                    $set: {
+                        updatedAt:
+                            nextUpdatedAt,
+                    },
+                },
+                {
+                    new: true,
+                    timestamps: false,
+                    session,
+                },
+            );
 
-    if (!updatedSession) {
-      throw new AppError("Unable to release reserved seat", HttpStatusCode.CONFLICT);
-    }
-  }
+        if (!updatedSession) {
 
-  private async markBookingAsCancelled(
-    input: CancelLiveSessionReservationInput,
-    session: ClientSession,
-  ): Promise<LiveSessionBooking> {
-    const now = new Date();
-
-    const cancelledBooking = await LiveSessionBookingModel.findOneAndUpdate(
-      {
-        _id: input.bookingId,
-        userId: input.userId,
-        reservationAttemptId: input.reservationAttemptId,
-        status: LiveSessionBookingStatus.RESERVED,
-        reservationExpiresAt: { $gt: now },
-        paymentId: { $exists: false },
-        bookedAt: { $exists: false },
-        refundedAt: { $exists: false },
-      },
-      {
-        $set: {
-          status: LiveSessionBookingStatus.CANCELLED,
-          cancelledAt: now,
-          cancellationReason: "Reservation cancelled by learner",
-          cancelledBy: input.userId,
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-        session,
-      },
-    );
-
-    if (!cancelledBooking) {
-      throw new AppError(
-        "Reservation state has changed. Please retry",
-        HttpStatusCode.CONFLICT,
-      );
+            throw new AppError(
+                "Unable to release reserved seat",
+                HttpStatusCode.CONFLICT,
+            );
+        }
     }
 
-    return LiveSessionBookingPersistenceMapper.toDomain(cancelledBooking);
-  }
+    // ============================================
+    // MARK BOOKING AS CANCELLED
+    // ============================================
 
-  // ============================================
-  // INPUT HELPERS
-  // ============================================
+    private async markBookingAsCancelled(
+        input: CancelLiveSessionReservationInput,
+        session: ClientSession,
+    ): Promise<LiveSessionBooking> {
 
-  private validateInput(input: CancelLiveSessionReservationInput): void {
-    if (!MONGO_ID_PATTERN.test(input.bookingId) || !MONGO_ID_PATTERN.test(input.userId)) {
-      throw new AppError("Invalid resource identity", HttpStatusCode.BAD_REQUEST);
+        const now = new Date();
+
+        const cancelledBooking =
+            await LiveSessionBookingModel.findOneAndUpdate(
+                {
+                    _id: input.bookingId,
+
+                    userId: input.userId,
+
+                    reservationAttemptId:
+                        input.reservationAttemptId,
+
+                    status:
+                        LiveSessionBookingStatus.RESERVED,
+
+                    reservationExpiresAt: {
+                        $gt: now,
+                    },
+
+                    checkoutIntentId: {
+                        $exists: false,
+                    },
+
+                    paymentId: {
+                        $exists: false,
+                    },
+
+                    bookedAt: {
+                        $exists: false,
+                    },
+
+                    refundedAt: {
+                        $exists: false,
+                    },
+                },
+                {
+                    $set: {
+                        status:
+                            LiveSessionBookingStatus.CANCELLED,
+
+                        cancelledAt:
+                            now,
+
+                        cancellationReason:
+                            "Reservation cancelled by learner",
+
+                        cancelledBy:
+                            input.userId,
+                    },
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session,
+                },
+            );
+
+        if (!cancelledBooking) {
+
+            throw new AppError(
+                "Reservation state has changed. Please retry",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        return LiveSessionBookingPersistenceMapper.toDomain(
+            cancelledBooking,
+        );
     }
 
-    if (!UUID_V4_PATTERN.test(input.reservationAttemptId)) {
-      throw new AppError(
-        "Invalid reservation attempt identity",
-        HttpStatusCode.BAD_REQUEST,
-      );
-    }
-  }
+    // ============================================
+    // VALIDATE INPUT
+    // ============================================
 
-  private normalizeInput(
-    input: CancelLiveSessionReservationInput,
-  ): CancelLiveSessionReservationInput {
-    return {
-      bookingId: input.bookingId.toLowerCase(),
-      userId: input.userId.toLowerCase(),
-      reservationAttemptId: input.reservationAttemptId.toLowerCase(),
-    };
-  }
+    private validateInput(
+        input: CancelLiveSessionReservationInput,
+    ): void {
+
+        if (
+            !MONGO_ID_PATTERN.test(input.bookingId) ||
+
+            !MONGO_ID_PATTERN.test(input.userId)
+        ) {
+
+            throw new AppError(
+                "Invalid resource identity",
+                HttpStatusCode.BAD_REQUEST,
+            );
+        }
+
+        if (
+            !UUID_V4_PATTERN.test(
+                input.reservationAttemptId,
+            )
+        ) {
+
+            throw new AppError(
+                "Invalid reservation attempt identity",
+                HttpStatusCode.BAD_REQUEST,
+            );
+        }
+    }
+
+    // ============================================
+    // NORMALIZE INPUT
+    // ============================================
+
+    private normalizeInput(
+        input: CancelLiveSessionReservationInput,
+    ): CancelLiveSessionReservationInput {
+
+        return {
+            bookingId:
+                input.bookingId.toLowerCase(),
+
+            userId:
+                input.userId.toLowerCase(),
+
+            reservationAttemptId:
+                input.reservationAttemptId.toLowerCase(),
+        };
+    }
 }

@@ -9,6 +9,10 @@ export interface LiveSessionBooking {
     // Identifies the current reservation attempt.
     reservationAttemptId: string;
 
+    // Identifies the checkout associated with the current attempt.
+    checkoutIntentId?: string;
+
+    // Associated payment after booking confirmation.
     paymentId?: string;
 
     // Pricing snapshot in paise.

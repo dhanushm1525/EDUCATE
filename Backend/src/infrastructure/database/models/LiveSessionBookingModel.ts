@@ -18,6 +18,8 @@ export interface LiveSessionBookingDocument
 
     reservationAttemptId: string;
 
+    checkoutIntentId?: Types.ObjectId;
+
     paymentId?: Types.ObjectId;
 
     amount: number;
@@ -65,6 +67,11 @@ const liveSessionBookingSchema =
                 required: true,
                 trim: true,
                 match: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+            },
+
+            checkoutIntentId: {
+                type: Schema.Types.ObjectId,
+                ref: "LiveSessionCheckoutIntent",
             },
 
             paymentId: {
@@ -135,7 +142,7 @@ liveSessionBookingSchema.pre(
 
         if (
             this.status ===
-            LiveSessionBookingStatus.RESERVED &&
+                LiveSessionBookingStatus.RESERVED &&
             !this.reservationExpiresAt
         ) {
             this.invalidate(
@@ -169,7 +176,7 @@ liveSessionBookingSchema.pre(
 
         if (
             this.status ===
-            LiveSessionBookingStatus.REFUNDED &&
+                LiveSessionBookingStatus.REFUNDED &&
             !this.refundedAt
         ) {
             this.invalidate(
@@ -198,6 +205,21 @@ liveSessionBookingSchema.index(
     },
     {
         unique: true,
+    },
+);
+
+// A checkout intent cannot be linked to multiple bookings.
+liveSessionBookingSchema.index(
+    {
+        checkoutIntentId: 1,
+    },
+    {
+        unique: true,
+        partialFilterExpression: {
+            checkoutIntentId: {
+                $type: "objectId",
+            },
+        },
     },
 );
 

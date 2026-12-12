@@ -228,6 +228,22 @@ export async function initializeLiveSessionIndexes():
         },
     );
 
+    verifyUniqueIndex(
+        LiveSessionBookingModel.collection.name,
+        bookingIndexes,
+        {
+            key: {
+                checkoutIntentId: 1,
+            },
+
+            partialFilterExpression: {
+                checkoutIntentId: {
+                    $type: "objectId",
+                },
+            },
+        },
+    );
+
     // ============================================
     // VERIFY CHECKOUT INTENT INDEXES
     // ============================================
