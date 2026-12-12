@@ -42,7 +42,13 @@ import { MongoLiveSessionCheckoutClaimTransaction } from "../services/MongoLiveS
 import { MongoLiveSessionCheckoutAuthorizationTransaction } from "../services/MongoLiveSessionCheckoutAuthorizationTransaction";
 import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveSessionCheckoutOrderTransaction";
 import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
-import { paymentGateway } from "./paymentDependencies";
+import {
+    paymentGateway,
+    paymentReconciliationGateway,
+} from "./paymentDependencies";
+import {
+    LiveSessionCheckoutReconciliationService,
+} from "../../application/services/LiveSessionCheckoutReconciliationService";
 import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
 import { LiveSessionCheckoutRecoveryService } from "../../application/services/LiveSessionCheckoutRecoveryService";
 import {
@@ -314,4 +320,16 @@ export const liveSessionCheckoutRecoveryWorker =
 
             staleGatewayRequestMs: 120_000,
         },
+    );
+
+// ============================================
+// LIVE SESSION CHECKOUT RECONCILIATION SERVICE
+// ============================================
+
+export const liveSessionCheckoutReconciliationService =
+    new LiveSessionCheckoutReconciliationService(
+        liveSessionCheckoutIntentRepository,
+        paymentReconciliationGateway,
+        liveSessionCheckoutOrderTransaction,
+        logger,
     );
