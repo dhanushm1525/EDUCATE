@@ -21,10 +21,13 @@ import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatu
 
 import { PaymentOrderFailureStage } from "../../shared/enums/PaymentOrderFailureStage";
 
+import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
+
 import { PaymentOrderCreationError } from "../errors/PaymentOrderCreationError";
 
 export class PaymentOrderService
     implements IPaymentOrderService {
+
     constructor(
         private readonly _paymentGateway:
             IPaymentOrderGateway,
@@ -172,12 +175,19 @@ export class PaymentOrderService
             if (
                 reservation.status !==
                 CouponRedemptionStatus.RESERVED ||
+
                 reservation.paymentId !== undefined ||
+
                 reservation.userId !== userId ||
+
                 reservation.courseId !== courseId ||
+
                 reservation.originalAmount !== originalAmount ||
+
                 reservation.discountAmount !== discountAmount ||
+
                 reservation.finalAmount !== finalAmount ||
+
                 discountAmount <= 0
             ) {
                 throw new Error(
@@ -260,25 +270,34 @@ export class PaymentOrderService
         }
 
         // ============================================
-        // NORMAL PAYMENT
+        // NORMAL COURSE PAYMENT
         // ============================================
 
         const now = new Date();
 
         const payment: Payment = {
             userId,
+
+            sourceType: RevenueSourceType.COURSE,
+
+            sourceId: courseId,
+
             courseId,
+
             razorpayOrderId,
 
             originalAmount,
+
             discountAmount: 0,
 
             amount: finalAmount,
+
             currency,
 
             status: PaymentStatus.CREATED,
 
             createdAt: now,
+
             updatedAt: now,
         };
 

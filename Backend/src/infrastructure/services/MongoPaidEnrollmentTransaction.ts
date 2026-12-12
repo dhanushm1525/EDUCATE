@@ -7,13 +7,17 @@ import {
 } from "../../application/interfaces/services/IPaidEnrollmentTransaction";
 
 import { EnrollmentStatus } from "../../domain/entities/Enrollment";
+
 import { PaymentStatus } from "../../domain/entities/Payment";
 
 import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
 
 import { CourseStatus } from "../../shared/enums/CourseStatus";
+
 import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatus";
+
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
+
 import { EarningStatus } from "../../shared/enums/EarningStatus";
 
 import {
@@ -22,12 +26,17 @@ import {
 } from "../database/models/PaymentModel";
 
 import { EnrollmentModel } from "../database/models/EnrollmentModel";
+
 import { CourseModel } from "../database/models/CourseModel";
+
 import { WishlistModel } from "../database/models/WishlistModel";
+
 import { CouponModel } from "../database/models/CouponModel";
+
 import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel";
 
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
+
 import { EnrollmentPersistenceMapper } from "../mappers/EnrollmentPersistenceMapper";
 
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
@@ -44,11 +53,14 @@ export class MongoPaidEnrollmentTransaction
         input: CompletePaidEnrollmentInput,
     ): Promise<CompletePaidEnrollmentResult> {
 
-        const session = await mongoose.startSession();
+        const session =
+            await mongoose.startSession();
 
-        let result: CompletePaidEnrollmentResult | null = null;
+        let result:
+            CompletePaidEnrollmentResult | null = null;
 
         try {
+
             await session.withTransaction(async () => {
 
                 // ============================================
@@ -61,8 +73,32 @@ export class MongoPaidEnrollmentTransaction
                     ).session(session);
 
                 if (!paymentDocument) {
+
                     throw new Error(
                         "Payment record not found",
+                    );
+                }
+
+                // ============================================
+                // MAP PAYMENT TO DOMAIN ENTITY
+                // ============================================
+
+                const domainPayment =
+                    PaymentPersistenceMapper.toDomain(
+                        paymentDocument,
+                    );
+
+                // ============================================
+                // VALIDATE PAYMENT SOURCE
+                // ============================================
+
+                if (
+                    domainPayment.sourceType !==
+                    RevenueSourceType.COURSE
+                ) {
+
+                    throw new Error(
+                        "Only course payments can activate course enrollment",
                     );
                 }
 
@@ -71,12 +107,13 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 if (
-                    paymentDocument.userId.toString() !==
+                    domainPayment.userId !==
                     input.userId ||
 
-                    paymentDocument.courseId.toString() !==
+                    domainPayment.courseId !==
                     input.courseId
                 ) {
+
                     throw new Error(
                         "Payment ownership or course mismatch",
                     );
@@ -90,10 +127,12 @@ export class MongoPaidEnrollmentTransaction
                     paymentDocument.status ===
                     PaymentStatus.PAID
                 ) {
+
                     if (
                         paymentDocument.razorpayPaymentId !==
                         input.razorpayPaymentId
                     ) {
+
                         throw new Error(
                             "Payment was completed with another payment ID",
                         );
@@ -108,19 +147,20 @@ export class MongoPaidEnrollmentTransaction
                         true,
                     );
 
-                    // Find existing active enrollment.
-
                     const existingEnrollment =
                         await EnrollmentModel.findOne({
                             userId: input.userId,
+
                             courseId: input.courseId,
                         }).session(session);
 
                     if (
                         !existingEnrollment ||
+
                         existingEnrollment.status !==
                         EnrollmentStatus.ACTIVE
                     ) {
+
                         throw new Error(
                             "Paid payment exists without an active enrollment",
                         );
@@ -131,12 +171,16 @@ export class MongoPaidEnrollmentTransaction
                     await WishlistModel.deleteOne(
                         {
                             userId: input.userId,
+
                             courseId: input.courseId,
                         },
-                        { session },
+                        {
+                            session,
+                        },
                     );
 
                     result = {
+
                         payment:
                             PaymentPersistenceMapper.toDomain(
                                 paymentDocument,
@@ -164,6 +208,7 @@ export class MongoPaidEnrollmentTransaction
                     paymentDocument.status !==
                     PaymentStatus.PROCESSING
                 ) {
+
                     throw new Error(
                         "Payment is not eligible for completion",
                     );
@@ -175,11 +220,16 @@ export class MongoPaidEnrollmentTransaction
 
                 const courseDocument =
                     await CourseModel.findOne({
+
                         _id: input.courseId,
-                        status: CourseStatus.PUBLISHED,
+
+                        status:
+                            CourseStatus.PUBLISHED,
+
                     }).session(session);
 
                 if (!courseDocument) {
+
                     throw new Error(
                         "Course is not available for enrollment",
                     );
@@ -191,8 +241,11 @@ export class MongoPaidEnrollmentTransaction
 
                 const existingEnrollment =
                     await EnrollmentModel.findOne({
+
                         userId: input.userId,
+
                         courseId: input.courseId,
+
                     }).session(session);
 
                 let enrollmentDocument;
@@ -207,6 +260,7 @@ export class MongoPaidEnrollmentTransaction
                         existingEnrollment.status ===
                         EnrollmentStatus.ACTIVE
                     ) {
+
                         throw new Error(
                             "Captured payment for an existing active enrollment requires reconciliation",
                         );
@@ -221,20 +275,25 @@ export class MongoPaidEnrollmentTransaction
                             },
                             {
                                 $set: {
+
                                     status:
                                         EnrollmentStatus.ACTIVE,
 
-                                    enrolledAt: new Date(),
+                                    enrolledAt:
+                                        new Date(),
                                 },
                             },
                             {
                                 new: true,
+
                                 runValidators: true,
+
                                 session,
                             },
                         );
 
                     if (!enrollmentDocument) {
+
                         throw new Error(
                             "Failed to activate enrollment",
                         );
@@ -250,19 +309,26 @@ export class MongoPaidEnrollmentTransaction
                         await EnrollmentModel.create(
                             [
                                 {
-                                    userId: input.userId,
-                                    courseId: input.courseId,
+                                    userId:
+                                        input.userId,
+
+                                    courseId:
+                                        input.courseId,
 
                                     status:
                                         EnrollmentStatus.ACTIVE,
 
-                                    enrolledAt: new Date(),
+                                    enrolledAt:
+                                        new Date(),
                                 },
                             ],
-                            { session },
+                            {
+                                session,
+                            },
                         );
 
-                    enrollmentDocument = createdEnrollment;
+                    enrollmentDocument =
+                        createdEnrollment;
                 }
 
                 // ============================================
@@ -279,11 +345,13 @@ export class MongoPaidEnrollmentTransaction
                         },
                         {
                             new: true,
+
                             session,
                         },
                     );
 
                 if (!updatedCourse) {
+
                     throw new Error(
                         "Failed to update course student count",
                     );
@@ -310,28 +378,35 @@ export class MongoPaidEnrollmentTransaction
                             status: {
                                 $in: [
                                     PaymentStatus.CREATED,
+
                                     PaymentStatus.PROCESSING,
                                 ],
                             },
                         },
                         {
                             $set: {
-                                status: PaymentStatus.PAID,
+
+                                status:
+                                    PaymentStatus.PAID,
 
                                 razorpayPaymentId:
                                     input.razorpayPaymentId,
 
-                                paidAt: new Date(),
+                                paidAt:
+                                    new Date(),
                             },
                         },
                         {
                             new: true,
+
                             runValidators: true,
+
                             session,
                         },
                     );
 
                 if (!updatedPayment) {
+
                     throw new Error(
                         "Failed to complete payment record",
                     );
@@ -377,9 +452,12 @@ export class MongoPaidEnrollmentTransaction
                 await WishlistModel.deleteOne(
                     {
                         userId: input.userId,
+
                         courseId: input.courseId,
                     },
-                    { session },
+                    {
+                        session,
+                    },
                 );
 
                 // ============================================
@@ -387,6 +465,7 @@ export class MongoPaidEnrollmentTransaction
                 // ============================================
 
                 result = {
+
                     payment:
                         PaymentPersistenceMapper.toDomain(
                             updatedPayment,
@@ -406,6 +485,7 @@ export class MongoPaidEnrollmentTransaction
             // ============================================
 
             if (!result) {
+
                 throw new Error(
                     "Paid enrollment transaction did not complete",
                 );
@@ -414,6 +494,7 @@ export class MongoPaidEnrollmentTransaction
             return result;
 
         } finally {
+
             await session.endSession();
         }
     }
@@ -433,12 +514,17 @@ export class MongoPaidEnrollmentTransaction
         // ============================================
 
         const hasCouponData =
+
             payment.couponId !== undefined ||
+
             payment.couponCode !== undefined ||
+
             payment.couponRedemptionId !== undefined ||
+
             (payment.discountAmount ?? 0) !== 0;
 
         if (!hasCouponData) {
+
             return;
         }
 
@@ -448,12 +534,18 @@ export class MongoPaidEnrollmentTransaction
 
         if (
             !payment.couponId ||
+
             !payment.couponCode ||
+
             !payment.couponRedemptionId ||
+
             payment.originalAmount === undefined ||
+
             payment.discountAmount === undefined ||
+
             payment.discountAmount <= 0
         ) {
+
             throw new Error(
                 "Payment coupon information is incomplete",
             );
@@ -465,7 +557,9 @@ export class MongoPaidEnrollmentTransaction
 
         PaymentAmountPolicy.validatePricing(
             payment.originalAmount,
+
             payment.discountAmount,
+
             payment.amount,
         );
 
@@ -479,6 +573,7 @@ export class MongoPaidEnrollmentTransaction
             ).session(session);
 
         if (!redemption) {
+
             throw new Error(
                 "Coupon reservation not found",
             );
@@ -499,7 +594,7 @@ export class MongoPaidEnrollmentTransaction
             payment.userId.toString() ||
 
             redemption.courseId.toString() !==
-            payment.courseId.toString() ||
+            payment.courseId?.toString() ||
 
             redemption.couponCode !==
             payment.couponCode ||
@@ -513,6 +608,7 @@ export class MongoPaidEnrollmentTransaction
             redemption.finalAmount !==
             payment.amount
         ) {
+
             throw new Error(
                 "Payment and coupon reservation mismatch",
             );
@@ -522,11 +618,15 @@ export class MongoPaidEnrollmentTransaction
         // VALIDATE RESERVATION STATUS
         // ============================================
 
-        const expectedStatus = alreadyCompleted
-            ? CouponRedemptionStatus.REDEEMED
-            : CouponRedemptionStatus.RESERVED;
+        const expectedStatus =
+            alreadyCompleted
+
+                ? CouponRedemptionStatus.REDEEMED
+
+                : CouponRedemptionStatus.RESERVED;
 
         if (redemption.status !== expectedStatus) {
+
             throw new Error(
                 "Coupon reservation status does not match payment status",
             );
@@ -537,6 +637,7 @@ export class MongoPaidEnrollmentTransaction
         // ============================================
 
         if (alreadyCompleted) {
+
             return;
         }
 
@@ -556,20 +657,25 @@ export class MongoPaidEnrollmentTransaction
                 },
                 {
                     $set: {
+
                         status:
                             CouponRedemptionStatus.REDEEMED,
 
-                        redeemedAt: new Date(),
+                        redeemedAt:
+                            new Date(),
                     },
                 },
                 {
                     new: true,
+
                     runValidators: true,
+
                     session,
                 },
             );
 
         if (!redeemedCoupon) {
+
             throw new Error(
                 "Failed to redeem coupon reservation",
             );
@@ -590,19 +696,25 @@ export class MongoPaidEnrollmentTransaction
                 },
                 {
                     $inc: {
+
                         reservedCount: -1,
+
                         usedCount: 1,
+
                         version: 1,
                     },
                 },
                 {
                     new: true,
+
                     runValidators: true,
+
                     session,
                 },
             );
 
         if (!updatedCoupon) {
+
             throw new Error(
                 "Failed to update coupon usage counters",
             );

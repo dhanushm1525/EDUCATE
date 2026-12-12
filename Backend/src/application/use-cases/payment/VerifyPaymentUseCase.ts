@@ -11,11 +11,15 @@ import { IPaidEnrollmentTransaction } from "../../interfaces/services/IPaidEnrol
 
 import { PaymentStatus } from "../../../domain/entities/Payment";
 
+import { RevenueSourceType } from "../../../shared/enums/RevenueSourceType";
+
 import { AppError } from "../../../shared/errors/AppError";
+
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class VerifyPaymentUseCase
     implements IVerifyPaymentUseCase {
+
     constructor(
         private readonly _paymentRepository:
             IPaymentRepository,
@@ -49,6 +53,7 @@ export class VerifyPaymentUseCase
         }
 
         if (!payment.paymentId) {
+
             throw new Error(
                 "Payment record ID is missing",
             );
@@ -59,9 +64,25 @@ export class VerifyPaymentUseCase
         // ============================================
 
         if (payment.userId !== userId) {
+
             throw new AppError(
                 "You are not authorized to verify this payment",
                 HttpStatusCode.FORBIDDEN,
+            );
+        }
+
+        // ============================================
+        // VALIDATE PAYMENT SOURCE
+        // ============================================
+
+        if (
+            payment.sourceType !==
+            RevenueSourceType.COURSE
+        ) {
+
+            throw new AppError(
+                "Payment source is not supported by course verification",
+                HttpStatusCode.CONFLICT,
             );
         }
 
@@ -77,6 +98,7 @@ export class VerifyPaymentUseCase
             );
 
         if (!isSignatureValid) {
+
             throw new AppError(
                 "Invalid payment signature",
                 HttpStatusCode.BAD_REQUEST,
@@ -93,6 +115,7 @@ export class VerifyPaymentUseCase
                 payment.razorpayPaymentId !==
                 input.razorpayPaymentId
             ) {
+
                 throw new AppError(
                     "Payment was completed with another payment ID",
                     HttpStatusCode.CONFLICT,
@@ -101,8 +124,12 @@ export class VerifyPaymentUseCase
 
             return this._paidEnrollmentTransaction.execute({
                 paymentRecordId: payment.paymentId,
-                razorpayPaymentId: input.razorpayPaymentId,
+
+                razorpayPaymentId:
+                    input.razorpayPaymentId,
+
                 userId,
+
                 courseId: payment.courseId,
             });
         }
@@ -115,6 +142,7 @@ export class VerifyPaymentUseCase
             payment.status !== PaymentStatus.CREATED &&
             payment.status !== PaymentStatus.PROCESSING
         ) {
+
             throw new AppError(
                 "Payment is not eligible for verification",
                 HttpStatusCode.BAD_REQUEST,
@@ -135,9 +163,13 @@ export class VerifyPaymentUseCase
         // ============================================
 
         if (
-            razorpayPayment.id !== input.razorpayPaymentId ||
-            razorpayPayment.order_id !== payment.razorpayOrderId
+            razorpayPayment.id !==
+            input.razorpayPaymentId ||
+
+            razorpayPayment.order_id !==
+            payment.razorpayOrderId
         ) {
+
             throw new AppError(
                 "Payment details do not match the order",
                 HttpStatusCode.BAD_REQUEST,
@@ -150,8 +182,10 @@ export class VerifyPaymentUseCase
 
         if (
             razorpayPayment.amount !== payment.amount ||
+
             razorpayPayment.currency !== payment.currency
         ) {
+
             throw new AppError(
                 "Payment amount or currency mismatch",
                 HttpStatusCode.BAD_REQUEST,
@@ -163,6 +197,7 @@ export class VerifyPaymentUseCase
         // ============================================
 
         if (razorpayPayment.status !== "captured") {
+
             throw new AppError(
                 "Payment has not been captured",
                 HttpStatusCode.BAD_REQUEST,
@@ -170,13 +205,17 @@ export class VerifyPaymentUseCase
         }
 
         // ============================================
-        // COMPLETE PAID ENROLLMENT
+        // COMPLETE PAID COURSE ENROLLMENT
         // ============================================
 
         return this._paidEnrollmentTransaction.execute({
             paymentRecordId: payment.paymentId,
-            razorpayPaymentId: input.razorpayPaymentId,
+
+            razorpayPaymentId:
+                input.razorpayPaymentId,
+
             userId,
+
             courseId: payment.courseId,
         });
     }

@@ -14,16 +14,21 @@ import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
 
 import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatus";
 
+import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
+
 import { PaymentModel } from "../database/models/PaymentModel";
+
 import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel";
 
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 
 import { AppError } from "../../shared/errors/AppError";
+
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
 export class MongoCouponPaymentTransaction
     implements ICouponPaymentTransaction {
+
     async execute(
         input: CreateCouponPaymentInput,
     ): Promise<Payment> {
@@ -39,11 +44,13 @@ export class MongoCouponPaymentTransaction
             );
         }
 
-        const session = await mongoose.startSession();
+        const session =
+            await mongoose.startSession();
 
         let result: Payment | null = null;
 
         try {
+
             await session.withTransaction(async () => {
 
                 // ============================================
@@ -113,13 +120,19 @@ export class MongoCouponPaymentTransaction
                     if (
                         !existingPayment ||
 
+                        (
+                            existingPayment.sourceType !== undefined &&
+                            existingPayment.sourceType !==
+                            RevenueSourceType.COURSE
+                        ) ||
+
                         existingPayment.razorpayOrderId !==
                         input.razorpayOrderId ||
 
                         existingPayment.userId.toString() !==
                         redemption.userId.toString() ||
 
-                        existingPayment.courseId.toString() !==
+                        existingPayment.courseId?.toString() !==
                         redemption.courseId.toString() ||
 
                         existingPayment.couponId?.toString() !==
@@ -141,6 +154,7 @@ export class MongoCouponPaymentTransaction
 
                         existingPayment.currency !== input.currency
                     ) {
+
                         throw new AppError(
                             "Coupon reservation is already linked to another payment",
                             HttpStatusCode.CONFLICT,
@@ -170,14 +184,21 @@ export class MongoCouponPaymentTransaction
                 }
 
                 // ============================================
-                // PREPARE PAYMENT ENTITY
+                // PREPARE COURSE PAYMENT ENTITY
                 // ============================================
 
                 const now = new Date();
 
                 const payment: Payment = {
+
                     userId:
                         redemption.userId.toString(),
+
+                    sourceType:
+                        RevenueSourceType.COURSE,
+
+                    sourceId:
+                        redemption.courseId.toString(),
 
                     courseId:
                         redemption.courseId.toString(),
@@ -210,6 +231,7 @@ export class MongoCouponPaymentTransaction
                         PaymentStatus.CREATED,
 
                     createdAt: now,
+
                     updatedAt: now,
                 };
 
@@ -246,18 +268,22 @@ export class MongoCouponPaymentTransaction
                         },
                         {
                             $set: {
+
                                 paymentId:
                                     createdPayment._id,
                             },
                         },
                         {
                             new: true,
+
                             runValidators: true,
+
                             session,
                         },
                     );
 
                 if (!linkedRedemption) {
+
                     throw new AppError(
                         "Failed to link coupon reservation to payment",
                         HttpStatusCode.CONFLICT,
@@ -275,6 +301,7 @@ export class MongoCouponPaymentTransaction
             });
 
             if (!result) {
+
                 throw new Error(
                     "Coupon payment transaction did not complete",
                 );
@@ -283,6 +310,7 @@ export class MongoCouponPaymentTransaction
             return result;
 
         } finally {
+
             await session.endSession();
         }
     }
