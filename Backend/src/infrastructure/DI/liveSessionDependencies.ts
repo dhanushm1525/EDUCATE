@@ -42,6 +42,7 @@ import { MongoLiveSessionCheckoutAuthorizationTransaction } from "../services/Mo
 import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveSessionCheckoutOrderTransaction";
 import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
 import { paymentGateway } from "./paymentDependencies";
+import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
@@ -257,3 +258,6 @@ export const liveSessionCheckoutOrderService =
 
         paymentRepository,
     );
+
+export const liveSessionCheckoutRecoveryTransaction =
+    new MongoLiveSessionCheckoutRecoveryTransaction();
