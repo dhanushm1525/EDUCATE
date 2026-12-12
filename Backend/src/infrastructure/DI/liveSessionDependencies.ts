@@ -4,6 +4,7 @@ import {
     categoryRepository,
     userRepository,
     paymentRepository,
+    liveSessionCheckoutIntentRepository,
 } from "./repositoryDependencies";
 import { s3StorageService } from "./storageDependencies";
 import { DefaultLiveSessionStatusPolicy } from "../../domain/policies/LiveSessionStatusPolicy";
@@ -44,6 +45,13 @@ import { LiveSessionCheckoutOrderService } from "../../application/services/Live
 import { paymentGateway } from "./paymentDependencies";
 import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
 import { LiveSessionCheckoutRecoveryService } from "../../application/services/LiveSessionCheckoutRecoveryService";
+import {
+    LiveSessionCheckoutRecoveryBatchService,
+} from "../../application/services/LiveSessionCheckoutRecoveryBatchService";
+
+import {
+    LiveSessionCheckoutRecoveryWorker,
+} from "../workers/LiveSessionCheckoutRecoveryWorker";
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -274,4 +282,36 @@ export const liveSessionCheckoutOrderService =
         paymentGateway,
         paymentRepository,
         liveSessionCheckoutRecoveryService,
+    );
+
+// ============================================
+// LIVE SESSION CHECKOUT RECOVERY BATCH SERVICE
+// ============================================
+
+export const liveSessionCheckoutRecoveryBatchService =
+    new LiveSessionCheckoutRecoveryBatchService(
+
+        liveSessionCheckoutIntentRepository,
+
+        liveSessionCheckoutRecoveryTransaction,
+    );
+
+// ============================================
+// LIVE SESSION CHECKOUT RECOVERY WORKER
+// ============================================
+
+export const liveSessionCheckoutRecoveryWorker =
+    new LiveSessionCheckoutRecoveryWorker(
+
+        liveSessionCheckoutRecoveryBatchService,
+
+        logger,
+
+        {
+            intervalMs: 30_000,
+
+            batchSize: 50,
+
+            staleGatewayRequestMs: 120_000,
+        },
     );
