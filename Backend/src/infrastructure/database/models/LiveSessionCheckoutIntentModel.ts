@@ -270,7 +270,7 @@ liveSessionCheckoutIntentSchema.pre(
 
         if (
             this.status ===
-                LiveSessionCheckoutIntentStatus.COMPLETED &&
+            LiveSessionCheckoutIntentStatus.COMPLETED &&
             !this.completedAt
         ) {
             this.invalidate(
@@ -300,7 +300,7 @@ liveSessionCheckoutIntentSchema.pre(
 
         if (
             this.status ===
-                LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED &&
+            LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED &&
             !this.reconciliationRequiredAt
         ) {
             this.invalidate(
@@ -399,6 +399,18 @@ liveSessionCheckoutIntentSchema.index({
 liveSessionCheckoutIntentSchema.index({
     liveSessionId: 1,
     status: 1,
+});
+
+liveSessionCheckoutIntentSchema.index({
+    status: 1,
+    reservationExpiresAt: 1,
+    _id: 1,
+});
+
+liveSessionCheckoutIntentSchema.index({
+    status: 1,
+    gatewayRequestStartedAt: 1,
+    _id: 1,
 });
 
 // ============================================

@@ -29,4 +29,14 @@ export interface ILiveSessionCheckoutIntentRepository {
         updatedBefore: Date,
         limit: number,
     ): Promise<LiveSessionCheckoutIntent[]>;
+
+    findExpiredClaims(
+        expiredBefore: Date,
+        limit: number,
+    ): Promise<LiveSessionCheckoutIntent[]>;
+
+    findStaleGatewayRequests(
+        startedBefore: Date,
+        limit: number,
+    ): Promise<LiveSessionCheckoutIntent[]>;
 }

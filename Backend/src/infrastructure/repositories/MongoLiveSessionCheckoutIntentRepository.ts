@@ -154,4 +154,113 @@ export class MongoLiveSessionCheckoutIntentRepository
             ),
         );
     }
+
+    async findExpiredClaims(
+        expiredBefore: Date,
+        limit: number,
+    ): Promise<LiveSessionCheckoutIntent[]> {
+
+        this.validateRecoveryQuery(
+            expiredBefore,
+            limit,
+        );
+
+        const documents =
+            await LiveSessionCheckoutIntentModel
+                .find({
+                    status:
+                        LiveSessionCheckoutIntentStatus.CLAIMED,
+
+                    reservationExpiresAt: {
+                        $lte: expiredBefore,
+                    },
+
+                    gatewayRequestStartedAt: {
+                        $exists: false,
+                    },
+
+                    razorpayOrderId: {
+                        $exists: false,
+                    },
+
+                    paymentId: {
+                        $exists: false,
+                    },
+                })
+                .sort({
+                    reservationExpiresAt: 1,
+                    _id: 1,
+                })
+                .limit(limit)
+                .exec();
+
+        return documents.map((document) =>
+            LiveSessionCheckoutIntentPersistenceMapper
+                .toDomain(document),
+        );
+    }
+
+    async findStaleGatewayRequests(
+        startedBefore: Date,
+        limit: number,
+    ): Promise<LiveSessionCheckoutIntent[]> {
+
+        this.validateRecoveryQuery(
+            startedBefore,
+            limit,
+        );
+
+        const documents =
+            await LiveSessionCheckoutIntentModel
+                .find({
+                    status:
+                        LiveSessionCheckoutIntentStatus.CREATING,
+
+                    gatewayRequestStartedAt: {
+                        $lte: startedBefore,
+                    },
+
+                    paymentId: {
+                        $exists: false,
+                    },
+                })
+                .sort({
+                    gatewayRequestStartedAt: 1,
+                    _id: 1,
+                })
+                .limit(limit)
+                .exec();
+
+        return documents.map((document) =>
+            LiveSessionCheckoutIntentPersistenceMapper
+                .toDomain(document),
+        );
+    }
+
+    private validateRecoveryQuery(
+        cutoff: Date,
+        limit: number,
+    ): void {
+
+        if (
+            !(cutoff instanceof Date) ||
+            !Number.isFinite(cutoff.getTime())
+        ) {
+
+            throw new Error(
+                "Invalid checkout recovery cutoff date",
+            );
+        }
+
+        if (
+            !Number.isSafeInteger(limit) ||
+            limit < 1 ||
+            limit > 100
+        ) {
+
+            throw new Error(
+                "Checkout recovery batch size must be between 1 and 100",
+            );
+        }
+    }
 }

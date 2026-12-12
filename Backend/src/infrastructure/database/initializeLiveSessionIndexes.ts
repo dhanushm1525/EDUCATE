@@ -103,6 +103,38 @@ function verifyUniqueIndex(
     }
 }
 
+function verifyQueryIndex(
+    collectionName: string,
+    indexes: DatabaseIndex[],
+    requiredKey: Record<string, number>,
+): void {
+
+    const matchingIndex = indexes.find((index) => {
+
+        const sameKey =
+            JSON.stringify(
+                Object.entries(index.key),
+            ) ===
+            JSON.stringify(
+                Object.entries(requiredKey),
+            );
+
+        return (
+            sameKey &&
+            index.unique !== true &&
+            index.sparse !== true &&
+            index.partialFilterExpression === undefined
+        );
+    });
+
+    if (!matchingIndex) {
+
+        throw new Error(
+            `Required query index missing or invalid in ${collectionName}: ${JSON.stringify(requiredKey)}`,
+        );
+    }
+}
+
 export async function initializeLiveSessionIndexes():
     Promise<void> {
 
@@ -297,6 +329,30 @@ export async function initializeLiveSessionIndexes():
                     $type: "objectId",
                 },
             },
+        },
+    );
+
+    // ============================================
+    // VERIFY CHECKOUT RECOVERY QUERY INDEXES
+    // ============================================
+
+    verifyQueryIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            status: 1,
+            reservationExpiresAt: 1,
+            _id: 1,
+        },
+    );
+
+    verifyQueryIndex(
+        LiveSessionCheckoutIntentModel.collection.name,
+        checkoutIntentIndexes,
+        {
+            status: 1,
+            gatewayRequestStartedAt: 1,
+            _id: 1,
         },
     );
 
