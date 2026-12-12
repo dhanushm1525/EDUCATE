@@ -3,6 +3,7 @@ import {
     liveSessionBookingRepository,
     categoryRepository,
     userRepository,
+    paymentRepository,
 } from "./repositoryDependencies";
 import { s3StorageService } from "./storageDependencies";
 import { DefaultLiveSessionStatusPolicy } from "../../domain/policies/LiveSessionStatusPolicy";
@@ -39,6 +40,8 @@ import { logger } from "../services/logger";
 import { MongoLiveSessionCheckoutClaimTransaction } from "../services/MongoLiveSessionCheckoutClaimTransaction";
 import { MongoLiveSessionCheckoutAuthorizationTransaction } from "../services/MongoLiveSessionCheckoutAuthorizationTransaction";
 import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveSessionCheckoutOrderTransaction";
+import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
+import { paymentGateway } from "./paymentDependencies";
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
@@ -240,3 +243,17 @@ export const liveSessionCheckoutAuthorizationTransaction =
 
 export const liveSessionCheckoutOrderTransaction =
     new MongoLiveSessionCheckoutOrderTransaction();
+
+export const liveSessionCheckoutOrderService =
+    new LiveSessionCheckoutOrderService(
+
+        liveSessionCheckoutClaimTransaction,
+
+        liveSessionCheckoutAuthorizationTransaction,
+
+        liveSessionCheckoutOrderTransaction,
+
+        paymentGateway,
+
+        paymentRepository,
+    );
