@@ -15,6 +15,7 @@ import {
     cancelLiveSessionReservationSchema,
     createLiveSessionCheckoutSchema,
     verifyLiveSessionPaymentSchema,
+    cancelLiveSessionBookingSchema,
 } from "../../shared/schema/liveSession/liveSessionBookingSchema";
 
 
@@ -145,6 +146,24 @@ export const createLiveSessionBookingRoutes = (
 
         liveSessionBookings.reserve.handle.bind(
             liveSessionBookings.reserve,
+        ),
+    );
+
+    // ============================================
+    // CANCEL PAID BOOKING
+    // ============================================
+
+    router.post(
+        "/bookings/:bookingId/cancel",
+
+        authenticateUser,
+
+        authorizeLearner,
+
+        validate(cancelLiveSessionBookingSchema),
+
+        liveSessionBookings.cancelBooking.handle.bind(
+            liveSessionBookings.cancelBooking,
         ),
     );
 

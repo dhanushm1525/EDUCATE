@@ -210,5 +210,7 @@ export interface RouteDependencies {
     createCheckoutOrder: RouteController;
 
     verifyPayment: RouteController;
-  };
+
+    cancelBooking: RouteController;
+};
 }

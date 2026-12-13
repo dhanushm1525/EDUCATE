@@ -148,6 +148,8 @@ import { MongoLiveSessionRefundProcessingTransaction } from "../services/MongoLi
 
 import { LiveSessionRefundProcessingService } from "../../application/services/LiveSessionRefundProcessingService";
 
+import { MongoLiveSessionBookingCancellationTransaction } from "../services/MongoLiveSessionBookingCancellationTransaction";
+
 // ============================================
 // BACKGROUND WORKERS
 // ============================================
@@ -155,6 +157,10 @@ import { LiveSessionRefundProcessingService } from "../../application/services/L
 import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
 
 import { LiveSessionCheckoutRecoveryWorker } from "../workers/LiveSessionCheckoutRecoveryWorker";
+
+import { CancelLiveSessionBookingUseCase } from "../../application/use-cases/liveSession/CancelLiveSessionBookingUseCase";
+
+import { CancelLiveSessionBookingController } from "../../presentation/controllers/liveSession/CancelLiveSessionBookingController";
 
 
 
@@ -527,26 +533,6 @@ export const verifyLiveSessionPaymentController =
 // LIVE SESSION BOOKING CONTROLLER GROUP
 // ============================================
 
-export const liveSessionBookingControllers = {
-
-    reserve:
-        reserveLiveSessionController,
-
-    getMine:
-        getMyLiveSessionBookingsController,
-
-    getById:
-        getMyLiveSessionBookingDetailsController,
-
-    cancelReservation:
-        cancelLiveSessionReservationController,
-
-    createCheckoutOrder:
-        createLiveSessionCheckoutOrderController,
-
-    verifyPayment:
-        verifyLiveSessionPaymentController,
-};
 
 // ============================================
 // LIVE SESSION REFUND FINALIZATION TRANSACTION
@@ -580,3 +566,62 @@ export const liveSessionRefundProcessingService =
         logger,
 
     );
+
+// ============================================
+// PAID LIVE SESSION BOOKING CANCELLATION
+// ============================================
+
+export const liveSessionBookingCancellationTransaction =
+    new MongoLiveSessionBookingCancellationTransaction(
+        teacherEarningTransaction,
+    );
+// ============================================
+// PAID BOOKING CANCELLATION USE CASE
+// ============================================
+
+export const cancelLiveSessionBookingUseCase =
+    new CancelLiveSessionBookingUseCase(
+
+        liveSessionBookingCancellationTransaction,
+
+        liveSessionRefundProcessingService,
+
+    );
+
+// ============================================
+// PAID BOOKING CANCELLATION CONTROLLER
+// ============================================
+
+export const cancelLiveSessionBookingController =
+    new CancelLiveSessionBookingController(
+        cancelLiveSessionBookingUseCase,
+    );
+
+
+// ============================================
+// LIVE SESSION BOOKING CONTROLLER GROUP
+// ============================================
+
+export const liveSessionBookingControllers = {
+
+    reserve:
+        reserveLiveSessionController,
+
+    getMine:
+        getMyLiveSessionBookingsController,
+
+    getById:
+        getMyLiveSessionBookingDetailsController,
+
+    cancelReservation:
+        cancelLiveSessionReservationController,
+
+    createCheckoutOrder:
+        createLiveSessionCheckoutOrderController,
+
+    verifyPayment:
+        verifyLiveSessionPaymentController,
+
+    cancelBooking:
+        cancelLiveSessionBookingController,
+};

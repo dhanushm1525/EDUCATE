@@ -159,3 +159,38 @@ export const verifyLiveSessionPaymentSchema =
         body:
             verifyLiveSessionPaymentBodySchema,
     });
+
+// ============================================
+// CANCEL PAID LIVE SESSION BOOKING
+// ============================================
+
+export const cancelLiveSessionBookingBodySchema =
+    z.strictObject({
+
+        reservationAttemptId:
+            z.uuidv4().transform(
+                (value) => value.toLowerCase(),
+            ),
+
+        reason:
+            z.string()
+                .trim()
+                .min(
+                    1,
+                    "Cancellation reason is required",
+                )
+                .max(
+                    500,
+                    "Cancellation reason cannot exceed 500 characters",
+                ),
+    });
+
+export const cancelLiveSessionBookingSchema =
+    z.object({
+
+        params:
+            liveSessionBookingIdParamsSchema,
+
+        body:
+            cancelLiveSessionBookingBodySchema,
+    });
