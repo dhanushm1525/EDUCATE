@@ -103,3 +103,22 @@ export const cancelLiveSessionReservationSchema =
         body:
             z.strictObject({}).optional(),
     });
+
+export const createLiveSessionCheckoutBodySchema =
+    z.strictObject({
+
+        reservationAttemptId:
+            z.uuidv4().transform(
+                (value) => value.toLowerCase(),
+            ),
+    });
+
+export const createLiveSessionCheckoutSchema =
+    z.object({
+
+        params:
+            liveSessionBookingIdParamsSchema,
+
+        body:
+            createLiveSessionCheckoutBodySchema,
+    });

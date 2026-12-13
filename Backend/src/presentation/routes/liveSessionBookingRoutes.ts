@@ -1,22 +1,40 @@
 import { Router } from "express";
 
 import type { RouteDependencies } from "./routeDependencies";
+
 import { roleMiddleware } from "../middlewares/roleMiddleware";
+
 import { validate } from "../middlewares/validationMiddleware";
+
 import { UserRole } from "../../shared/enums/UserRole";
+
 import {
     reserveLiveSessionSchema,
     getMyLiveSessionBookingsSchema,
     getMyLiveSessionBookingDetailsSchema,
     cancelLiveSessionReservationSchema,
+    createLiveSessionCheckoutSchema,
 } from "../../shared/schema/liveSession/liveSessionBookingSchema";
 
 export const createLiveSessionBookingRoutes = (
-    dependencies: Pick<RouteDependencies, "authenticateUser" | "liveSessionBookings">,
+    dependencies: Pick<
+        RouteDependencies,
+        "authenticateUser" | "liveSessionBookings"
+    >,
 ) => {
+
     const router = Router();
-    const { authenticateUser, liveSessionBookings } = dependencies;
-    const authorizeLearner = roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]);
+
+    const {
+        authenticateUser,
+        liveSessionBookings,
+    } = dependencies;
+
+    const authorizeLearner =
+        roleMiddleware([
+            UserRole.STUDENT,
+            UserRole.TEACHER,
+        ]);
 
     // ============================================
     // MY BOOKING HISTORY
@@ -24,10 +42,16 @@ export const createLiveSessionBookingRoutes = (
 
     router.get(
         "/my-bookings",
+
         authenticateUser,
+
         authorizeLearner,
+
         validate(getMyLiveSessionBookingsSchema),
-        liveSessionBookings.getMine.handle.bind(liveSessionBookings.getMine),
+
+        liveSessionBookings.getMine.handle.bind(
+            liveSessionBookings.getMine,
+        ),
     );
 
     // ============================================
@@ -36,10 +60,34 @@ export const createLiveSessionBookingRoutes = (
 
     router.get(
         "/bookings/:bookingId",
+
         authenticateUser,
+
         authorizeLearner,
+
         validate(getMyLiveSessionBookingDetailsSchema),
-        liveSessionBookings.getById.handle.bind(liveSessionBookings.getById),
+
+        liveSessionBookings.getById.handle.bind(
+            liveSessionBookings.getById,
+        ),
+    );
+
+    // ============================================
+    // CREATE CHECKOUT ORDER
+    // ============================================
+
+    router.post(
+        "/bookings/:bookingId/checkout",
+
+        authenticateUser,
+
+        authorizeLearner,
+
+        validate(createLiveSessionCheckoutSchema),
+
+        liveSessionBookings.createCheckoutOrder.handle.bind(
+            liveSessionBookings.createCheckoutOrder,
+        ),
     );
 
     // ============================================
@@ -48,10 +96,16 @@ export const createLiveSessionBookingRoutes = (
 
     router.delete(
         "/bookings/:bookingId/reservation",
+
         authenticateUser,
+
         authorizeLearner,
+
         validate(cancelLiveSessionReservationSchema),
-        liveSessionBookings.cancelReservation.handle.bind(liveSessionBookings.cancelReservation),
+
+        liveSessionBookings.cancelReservation.handle.bind(
+            liveSessionBookings.cancelReservation,
+        ),
     );
 
     // ============================================
@@ -60,10 +114,16 @@ export const createLiveSessionBookingRoutes = (
 
     router.post(
         "/:liveSessionId/reserve",
+
         authenticateUser,
+
         authorizeLearner,
+
         validate(reserveLiveSessionSchema),
-        liveSessionBookings.reserve.handle.bind(liveSessionBookings.reserve),
+
+        liveSessionBookings.reserve.handle.bind(
+            liveSessionBookings.reserve,
+        ),
     );
 
     return router;

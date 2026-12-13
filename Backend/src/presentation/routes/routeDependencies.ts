@@ -197,7 +197,7 @@ export interface RouteDependencies {
 
   };
 
- liveSessionBookings: {
+  liveSessionBookings: {
 
     reserve: RouteController;
 
@@ -206,5 +206,7 @@ export interface RouteDependencies {
     getById: RouteController;
 
     cancelReservation: RouteController;
-};
+
+    createCheckoutOrder: RouteController;
+  };
 }

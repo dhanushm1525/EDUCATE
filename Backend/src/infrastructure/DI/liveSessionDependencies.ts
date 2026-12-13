@@ -62,7 +62,11 @@ import {
 import {
     LiveSessionPaymentInvestigationService,
 } from "../../application/services/LiveSessionPaymentInvestigationService";
+import { env } from "../config/env";
 
+import { CreateLiveSessionCheckoutOrderUseCase } from "../../application/use-cases/liveSession/CreateLiveSessionCheckoutOrderUseCase";
+
+import { CreateLiveSessionCheckoutOrderController } from "../../presentation/controllers/liveSession/CreateLiveSessionCheckoutOrderController";
 
 
 
@@ -252,12 +256,7 @@ export const cancelLiveSessionReservationController = new CancelLiveSessionReser
     cancelLiveSessionReservationUseCase,
 );
 
-export const liveSessionBookingControllers = {
-    reserve: reserveLiveSessionController,
-    getMine: getMyLiveSessionBookingsController,
-    getById: getMyLiveSessionBookingDetailsController,
-    cancelReservation: cancelLiveSessionReservationController,
-};
+
 
 
 // ============================================
@@ -354,3 +353,47 @@ export const liveSessionPaymentInvestigationService =
         paymentReconciliationGateway,
         logger,
     );
+
+// ============================================
+// LIVE SESSION CHECKOUT USE CASE
+// ============================================
+
+export const createLiveSessionCheckoutOrderUseCase =
+    new CreateLiveSessionCheckoutOrderUseCase(
+
+        liveSessionCheckoutOrderService,
+
+        env.razorpayKeyId,
+    );
+
+// ============================================
+// LIVE SESSION CHECKOUT CONTROLLER
+// ============================================
+
+export const createLiveSessionCheckoutOrderController =
+    new CreateLiveSessionCheckoutOrderController(
+
+        createLiveSessionCheckoutOrderUseCase,
+    );
+
+// ============================================
+// LIVE SESSION BOOKING CONTROLLER GROUP
+// ============================================
+
+export const liveSessionBookingControllers = {
+
+    reserve:
+        reserveLiveSessionController,
+
+    getMine:
+        getMyLiveSessionBookingsController,
+
+    getById:
+        getMyLiveSessionBookingDetailsController,
+
+    cancelReservation:
+        cancelLiveSessionReservationController,
+
+    createCheckoutOrder:
+        createLiveSessionCheckoutOrderController,
+};
