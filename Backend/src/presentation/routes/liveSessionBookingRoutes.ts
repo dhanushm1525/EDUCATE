@@ -14,7 +14,10 @@ import {
     getMyLiveSessionBookingDetailsSchema,
     cancelLiveSessionReservationSchema,
     createLiveSessionCheckoutSchema,
+    verifyLiveSessionPaymentSchema,
 } from "../../shared/schema/liveSession/liveSessionBookingSchema";
+
+
 
 export const createLiveSessionBookingRoutes = (
     dependencies: Pick<
@@ -87,6 +90,25 @@ export const createLiveSessionBookingRoutes = (
 
         liveSessionBookings.createCheckoutOrder.handle.bind(
             liveSessionBookings.createCheckoutOrder,
+        ),
+    );
+
+
+    // ============================================
+    // VERIFY LIVE SESSION PAYMENT
+    // ============================================
+
+    router.post(
+        "/bookings/:bookingId/verify",
+
+        authenticateUser,
+
+        authorizeLearner,
+
+        validate(verifyLiveSessionPaymentSchema),
+
+        liveSessionBookings.verifyPayment.handle.bind(
+            liveSessionBookings.verifyPayment,
         ),
     );
 

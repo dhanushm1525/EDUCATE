@@ -6,205 +6,315 @@ import {
     paymentRepository,
     liveSessionCheckoutIntentRepository,
 } from "./repositoryDependencies";
+
 import { s3StorageService } from "./storageDependencies";
-import { DefaultLiveSessionStatusPolicy } from "../../domain/policies/LiveSessionStatusPolicy";
-import { LiveSessionValidationService } from "../../application/services/LiveSessionValidationService";
-import { PublicLiveSessionResponseService } from "../../application/services/PublicLiveSessionResponseService";
-import { LiveSessionReservationExpirationService } from "../../application/services/LiveSessionReservationExpirationService";
-import { CreateLiveSessionUseCase } from "../../application/use-cases/liveSession/CreateLiveSessionUseCase";
-import { UpdateLiveSessionUseCase } from "../../application/use-cases/liveSession/UpdateLiveSessionUseCase";
-import { PublishLiveSessionUseCase } from "../../application/use-cases/liveSession/PublishLiveSessionUseCase";
-import { GetTeacherLiveSessionsUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionsUseCase";
-import { GetTeacherLiveSessionDetailsUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionDetailsUseCase";
-import { GetPublishedLiveSessionsUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionsUseCase";
-import { GetPublishedLiveSessionByIdUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionByIdUseCase";
-import { ReserveLiveSessionUseCase } from "../../application/use-cases/liveSession/ReserveLiveSessionUseCase";
-import { GetMyLiveSessionBookingsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingsUseCase";
-import { GetMyLiveSessionBookingDetailsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingDetailsUseCase";
-import { CancelLiveSessionReservationUseCase } from "../../application/use-cases/liveSession/CancelLiveSessionReservationUseCase";
-import { CreateLiveSessionController } from "../../presentation/controllers/liveSession/CreateLiveSessionController";
-import { UpdateLiveSessionController } from "../../presentation/controllers/liveSession/UpdateLiveSessionController";
-import { PublishLiveSessionController } from "../../presentation/controllers/liveSession/PublishLiveSessionController";
-import { GetTeacherLiveSessionsController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionsController";
-import { GetTeacherLiveSessionDetailsController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionDetailsController";
-import { GetPublishedLiveSessionsController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionsController";
-import { GetPublishedLiveSessionByIdController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionByIdController";
-import { ReserveLiveSessionController } from "../../presentation/controllers/liveSession/ReserveLiveSessionController";
-import { GetMyLiveSessionBookingsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingsController";
-import { GetMyLiveSessionBookingDetailsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingDetailsController";
-import { CancelLiveSessionReservationController } from "../../presentation/controllers/liveSession/CancelLiveSessionReservationController";
-import { MongoLiveSessionReservationExpirationTransaction } from "../services/MongoLiveSessionReservationExpirationTransaction";
-import { MongoLiveSessionReservationTransaction } from "../services/MongoLiveSessionReservationTransaction";
-import { MongoLiveSessionReservationCancellationTransaction } from "../services/MongoLiveSessionReservationCancellationTransaction";
-import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
-import { logger } from "../services/logger";
-import { MongoLiveSessionCheckoutClaimTransaction } from "../services/MongoLiveSessionCheckoutClaimTransaction";
-import { MongoLiveSessionCheckoutAuthorizationTransaction } from "../services/MongoLiveSessionCheckoutAuthorizationTransaction";
-import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveSessionCheckoutOrderTransaction";
-import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
+
 import {
     paymentGateway,
     paymentReconciliationGateway,
+    teacherEarningTransaction,
 } from "./paymentDependencies";
-import {
-    LiveSessionCheckoutReconciliationService,
-} from "../../application/services/LiveSessionCheckoutReconciliationService";
-import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
-import { LiveSessionCheckoutRecoveryService } from "../../application/services/LiveSessionCheckoutRecoveryService";
-import {
-    LiveSessionCheckoutRecoveryBatchService,
-} from "../../application/services/LiveSessionCheckoutRecoveryBatchService";
 
-import {
-    LiveSessionCheckoutRecoveryWorker,
-} from "../workers/LiveSessionCheckoutRecoveryWorker";
-
-import {
-    LiveSessionPaymentInvestigationService,
-} from "../../application/services/LiveSessionPaymentInvestigationService";
 import { env } from "../config/env";
+
+import { logger } from "../services/logger";
+
+// ============================================
+// DOMAIN POLICIES
+// ============================================
+
+import { DefaultLiveSessionStatusPolicy } from "../../domain/policies/LiveSessionStatusPolicy";
+
+// ============================================
+// APPLICATION SERVICES
+// ============================================
+
+import { LiveSessionValidationService } from "../../application/services/LiveSessionValidationService";
+
+import { PublicLiveSessionResponseService } from "../../application/services/PublicLiveSessionResponseService";
+
+import { LiveSessionReservationExpirationService } from "../../application/services/LiveSessionReservationExpirationService";
+
+import { LiveSessionCheckoutOrderService } from "../../application/services/LiveSessionCheckoutOrderService";
+
+import { LiveSessionCheckoutRecoveryService } from "../../application/services/LiveSessionCheckoutRecoveryService";
+
+import { LiveSessionCheckoutRecoveryBatchService } from "../../application/services/LiveSessionCheckoutRecoveryBatchService";
+
+import { LiveSessionCheckoutReconciliationService } from "../../application/services/LiveSessionCheckoutReconciliationService";
+
+import { LiveSessionPaymentInvestigationService } from "../../application/services/LiveSessionPaymentInvestigationService";
+
+// ============================================
+// TEACHER USE CASES
+// ============================================
+
+import { CreateLiveSessionUseCase } from "../../application/use-cases/liveSession/CreateLiveSessionUseCase";
+
+import { UpdateLiveSessionUseCase } from "../../application/use-cases/liveSession/UpdateLiveSessionUseCase";
+
+import { PublishLiveSessionUseCase } from "../../application/use-cases/liveSession/PublishLiveSessionUseCase";
+
+import { GetTeacherLiveSessionsUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionsUseCase";
+
+import { GetTeacherLiveSessionDetailsUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionDetailsUseCase";
+
+// ============================================
+// PUBLIC USE CASES
+// ============================================
+
+import { GetPublishedLiveSessionsUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionsUseCase";
+
+import { GetPublishedLiveSessionByIdUseCase } from "../../application/use-cases/liveSession/GetPublishedLiveSessionByIdUseCase";
+
+// ============================================
+// BOOKING USE CASES
+// ============================================
+
+import { ReserveLiveSessionUseCase } from "../../application/use-cases/liveSession/ReserveLiveSessionUseCase";
+
+import { GetMyLiveSessionBookingsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingsUseCase";
+
+import { GetMyLiveSessionBookingDetailsUseCase } from "../../application/use-cases/liveSession/GetMyLiveSessionBookingDetailsUseCase";
+
+import { CancelLiveSessionReservationUseCase } from "../../application/use-cases/liveSession/CancelLiveSessionReservationUseCase";
 
 import { CreateLiveSessionCheckoutOrderUseCase } from "../../application/use-cases/liveSession/CreateLiveSessionCheckoutOrderUseCase";
 
+import { VerifyLiveSessionPaymentUseCase } from "../../application/use-cases/liveSession/VerifyLiveSessionPaymentUseCase";
+
+// ============================================
+// TEACHER CONTROLLERS
+// ============================================
+
+import { CreateLiveSessionController } from "../../presentation/controllers/liveSession/CreateLiveSessionController";
+
+import { UpdateLiveSessionController } from "../../presentation/controllers/liveSession/UpdateLiveSessionController";
+
+import { PublishLiveSessionController } from "../../presentation/controllers/liveSession/PublishLiveSessionController";
+
+import { GetTeacherLiveSessionsController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionsController";
+
+import { GetTeacherLiveSessionDetailsController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionDetailsController";
+
+// ============================================
+// PUBLIC CONTROLLERS
+// ============================================
+
+import { GetPublishedLiveSessionsController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionsController";
+
+import { GetPublishedLiveSessionByIdController } from "../../presentation/controllers/liveSession/GetPublishedLiveSessionByIdController";
+
+// ============================================
+// BOOKING CONTROLLERS
+// ============================================
+
+import { ReserveLiveSessionController } from "../../presentation/controllers/liveSession/ReserveLiveSessionController";
+
+import { GetMyLiveSessionBookingsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingsController";
+
+import { GetMyLiveSessionBookingDetailsController } from "../../presentation/controllers/liveSession/GetMyLiveSessionBookingDetailsController";
+
+import { CancelLiveSessionReservationController } from "../../presentation/controllers/liveSession/CancelLiveSessionReservationController";
+
 import { CreateLiveSessionCheckoutOrderController } from "../../presentation/controllers/liveSession/CreateLiveSessionCheckoutOrderController";
 
+import { VerifyLiveSessionPaymentController } from "../../presentation/controllers/liveSession/VerifyLiveSessionPaymentController";
 
+// ============================================
+// INFRASTRUCTURE TRANSACTIONS
+// ============================================
 
+import { MongoLiveSessionReservationExpirationTransaction } from "../services/MongoLiveSessionReservationExpirationTransaction";
 
+import { MongoLiveSessionReservationTransaction } from "../services/MongoLiveSessionReservationTransaction";
+
+import { MongoLiveSessionReservationCancellationTransaction } from "../services/MongoLiveSessionReservationCancellationTransaction";
+
+import { MongoLiveSessionCheckoutClaimTransaction } from "../services/MongoLiveSessionCheckoutClaimTransaction";
+
+import { MongoLiveSessionCheckoutAuthorizationTransaction } from "../services/MongoLiveSessionCheckoutAuthorizationTransaction";
+
+import { MongoLiveSessionCheckoutOrderTransaction } from "../services/MongoLiveSessionCheckoutOrderTransaction";
+
+import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLiveSessionCheckoutRecoveryTransaction";
+
+import { MongoLiveSessionPaymentConfirmationTransaction } from "../services/MongoLiveSessionPaymentConfirmationTransaction";
+
+// ============================================
+// BACKGROUND WORKERS
+// ============================================
+
+import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
+
+import { LiveSessionCheckoutRecoveryWorker } from "../workers/LiveSessionCheckoutRecoveryWorker";
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
 
-const liveSessionStatusPolicy = new DefaultLiveSessionStatusPolicy();
+const liveSessionStatusPolicy =
+    new DefaultLiveSessionStatusPolicy();
 
-const liveSessionValidationService = new LiveSessionValidationService(
-    liveSessionRepository,
-    categoryRepository,
-);
+const liveSessionValidationService =
+    new LiveSessionValidationService(
+        liveSessionRepository,
+        categoryRepository,
+    );
 
-export const publicLiveSessionResponseService = new PublicLiveSessionResponseService(
-    userRepository,
-    categoryRepository,
-    s3StorageService,
-);
+export const publicLiveSessionResponseService =
+    new PublicLiveSessionResponseService(
+        userRepository,
+        categoryRepository,
+        s3StorageService,
+    );
 
 // ============================================
 // TEACHER LIVE SESSION USE CASES
 // ============================================
 
-export const createLiveSessionUseCase = new CreateLiveSessionUseCase(
-    liveSessionRepository,
-    liveSessionValidationService,
-);
+export const createLiveSessionUseCase =
+    new CreateLiveSessionUseCase(
+        liveSessionRepository,
+        liveSessionValidationService,
+    );
 
-export const updateLiveSessionUseCase = new UpdateLiveSessionUseCase(
-    liveSessionRepository,
-    liveSessionBookingRepository,
-    liveSessionStatusPolicy,
-    liveSessionValidationService,
-);
+export const updateLiveSessionUseCase =
+    new UpdateLiveSessionUseCase(
+        liveSessionRepository,
+        liveSessionBookingRepository,
+        liveSessionStatusPolicy,
+        liveSessionValidationService,
+    );
 
-export const publishLiveSessionUseCase = new PublishLiveSessionUseCase(
-    liveSessionRepository,
-    liveSessionStatusPolicy,
-    liveSessionValidationService,
-);
+export const publishLiveSessionUseCase =
+    new PublishLiveSessionUseCase(
+        liveSessionRepository,
+        liveSessionStatusPolicy,
+        liveSessionValidationService,
+    );
 
-export const getTeacherLiveSessionsUseCase = new GetTeacherLiveSessionsUseCase(
-    liveSessionRepository,
-    liveSessionValidationService,
-);
+export const getTeacherLiveSessionsUseCase =
+    new GetTeacherLiveSessionsUseCase(
+        liveSessionRepository,
+        liveSessionValidationService,
+    );
 
-export const getTeacherLiveSessionDetailsUseCase = new GetTeacherLiveSessionDetailsUseCase(
-    liveSessionValidationService,
-);
+export const getTeacherLiveSessionDetailsUseCase =
+    new GetTeacherLiveSessionDetailsUseCase(
+        liveSessionValidationService,
+    );
 
 // ============================================
 // TEACHER LIVE SESSION CONTROLLERS
 // ============================================
 
-export const createLiveSessionController = new CreateLiveSessionController(
-    createLiveSessionUseCase,
-);
+export const createLiveSessionController =
+    new CreateLiveSessionController(
+        createLiveSessionUseCase,
+    );
 
-export const updateLiveSessionController = new UpdateLiveSessionController(
-    updateLiveSessionUseCase,
-);
+export const updateLiveSessionController =
+    new UpdateLiveSessionController(
+        updateLiveSessionUseCase,
+    );
 
-export const publishLiveSessionController = new PublishLiveSessionController(
-    publishLiveSessionUseCase,
-);
+export const publishLiveSessionController =
+    new PublishLiveSessionController(
+        publishLiveSessionUseCase,
+    );
 
-export const getTeacherLiveSessionsController = new GetTeacherLiveSessionsController(
-    getTeacherLiveSessionsUseCase,
-);
+export const getTeacherLiveSessionsController =
+    new GetTeacherLiveSessionsController(
+        getTeacherLiveSessionsUseCase,
+    );
 
-export const getTeacherLiveSessionDetailsController = new GetTeacherLiveSessionDetailsController(
-    getTeacherLiveSessionDetailsUseCase,
-);
+export const getTeacherLiveSessionDetailsController =
+    new GetTeacherLiveSessionDetailsController(
+        getTeacherLiveSessionDetailsUseCase,
+    );
 
 export const teacherLiveSessionControllers = {
+
     create: createLiveSessionController,
+
     update: updateLiveSessionController,
+
     publish: publishLiveSessionController,
+
     getMine: getTeacherLiveSessionsController,
+
     getById: getTeacherLiveSessionDetailsController,
 };
 
 // ============================================
-// PUBLIC LIVE SESSION USE CASES & CONTROLLERS
+// PUBLIC LIVE SESSION USE CASES
 // ============================================
 
-export const getPublishedLiveSessionsUseCase = new GetPublishedLiveSessionsUseCase(
-    liveSessionRepository,
-    publicLiveSessionResponseService,
-    liveSessionValidationService,
-);
+export const getPublishedLiveSessionsUseCase =
+    new GetPublishedLiveSessionsUseCase(
+        liveSessionRepository,
+        publicLiveSessionResponseService,
+        liveSessionValidationService,
+    );
 
-export const getPublishedLiveSessionByIdUseCase = new GetPublishedLiveSessionByIdUseCase(
-    liveSessionRepository,
-    publicLiveSessionResponseService,
-    liveSessionValidationService,
-);
-
-export const getPublishedLiveSessionsController = new GetPublishedLiveSessionsController(
-    getPublishedLiveSessionsUseCase,
-);
-
-export const getPublishedLiveSessionByIdController = new GetPublishedLiveSessionByIdController(
-    getPublishedLiveSessionByIdUseCase,
-);
+export const getPublishedLiveSessionByIdUseCase =
+    new GetPublishedLiveSessionByIdUseCase(
+        liveSessionRepository,
+        publicLiveSessionResponseService,
+        liveSessionValidationService,
+    );
 
 // ============================================
-// LIVE SESSION BOOKING TRANSACTIONS & USE CASES
+// PUBLIC LIVE SESSION CONTROLLERS
+// ============================================
+
+export const getPublishedLiveSessionsController =
+    new GetPublishedLiveSessionsController(
+        getPublishedLiveSessionsUseCase,
+    );
+
+export const getPublishedLiveSessionByIdController =
+    new GetPublishedLiveSessionByIdController(
+        getPublishedLiveSessionByIdUseCase,
+    );
+
+// ============================================
+// RESERVATION TRANSACTIONS
 // ============================================
 
 export const liveSessionReservationExpirationTransaction =
     new MongoLiveSessionReservationExpirationTransaction();
 
-export const liveSessionReservationTransaction = new MongoLiveSessionReservationTransaction(
-    liveSessionReservationExpirationTransaction,
-);
+export const liveSessionReservationTransaction =
+    new MongoLiveSessionReservationTransaction(
+        liveSessionReservationExpirationTransaction,
+    );
 
 export const liveSessionReservationCancellationTransaction =
     new MongoLiveSessionReservationCancellationTransaction(
         liveSessionReservationExpirationTransaction,
     );
 
-export const reserveLiveSessionUseCase = new ReserveLiveSessionUseCase(
-    liveSessionReservationTransaction,
-    userRepository,
-    liveSessionValidationService,
-);
+// ============================================
+// RESERVATION USE CASES
+// ============================================
 
-export const cancelLiveSessionReservationUseCase = new CancelLiveSessionReservationUseCase(
-    liveSessionReservationCancellationTransaction,
-    liveSessionValidationService,
-);
+export const reserveLiveSessionUseCase =
+    new ReserveLiveSessionUseCase(
+        liveSessionReservationTransaction,
+        userRepository,
+        liveSessionValidationService,
+    );
+
+export const cancelLiveSessionReservationUseCase =
+    new CancelLiveSessionReservationUseCase(
+        liveSessionReservationCancellationTransaction,
+        liveSessionValidationService,
+    );
 
 // ============================================
-// LIVE SESSION RESERVATION EXPIRATION & WORKER
+// RESERVATION EXPIRATION SERVICE
 // ============================================
 
 export const liveSessionReservationExpirationService =
@@ -213,51 +323,59 @@ export const liveSessionReservationExpirationService =
         liveSessionReservationExpirationTransaction,
     );
 
-export const liveSessionReservationExpirationWorker = new LiveSessionReservationExpirationWorker(
-    liveSessionReservationExpirationService,
-    logger,
-    {
-        intervalMs: 30_000,
-        batchSize: 50,
-    },
-);
+// ============================================
+// RESERVATION EXPIRATION WORKER
+// ============================================
+
+export const liveSessionReservationExpirationWorker =
+    new LiveSessionReservationExpirationWorker(
+        liveSessionReservationExpirationService,
+        logger,
+        {
+            intervalMs: 30_000,
+            batchSize: 50,
+        },
+    );
 
 // ============================================
 // LEARNER BOOKING USE CASES
 // ============================================
 
-export const getMyLiveSessionBookingsUseCase = new GetMyLiveSessionBookingsUseCase(
-    liveSessionBookingRepository,
-    liveSessionValidationService,
-);
+export const getMyLiveSessionBookingsUseCase =
+    new GetMyLiveSessionBookingsUseCase(
+        liveSessionBookingRepository,
+        liveSessionValidationService,
+    );
 
-export const getMyLiveSessionBookingDetailsUseCase = new GetMyLiveSessionBookingDetailsUseCase(
-    liveSessionBookingRepository,
-    liveSessionValidationService,
-);
+export const getMyLiveSessionBookingDetailsUseCase =
+    new GetMyLiveSessionBookingDetailsUseCase(
+        liveSessionBookingRepository,
+        liveSessionValidationService,
+    );
 
 // ============================================
 // LEARNER BOOKING CONTROLLERS
 // ============================================
 
-export const reserveLiveSessionController = new ReserveLiveSessionController(
-    reserveLiveSessionUseCase,
-);
+export const reserveLiveSessionController =
+    new ReserveLiveSessionController(
+        reserveLiveSessionUseCase,
+    );
 
-export const getMyLiveSessionBookingsController = new GetMyLiveSessionBookingsController(
-    getMyLiveSessionBookingsUseCase,
-);
+export const getMyLiveSessionBookingsController =
+    new GetMyLiveSessionBookingsController(
+        getMyLiveSessionBookingsUseCase,
+    );
 
-export const getMyLiveSessionBookingDetailsController = new GetMyLiveSessionBookingDetailsController(
-    getMyLiveSessionBookingDetailsUseCase,
-);
+export const getMyLiveSessionBookingDetailsController =
+    new GetMyLiveSessionBookingDetailsController(
+        getMyLiveSessionBookingDetailsUseCase,
+    );
 
-export const cancelLiveSessionReservationController = new CancelLiveSessionReservationController(
-    cancelLiveSessionReservationUseCase,
-);
-
-
-
+export const cancelLiveSessionReservationController =
+    new CancelLiveSessionReservationController(
+        cancelLiveSessionReservationUseCase,
+    );
 
 // ============================================
 // LIVE SESSION CHECKOUT TRANSACTIONS
@@ -305,9 +423,7 @@ export const liveSessionCheckoutOrderService =
 
 export const liveSessionCheckoutRecoveryBatchService =
     new LiveSessionCheckoutRecoveryBatchService(
-
         liveSessionCheckoutIntentRepository,
-
         liveSessionCheckoutRecoveryTransaction,
     );
 
@@ -317,16 +433,11 @@ export const liveSessionCheckoutRecoveryBatchService =
 
 export const liveSessionCheckoutRecoveryWorker =
     new LiveSessionCheckoutRecoveryWorker(
-
         liveSessionCheckoutRecoveryBatchService,
-
         logger,
-
         {
             intervalMs: 30_000,
-
             batchSize: 50,
-
             staleGatewayRequestMs: 120_000,
         },
     );
@@ -360,9 +471,7 @@ export const liveSessionPaymentInvestigationService =
 
 export const createLiveSessionCheckoutOrderUseCase =
     new CreateLiveSessionCheckoutOrderUseCase(
-
         liveSessionCheckoutOrderService,
-
         env.razorpayKeyId,
     );
 
@@ -372,8 +481,37 @@ export const createLiveSessionCheckoutOrderUseCase =
 
 export const createLiveSessionCheckoutOrderController =
     new CreateLiveSessionCheckoutOrderController(
-
         createLiveSessionCheckoutOrderUseCase,
+    );
+
+// ============================================
+// LIVE SESSION PAYMENT CONFIRMATION TRANSACTION
+// ============================================
+
+export const liveSessionPaymentConfirmationTransaction =
+    new MongoLiveSessionPaymentConfirmationTransaction(
+        teacherEarningTransaction,
+    );
+
+// ============================================
+// VERIFY LIVE SESSION PAYMENT USE CASE
+// ============================================
+
+export const verifyLiveSessionPaymentUseCase =
+    new VerifyLiveSessionPaymentUseCase(
+        paymentRepository,
+        paymentGateway,
+        liveSessionPaymentInvestigationService,
+        liveSessionPaymentConfirmationTransaction,
+    );
+
+// ============================================
+// VERIFY LIVE SESSION PAYMENT CONTROLLER
+// ============================================
+
+export const verifyLiveSessionPaymentController =
+    new VerifyLiveSessionPaymentController(
+        verifyLiveSessionPaymentUseCase,
     );
 
 // ============================================
@@ -396,4 +534,7 @@ export const liveSessionBookingControllers = {
 
     createCheckoutOrder:
         createLiveSessionCheckoutOrderController,
+
+    verifyPayment:
+        verifyLiveSessionPaymentController,
 };

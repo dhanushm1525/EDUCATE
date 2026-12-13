@@ -122,3 +122,40 @@ export const createLiveSessionCheckoutSchema =
         body:
             createLiveSessionCheckoutBodySchema,
     });
+
+export const verifyLiveSessionPaymentBodySchema =
+    z.strictObject({
+
+        razorpayOrderId:
+            z.string()
+                .max(100)
+                .regex(
+                    /^order_[a-zA-Z0-9]+$/,
+                    "Invalid Razorpay order ID",
+                ),
+
+        razorpayPaymentId:
+            z.string()
+                .max(100)
+                .regex(
+                    /^pay_[a-zA-Z0-9]+$/,
+                    "Invalid Razorpay payment ID",
+                ),
+
+        razorpaySignature:
+            z.string()
+                .regex(
+                    /^[a-fA-F0-9]{64}$/,
+                    "Invalid Razorpay signature",
+                ),
+    });
+
+export const verifyLiveSessionPaymentSchema =
+    z.object({
+
+        params:
+            liveSessionBookingIdParamsSchema,
+
+        body:
+            verifyLiveSessionPaymentBodySchema,
+    });

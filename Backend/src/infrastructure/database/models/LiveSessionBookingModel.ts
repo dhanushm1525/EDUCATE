@@ -142,7 +142,7 @@ liveSessionBookingSchema.pre(
 
         if (
             this.status ===
-                LiveSessionBookingStatus.RESERVED &&
+            LiveSessionBookingStatus.RESERVED &&
             !this.reservationExpiresAt
         ) {
             this.invalidate(
@@ -166,17 +166,20 @@ liveSessionBookingSchema.pre(
                 );
             }
 
-            if (!this.bookedAt) {
+            if (
+                this.status === LiveSessionBookingStatus.CONFIRMED &&
+                !this.bookedAt
+            ) {
                 this.invalidate(
                     "bookedAt",
-                    "Paid bookings require a booking timestamp",
+                    "Confirmed bookings require a booking timestamp",
                 );
             }
         }
 
         if (
             this.status ===
-                LiveSessionBookingStatus.REFUNDED &&
+            LiveSessionBookingStatus.REFUNDED &&
             !this.refundedAt
         ) {
             this.invalidate(
