@@ -8,4 +8,9 @@ export interface IMongoTeacherEarningTransaction {
         input: RecordTeacherEarningInput,
         session: ClientSession,
     ): Promise<void>;
+
+    reversePending(
+        input: Omit<RecordTeacherEarningInput, "status">,
+        session: ClientSession,
+    ): Promise<void>;
 }

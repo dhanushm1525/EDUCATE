@@ -12,6 +12,7 @@ import { s3StorageService } from "./storageDependencies";
 import {
     paymentGateway,
     paymentReconciliationGateway,
+    paymentRefundGateway,
     teacherEarningTransaction,
 } from "./paymentDependencies";
 
@@ -141,6 +142,12 @@ import { MongoLiveSessionCheckoutRecoveryTransaction } from "../services/MongoLi
 
 import { MongoLiveSessionPaymentConfirmationTransaction } from "../services/MongoLiveSessionPaymentConfirmationTransaction";
 
+import { MongoLiveSessionRefundFinalizationTransaction } from "../services/MongoLiveSessionRefundFinalizationTransaction";
+
+import { MongoLiveSessionRefundProcessingTransaction } from "../services/MongoLiveSessionRefundProcessingTransaction";
+
+import { LiveSessionRefundProcessingService } from "../../application/services/LiveSessionRefundProcessingService";
+
 // ============================================
 // BACKGROUND WORKERS
 // ============================================
@@ -148,6 +155,8 @@ import { MongoLiveSessionPaymentConfirmationTransaction } from "../services/Mong
 import { LiveSessionReservationExpirationWorker } from "../workers/LiveSessionReservationExpirationWorker";
 
 import { LiveSessionCheckoutRecoveryWorker } from "../workers/LiveSessionCheckoutRecoveryWorker";
+
+
 
 // ============================================
 // POLICIES & VALIDATION SERVICES
@@ -538,3 +547,36 @@ export const liveSessionBookingControllers = {
     verifyPayment:
         verifyLiveSessionPaymentController,
 };
+
+// ============================================
+// LIVE SESSION REFUND FINALIZATION TRANSACTION
+// ============================================
+
+export const liveSessionRefundFinalizationTransaction =
+    new MongoLiveSessionRefundFinalizationTransaction(
+        teacherEarningTransaction,
+    );
+
+// ============================================
+// LIVE SESSION REFUND PROCESSING TRANSACTION
+// ============================================
+
+export const liveSessionRefundProcessingTransaction =
+    new MongoLiveSessionRefundProcessingTransaction();
+
+// ============================================
+// LIVE SESSION REFUND PROCESSING SERVICE
+// ============================================
+
+export const liveSessionRefundProcessingService =
+    new LiveSessionRefundProcessingService(
+
+        liveSessionRefundProcessingTransaction,
+
+        paymentRefundGateway,
+
+        liveSessionRefundFinalizationTransaction,
+
+        logger,
+
+    );

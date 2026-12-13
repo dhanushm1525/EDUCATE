@@ -20,6 +20,8 @@ import { MongoCouponPaymentTransaction } from "../services/MongoCouponPaymentTra
 
 import { MongoCouponReleaseTransaction } from "../services/MongoCouponReleaseTransaction";
 
+import { RazorpayRefundGateway } from "../services/RazorpayRefundGateway";
+
 // ============================================
 // APPLICATION SERVICES
 // ============================================
@@ -85,6 +87,16 @@ export const paymentGateway =
         razorpayClient,
         env.razorpayKeySecret,
         env.razorpayWebhookSecret,
+    );
+
+// ============================================
+// PAYMENT REFUND GATEWAY
+// ============================================
+
+export const paymentRefundGateway =
+    new RazorpayRefundGateway(
+        env.razorpayKeyId,
+        env.razorpayKeySecret,
     );
 
 

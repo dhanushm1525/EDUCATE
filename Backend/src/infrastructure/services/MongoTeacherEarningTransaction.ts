@@ -1,134 +1,79 @@
 import { ClientSession } from "mongoose";
-
 import { RecordTeacherEarningInput } from "../../application/interfaces/services/RecordTeacherEarningInput";
-
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
-
 import { CommissionPolicy } from "../../domain/policies/CommissionPolicy";
-
+import { WalletPolicy } from "../../domain/policies/WalletPolicy";
 import { EarningStatus } from "../../shared/enums/EarningStatus";
-
 import { WalletTransactionType } from "../../shared/enums/WalletTransactionType";
-
 import { TeacherEarningModel } from "../database/models/TeacherEarningModel";
-
 import { WalletModel } from "../database/models/WalletModel";
-
 import { WalletTransactionModel } from "../database/models/WalletTransactionModel";
 
 export class MongoTeacherEarningTransaction
     implements IMongoTeacherEarningTransaction {
-
+    // ============================================
+    // RECORD TEACHER EARNING
+    // ============================================
     async execute(
         input: RecordTeacherEarningInput,
         session: ClientSession,
     ): Promise<void> {
-
-        // ============================================
-        // VALIDATE TRANSACTION SESSION
-        // ============================================
-
         if (!session.inTransaction()) {
-            throw new Error(
-                "An active database transaction is required",
-            );
+            throw new Error("An active database transaction is required");
         }
 
-        // ============================================
-        // VALIDATE FINANCIAL INPUT
-        // ============================================
-
         if (input.currency !== "INR") {
-            throw new Error(
-                "Unsupported earning currency",
-            );
+            throw new Error("Unsupported earning currency");
         }
 
         if (input.teacherId === input.learnerId) {
-            throw new Error(
-                "Teachers cannot earn from their own purchases",
-            );
+            throw new Error("Teachers cannot earn from their own purchases");
         }
 
         if (
             input.status !== EarningStatus.AVAILABLE &&
             input.status !== EarningStatus.PENDING
         ) {
-            throw new Error(
-                "Invalid initial earning status",
-            );
+            throw new Error("Invalid initial earning status");
         }
 
         // ============================================
         // CALCULATE COMMISSION
         // ============================================
-
-        const commission =
-            CommissionPolicy.calculate(
-                input.grossAmount,
-            );
+        const commission = CommissionPolicy.calculate(input.grossAmount);
 
         // ============================================
         // PREVENT DUPLICATE EARNINGS
         // ============================================
-
-        const existingEarning =
-            await TeacherEarningModel.findOne({
-                paymentId: input.paymentId,
-            }).session(session);
+        const existingEarning = await TeacherEarningModel.findOne({
+            paymentId: input.paymentId,
+        }).session(session);
 
         if (existingEarning) {
-
             if (
-                existingEarning.teacherId.toString() !==
-                input.teacherId ||
-
-                existingEarning.learnerId.toString() !==
-                input.learnerId ||
-
-                existingEarning.sourceType !==
-                input.sourceType ||
-
-                existingEarning.sourceId.toString() !==
-                input.sourceId ||
-
-                existingEarning.grossAmount !==
-                input.grossAmount ||
-
-                existingEarning.currency !==
-                input.currency ||
-
-                existingEarning.commissionAmount !==
-                commission.commissionAmount ||
-
-                existingEarning.teacherAmount !==
-                commission.teacherAmount
+                existingEarning.teacherId.toString() !== input.teacherId ||
+                existingEarning.learnerId.toString() !== input.learnerId ||
+                existingEarning.sourceType !== input.sourceType ||
+                existingEarning.sourceId.toString() !== input.sourceId ||
+                existingEarning.grossAmount !== input.grossAmount ||
+                existingEarning.currency !== input.currency ||
+                existingEarning.commissionAmount !== commission.commissionAmount ||
+                existingEarning.teacherAmount !== commission.teacherAmount
             ) {
-                throw new Error(
-                    "Existing earning does not match payment",
-                );
+                throw new Error("Existing earning does not match payment");
             }
 
-            const existingTransaction =
-                await WalletTransactionModel.findOne({
-                    idempotencyKey:
-                        `earning-credit:${input.paymentId}`,
-                }).session(session);
+            const existingTransaction = await WalletTransactionModel.findOne({
+                idempotencyKey: `earning-credit:${input.paymentId}`,
+            }).session(session);
 
             if (
                 !existingTransaction ||
-
                 existingTransaction.referenceId.toString() !==
-                existingEarning._id.toString() ||
-
-                existingTransaction.userId.toString() !==
-                input.teacherId ||
-
-                existingTransaction.amount !==
-                commission.teacherAmount ||
-
-                existingTransaction.type !==
-                WalletTransactionType.EARNING_CREDIT
+                    existingEarning._id.toString() ||
+                existingTransaction.userId.toString() !== input.teacherId ||
+                existingTransaction.amount !== commission.teacherAmount ||
+                existingTransaction.type !== WalletTransactionType.EARNING_CREDIT
             ) {
                 throw new Error(
                     "Existing earning has an inconsistent wallet transaction",
@@ -141,90 +86,57 @@ export class MongoTeacherEarningTransaction
         // ============================================
         // DETERMINE BALANCE DISTRIBUTION
         // ============================================
-
-        const isAvailable =
-            input.status === EarningStatus.AVAILABLE;
-
-        const availableCredit = isAvailable
-            ? commission.teacherAmount
-            : 0;
-
-        const pendingCredit = isAvailable
-            ? 0
-            : commission.teacherAmount;
-
+        const isAvailable = input.status === EarningStatus.AVAILABLE;
+        const availableCredit = isAvailable ? commission.teacherAmount : 0;
+        const pendingCredit = isAvailable ? 0 : commission.teacherAmount;
         const now = new Date();
 
         // ============================================
         // CREATE TEACHER EARNING
         // ============================================
-
-        const [earningDocument] =
-            await TeacherEarningModel.create(
-                [
-                    {
-                        paymentId: input.paymentId,
-
-                        sourceType: input.sourceType,
-                        sourceId: input.sourceId,
-
-                        teacherId: input.teacherId,
-                        learnerId: input.learnerId,
-
-                        grossAmount:
-                            commission.grossAmount,
-
-                        commissionPercentage:
-                            commission.commissionPercentage,
-
-                        commissionAmount:
-                            commission.commissionAmount,
-
-                        teacherAmount:
-                            commission.teacherAmount,
-
-                        currency: commission.currency,
-
-                        status: input.status,
-
-                        availableAt: isAvailable
-                            ? now
-                            : undefined,
-                    },
-                ],
-                { session },
-            );
+        const [earningDocument] = await TeacherEarningModel.create(
+            [
+                {
+                    paymentId: input.paymentId,
+                    sourceType: input.sourceType,
+                    sourceId: input.sourceId,
+                    teacherId: input.teacherId,
+                    learnerId: input.learnerId,
+                    grossAmount: commission.grossAmount,
+                    commissionPercentage: commission.commissionPercentage,
+                    commissionAmount: commission.commissionAmount,
+                    teacherAmount: commission.teacherAmount,
+                    currency: commission.currency,
+                    status: input.status,
+                    availableAt: isAvailable ? now : undefined,
+                },
+            ],
+            { session },
+        );
 
         // ============================================
         // FIND OR CREATE TEACHER WALLET
         // ============================================
-
-        let walletDocument =
-            await WalletModel.findOne({
-                userId: input.teacherId,
-            }).session(session);
+        let walletDocument = await WalletModel.findOne({
+            userId: input.teacherId,
+        }).session(session);
 
         if (!walletDocument) {
-
-            const [createdWallet] =
-                await WalletModel.create(
-                    [
-                        {
-                            userId: input.teacherId,
-
-                            availableBalance: 0,
-                            pendingBalance: 0,
-                            reservedBalance: 0,
-
-                            totalEarned: 0,
-                            totalReversed: 0,
-                            totalWithdrawn: 0,
-
-                            currency: "INR",
-                        },
-                    ],
-                    { session },
-                );
+            const [createdWallet] = await WalletModel.create(
+                [
+                    {
+                        userId: input.teacherId,
+                        availableBalance: 0,
+                        pendingBalance: 0,
+                        reservedBalance: 0,
+                        totalEarned: 0,
+                        totalReversed: 0,
+                        totalWithdrawn: 0,
+                        currency: "INR",
+                    },
+                ],
+                { session },
+            );
 
             walletDocument = createdWallet;
         }
@@ -232,168 +144,220 @@ export class MongoTeacherEarningTransaction
         // ============================================
         // VALIDATE CURRENT WALLET
         // ============================================
-
-        const currentValues = [
-            walletDocument.availableBalance,
-            walletDocument.pendingBalance,
-            walletDocument.reservedBalance,
-            walletDocument.totalEarned,
-            walletDocument.totalReversed,
-            walletDocument.totalWithdrawn,
-        ];
-
-        if (
-            walletDocument.currency !== "INR" ||
-
-            currentValues.some(
-                (value) =>
-                    !Number.isSafeInteger(value) ||
-                    value < 0,
-            )
-        ) {
-            throw new Error(
-                "Invalid wallet financial state",
-            );
-        }
-
-        const currentBalance =
-            walletDocument.availableBalance +
-            walletDocument.pendingBalance +
-            walletDocument.reservedBalance;
-
-        const expectedBalance =
-            walletDocument.totalEarned -
-            walletDocument.totalReversed -
-            walletDocument.totalWithdrawn;
-
-        if (
-            !Number.isSafeInteger(currentBalance) ||
-            !Number.isSafeInteger(expectedBalance) ||
-            currentBalance !== expectedBalance
-        ) {
-            throw new Error(
-                "Wallet balance invariant violated",
-            );
-        }
+        WalletPolicy.validate(walletDocument);
 
         // ============================================
         // CALCULATE UPDATED BALANCES
         // ============================================
-
         const availableBalance =
-            walletDocument.availableBalance +
-            availableCredit;
+            walletDocument.availableBalance + availableCredit;
+        const pendingBalance = walletDocument.pendingBalance + pendingCredit;
+        const totalEarned = walletDocument.totalEarned + commission.teacherAmount;
 
-        const pendingBalance =
-            walletDocument.pendingBalance +
-            pendingCredit;
-
-        const totalEarned =
-            walletDocument.totalEarned +
-            commission.teacherAmount;
-
-        if (
-            !Number.isSafeInteger(availableBalance) ||
-            !Number.isSafeInteger(pendingBalance) ||
-            !Number.isSafeInteger(totalEarned)
-        ) {
-            throw new Error(
-                "Wallet balance exceeds supported limits",
-            );
-        }
+        WalletPolicy.validate({
+            availableBalance,
+            pendingBalance,
+            reservedBalance: walletDocument.reservedBalance,
+            totalEarned,
+            totalReversed: walletDocument.totalReversed,
+            totalWithdrawn: walletDocument.totalWithdrawn,
+            currency: walletDocument.currency,
+        });
 
         // ============================================
         // CREDIT TEACHER WALLET
         // ============================================
-
-        const updatedWallet =
-            await WalletModel.findOneAndUpdate(
-                {
-                    _id: walletDocument._id,
-
-                    availableBalance:
-                        walletDocument.availableBalance,
-
-                    pendingBalance:
-                        walletDocument.pendingBalance,
-
-                    reservedBalance:
-                        walletDocument.reservedBalance,
-
-                    totalEarned:
-                        walletDocument.totalEarned,
-
-                    totalReversed:
-                        walletDocument.totalReversed,
-
-                    totalWithdrawn:
-                        walletDocument.totalWithdrawn,
+        const updatedWallet = await WalletModel.findOneAndUpdate(
+            {
+                _id: walletDocument._id,
+                availableBalance: walletDocument.availableBalance,
+                pendingBalance: walletDocument.pendingBalance,
+                reservedBalance: walletDocument.reservedBalance,
+                totalEarned: walletDocument.totalEarned,
+                totalReversed: walletDocument.totalReversed,
+                totalWithdrawn: walletDocument.totalWithdrawn,
+            },
+            {
+                $set: {
+                    availableBalance,
+                    pendingBalance,
+                    totalEarned,
                 },
-                {
-                    $set: {
-                        availableBalance,
-                        pendingBalance,
-                        totalEarned,
-                    },
-                },
-                {
-                    new: true,
-                    runValidators: true,
-                    session,
-                },
-            );
+            },
+            {
+                new: true,
+                runValidators: true,
+                session,
+            },
+        );
 
         if (!updatedWallet) {
-            throw new Error(
-                "Failed to credit teacher wallet",
-            );
+            throw new Error("Failed to credit teacher wallet");
         }
 
         // ============================================
         // CREATE WALLET TRANSACTION
         // ============================================
-
         await WalletTransactionModel.create(
             [
                 {
                     walletId: updatedWallet._id,
-
                     userId: input.teacherId,
-
-                    type:
-                        WalletTransactionType.EARNING_CREDIT,
-
-                    amount:
-                        commission.teacherAmount,
-
-                    availableBalanceChange:
-                        availableCredit,
-
-                    pendingBalanceChange:
-                        pendingCredit,
-
+                    type: WalletTransactionType.EARNING_CREDIT,
+                    amount: commission.teacherAmount,
+                    availableBalanceChange: availableCredit,
+                    pendingBalanceChange: pendingCredit,
                     reservedBalanceChange: 0,
-
-                    availableBalanceAfter:
-                        updatedWallet.availableBalance,
-
-                    pendingBalanceAfter:
-                        updatedWallet.pendingBalance,
-
-                    reservedBalanceAfter:
-                        updatedWallet.reservedBalance,
-
-                    referenceId:
-                        earningDocument._id,
-
-                    idempotencyKey:
-                        `earning-credit:${input.paymentId}`,
-
+                    availableBalanceAfter: updatedWallet.availableBalance,
+                    pendingBalanceAfter: updatedWallet.pendingBalance,
+                    reservedBalanceAfter: updatedWallet.reservedBalance,
+                    referenceId: earningDocument._id,
+                    idempotencyKey: `earning-credit:${input.paymentId}`,
                     description:
                         input.sourceType === "course"
                             ? "Course purchase earnings"
                             : "Live class purchase earnings",
+                    currency: "INR",
+                },
+            ],
+            { session },
+        );
+    }
 
+    // ============================================
+    // REVERSE PENDING TEACHER EARNING
+    // ============================================
+    async reversePending(
+        input: Omit<RecordTeacherEarningInput, "status">,
+        session: ClientSession,
+    ): Promise<void> {
+        if (!session.inTransaction()) {
+            throw new Error("An active database transaction is required");
+        }
+
+        // ============================================
+        // FIND TEACHER EARNING
+        // ============================================
+        const earning = await TeacherEarningModel.findOne({
+            paymentId: input.paymentId,
+        }).session(session);
+
+        if (!earning) {
+            throw new Error("Teacher earning not found");
+        }
+
+        // ============================================
+        // VALIDATE EARNING IDENTITY
+        // ============================================
+        if (
+            earning.teacherId.toString() !== input.teacherId ||
+            earning.learnerId.toString() !== input.learnerId ||
+            earning.sourceType !== input.sourceType ||
+            earning.sourceId.toString() !== input.sourceId ||
+            earning.grossAmount !== input.grossAmount ||
+            earning.currency !== input.currency
+        ) {
+            throw new Error("Teacher earning does not match payment");
+        }
+
+        // ============================================
+        // PREVENT DUPLICATE REVERSALS
+        // ============================================
+        const idempotencyKey = `earning-reversal:${input.paymentId}`;
+
+        const existingReversal = await WalletTransactionModel.findOne({
+            idempotencyKey,
+        }).session(session);
+
+        if (earning.status === EarningStatus.REVERSED) {
+            if (
+                !existingReversal ||
+                existingReversal.type !== WalletTransactionType.EARNING_REVERSAL ||
+                existingReversal.referenceId.toString() !==
+                    earning._id.toString() ||
+                existingReversal.userId.toString() !== input.teacherId ||
+                existingReversal.amount !== earning.teacherAmount
+            ) {
+                throw new Error("Existing earning reversal is inconsistent");
+            }
+
+            return;
+        }
+
+        if (existingReversal) {
+            throw new Error("Inconsistent earning reversal state");
+        }
+
+        // ============================================
+        // VALIDATE EARNING STATUS
+        // ============================================
+        if (earning.status !== EarningStatus.PENDING) {
+            throw new Error("Only pending earnings can be reversed");
+        }
+
+        const amount = earning.teacherAmount;
+
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error("Invalid earning reversal amount");
+        }
+
+        // ============================================
+        // FIND TEACHER WALLET
+        // ============================================
+        const wallet = await WalletModel.findOne({
+            userId: input.teacherId,
+        }).session(session);
+
+        if (!wallet) {
+            throw new Error("Teacher wallet not found");
+        }
+
+        WalletPolicy.validate(wallet);
+
+        // ============================================
+        // VALIDATE PENDING BALANCE
+        // ============================================
+        if (wallet.pendingBalance < amount) {
+            throw new Error("Insufficient pending balance for earning reversal");
+        }
+
+        // ============================================
+        // REVERSE PENDING BALANCE
+        // ============================================
+        wallet.pendingBalance -= amount;
+        wallet.totalReversed += amount;
+
+        WalletPolicy.validate(wallet);
+
+        await wallet.save({ session });
+
+        // ============================================
+        // UPDATE EARNING STATUS
+        // ============================================
+        earning.status = EarningStatus.REVERSED;
+        earning.reversedAt = new Date();
+
+        await earning.save({ session });
+
+        // ============================================
+        // RECORD REVERSAL IN WALLET LEDGER
+        // ============================================
+        await WalletTransactionModel.create(
+            [
+                {
+                    walletId: wallet._id,
+                    userId: input.teacherId,
+                    type: WalletTransactionType.EARNING_REVERSAL,
+                    amount,
+                    availableBalanceChange: 0,
+                    pendingBalanceChange: -amount,
+                    reservedBalanceChange: 0,
+                    availableBalanceAfter: wallet.availableBalance,
+                    pendingBalanceAfter: wallet.pendingBalance,
+                    reservedBalanceAfter: wallet.reservedBalance,
+                    referenceId: earning._id,
+                    idempotencyKey,
+                    description: "Live session earning reversal",
                     currency: "INR",
                 },
             ],
