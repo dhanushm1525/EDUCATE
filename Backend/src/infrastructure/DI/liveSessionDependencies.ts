@@ -58,6 +58,16 @@ import {
 import {
     LiveSessionCheckoutRecoveryWorker,
 } from "../workers/LiveSessionCheckoutRecoveryWorker";
+
+import {
+    LiveSessionPaymentInvestigationService,
+} from "../../application/services/LiveSessionPaymentInvestigationService";
+
+
+
+
+
+
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -331,5 +341,16 @@ export const liveSessionCheckoutReconciliationService =
         liveSessionCheckoutIntentRepository,
         paymentReconciliationGateway,
         liveSessionCheckoutOrderTransaction,
+        logger,
+    );
+
+// ============================================
+// LIVE SESSION PAYMENT INVESTIGATION SERVICE
+// ============================================
+
+export const liveSessionPaymentInvestigationService =
+    new LiveSessionPaymentInvestigationService(
+        paymentRepository,
+        paymentReconciliationGateway,
         logger,
     );
