@@ -179,6 +179,8 @@ import { EndLiveSessionController } from "../../presentation/controllers/liveSes
 import { GetLiveSessionClassroomAccessUseCase } from "../../application/use-cases/liveSession/GetLiveSessionClassroomAccessUseCase";
 
 import { GetLiveSessionClassroomAccessController } from "../../presentation/controllers/liveSession/GetLiveSessionClassroomAccessController";
+
+import { liveSessionClassroomNotifier } from "./classroomLifecycleDependencies";
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -573,21 +575,21 @@ export const getLiveSessionClassroomAccessController =
 // ============================================
 
 export const liveSessionBookingControllers = {
-  reserve: reserveLiveSessionController,
+    reserve: reserveLiveSessionController,
 
-  getMine: getMyLiveSessionBookingsController,
+    getMine: getMyLiveSessionBookingsController,
 
-  getById: getMyLiveSessionBookingDetailsController,
+    getById: getMyLiveSessionBookingDetailsController,
 
-  cancelReservation: cancelLiveSessionReservationController,
+    cancelReservation: cancelLiveSessionReservationController,
 
-  createCheckoutOrder: createLiveSessionCheckoutOrderController,
+    createCheckoutOrder: createLiveSessionCheckoutOrderController,
 
-  verifyPayment: verifyLiveSessionPaymentController,
+    verifyPayment: verifyLiveSessionPaymentController,
 
-  cancelBooking: cancelLiveSessionBookingController,
+    cancelBooking: cancelLiveSessionBookingController,
 
-  getClassroomAccess: getLiveSessionClassroomAccessController,
+    getClassroomAccess: getLiveSessionClassroomAccessController,
 };
 
 // ============================================
@@ -602,14 +604,16 @@ export const liveSessionCancellationTransaction = new MongoLiveSessionCancellati
 // TEACHER LIVE SESSION CANCELLATION USE CASE
 // ============================================
 
-export const cancelLiveSessionUseCase = new CancelLiveSessionUseCase(
-    liveSessionCancellationTransaction,
+export const cancelLiveSessionUseCase =
+    new CancelLiveSessionUseCase(
+        liveSessionCancellationTransaction,
 
-    liveSessionRefundProcessingService,
+        liveSessionRefundProcessingService,
 
-    logger,
-);
+        logger,
 
+        liveSessionClassroomNotifier,
+    );
 // ============================================
 // TEACHER LIVE SESSION CANCELLATION CONTROLLER
 // ============================================
@@ -639,6 +643,8 @@ export const endLiveSessionUseCase =
         liveSessionStatusPolicy,
 
         liveSessionValidationService,
+
+        liveSessionClassroomNotifier,
     );
 
 // ============================================

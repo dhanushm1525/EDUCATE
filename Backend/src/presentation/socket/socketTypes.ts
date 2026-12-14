@@ -10,6 +10,10 @@ import type {
     WebRTCSignalPayload,
 } from "../../shared/schema/socket/webRTCSignalSchema";
 
+import type {
+    ClassroomClosedStatus,
+} from "../../application/interfaces/services/ILiveSessionClassroomNotifier";
+
 // ============================================
 // CLASSROOM PARTICIPANT
 // ============================================
@@ -142,6 +146,10 @@ export interface ServerToClientEvents {
     "webrtc:signal": (
         event: WebRTCSignalEvent,
     ) => void;
+
+    "classroom:closed": (
+        event: ClassroomClosedEvent,
+    ) => void;
 }
 
 export type InterServerEvents = Record<never, never>;
@@ -177,3 +185,19 @@ export type EducateSocket = Socket<
     InterServerEvents,
     AuthenticatedSocketData
 >;
+
+// ============================================
+// CLASSROOM LIFECYCLE CONTRACTS
+// ============================================
+
+export interface ClassroomClosedEvent {
+    liveSessionId: string;
+
+    status: ClassroomClosedStatus;
+}
+
+export interface ClassroomJoinAttempt {
+    isClosed(): boolean;
+
+    release(): void;
+}

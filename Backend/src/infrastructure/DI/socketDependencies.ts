@@ -10,6 +10,8 @@ import { userRepository } from "./repositoryDependencies";
 
 import { getLiveSessionClassroomAccessUseCase } from "./liveSessionDependencies";
 
+import { liveSessionClassroomNotifier } from "./classroomLifecycleDependencies";
+
 import { createSocketServer } from "../realtime/createSocketServer";
 
 import { LiveSessionClassroomHandler } from "../../presentation/socket/handlers/LiveSessionClassroomHandler";
@@ -27,6 +29,11 @@ const liveSessionClassroomHandler =
     getLiveSessionClassroomAccessUseCase,
 
     logger,
+
+    (liveSessionId) =>
+      liveSessionClassroomNotifier.beginJoin(
+        liveSessionId,
+      ),
   );
 
 // ============================================
@@ -34,7 +41,9 @@ const liveSessionClassroomHandler =
 // ============================================
 
 const webRTCSignalingHandler =
-  new WebRTCSignalingHandler(logger);
+  new WebRTCSignalingHandler(
+    logger,
+  );
 
 // ============================================
 // SOCKET SERVER FACTORY
@@ -43,7 +52,7 @@ const webRTCSignalingHandler =
 export const createEducateSocketServer = (
   httpServer: HttpServer,
 ): EducateSocketServer => {
-  return createSocketServer(
+  const io = createSocketServer(
     httpServer,
 
     env.clientUrl,
@@ -55,9 +64,21 @@ export const createEducateSocketServer = (
     logger,
 
     (socket) => {
-      liveSessionClassroomHandler.register(socket);
+      liveSessionClassroomHandler.register(
+        socket,
+      );
 
-      webRTCSignalingHandler.register(socket);
+      webRTCSignalingHandler.register(
+        socket,
+      );
     },
   );
+
+  // ============================================
+  // BIND CLASSROOM LIFECYCLE NOTIFIER
+  // ============================================
+
+  liveSessionClassroomNotifier.bind(io);
+
+  return io;
 };
