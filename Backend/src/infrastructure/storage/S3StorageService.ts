@@ -25,6 +25,6 @@ export class S3StorageService implements IStorageService {
   }
 
   getFileMetadata(key: string): Promise<IStorageObjectMetadata | null> {
-  return this._s3Client.getObjectMetadata(this._config.bucketName, key);
-}
+    return this._s3Client.getObjectMetadata(this._config.bucketName, key);
+  }
 }

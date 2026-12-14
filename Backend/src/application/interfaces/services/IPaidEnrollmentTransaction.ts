@@ -15,7 +15,5 @@ export interface CompletePaidEnrollmentResult {
 }
 
 export interface IPaidEnrollmentTransaction {
-  execute(
-    input: CompletePaidEnrollmentInput,
-  ): Promise<CompletePaidEnrollmentResult>;
+  execute(input: CompletePaidEnrollmentInput): Promise<CompletePaidEnrollmentResult>;
 }

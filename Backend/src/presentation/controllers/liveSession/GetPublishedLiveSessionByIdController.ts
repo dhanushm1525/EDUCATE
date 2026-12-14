@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetPublishedLiveSessionByIdUseCase } from "../../../application/interfaces/liveSession/IGetPublishedLiveSessionByIdUseCase";
 
@@ -11,56 +7,33 @@ import { publicLiveSessionParamsSchema } from "../../../shared/schema/liveSessio
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetPublishedLiveSessionByIdController {
+  constructor(
+    private readonly _getPublishedLiveSessionByIdUseCase: IGetPublishedLiveSessionByIdUseCase,
+  ) {}
 
-    constructor(
+  async handle(
+    req: Request,
 
-        private readonly _getPublishedLiveSessionByIdUseCase:
-            IGetPublishedLiveSessionByIdUseCase,
+    res: Response,
 
-    ) { }
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { liveSessionId } = publicLiveSessionParamsSchema.parse(req.params);
 
-    async handle(
+      const result = await this._getPublishedLiveSessionByIdUseCase.execute(liveSessionId);
 
-        req: Request,
+      res.setHeader("Cache-Control", "no-store");
 
-        res: Response,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-        next: NextFunction,
+        message: "Live session retrieved successfully",
 
-    ): Promise<void> {
-
-        try {
-
-            const { liveSessionId } =
-                publicLiveSessionParamsSchema.parse(
-                    req.params,
-                );
-
-            const result =
-                await this
-                    ._getPublishedLiveSessionByIdUseCase
-                    .execute(liveSessionId);
-
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-
-                success: true,
-
-                message:
-                    "Live session retrieved successfully",
-
-                data: result,
-
-            });
-
-        } catch (error) {
-
-            next(error);
-
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

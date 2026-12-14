@@ -1,26 +1,23 @@
 export interface ReservationExpirationFailure {
-    bookingId: string;
+  bookingId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    message: string;
+  message: string;
 }
 
 export interface ReservationExpirationBatchResult {
-    scanned: number;
+  scanned: number;
 
-    expired: number;
+  expired: number;
 
-    skipped: number;
+  skipped: number;
 
-    failed: number;
+  failed: number;
 
-    failures: ReservationExpirationFailure[];
+  failures: ReservationExpirationFailure[];
 }
 
 export interface ILiveSessionReservationExpirationService {
-
-    processBatch(
-        limit: number,
-    ): Promise<ReservationExpirationBatchResult>;
+  processBatch(limit: number): Promise<ReservationExpirationBatchResult>;
 }

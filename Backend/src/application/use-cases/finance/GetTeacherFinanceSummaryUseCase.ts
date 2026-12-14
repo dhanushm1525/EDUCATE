@@ -6,24 +6,12 @@ import { FinanceSummaryResponseDTO } from "../../dtos/finance/FinanceSummaryResp
 
 import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
-export class GetTeacherFinanceSummaryUseCase
-    implements IGetTeacherFinanceSummaryUseCase {
+export class GetTeacherFinanceSummaryUseCase implements IGetTeacherFinanceSummaryUseCase {
+  constructor(private readonly _teacherEarningRepository: ITeacherEarningRepository) {}
 
-    constructor(
-        private readonly _teacherEarningRepository:
-            ITeacherEarningRepository,
-    ) { }
+  async execute(teacherId: string): Promise<FinanceSummaryResponseDTO> {
+    const summary = await this._teacherEarningRepository.getSummary(teacherId);
 
-    async execute(
-        teacherId: string,
-    ): Promise<FinanceSummaryResponseDTO> {
-
-        const summary =
-            await this._teacherEarningRepository
-                .getSummary(teacherId);
-
-        return FinanceResponseMapper.toSummaryDTO(
-            summary,
-        );
-    }
+    return FinanceResponseMapper.toSummaryDTO(summary);
+  }
 }

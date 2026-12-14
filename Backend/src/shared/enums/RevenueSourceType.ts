@@ -1,4 +1,4 @@
 export enum RevenueSourceType {
-    COURSE = "course",
-    LIVE_CLASS = "live_class",
+  COURSE = "course",
+  LIVE_CLASS = "live_class",
 }

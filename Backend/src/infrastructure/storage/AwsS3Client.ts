@@ -11,7 +11,7 @@ import type { IS3Client } from "../../application/interfaces/storage/IS3Client";
 import type { IStorageObjectMetadata } from "../../application/interfaces/storage/IStorageObjectMetadata";
 
 export class AwsS3Client implements IS3Client {
-  constructor(private readonly _client: S3Client) { }
+  constructor(private readonly _client: S3Client) {}
 
   async generateUploadUrl(
     bucketName: string,
@@ -52,10 +52,7 @@ export class AwsS3Client implements IS3Client {
     );
   }
 
-  async getObjectMetadata(
-    bucketName: string,
-    key: string,
-  ): Promise<IStorageObjectMetadata | null> {
+  async getObjectMetadata(bucketName: string, key: string): Promise<IStorageObjectMetadata | null> {
     try {
       const response = await this._client.send(
         new HeadObjectCommand({
@@ -69,10 +66,7 @@ export class AwsS3Client implements IS3Client {
         contentLength: response.ContentLength,
       };
     } catch (error) {
-      if (
-        error instanceof Error &&
-        (error.name === "NotFound" || error.name === "NoSuchKey")
-      ) {
+      if (error instanceof Error && (error.name === "NotFound" || error.name === "NoSuchKey")) {
         return null;
       }
 

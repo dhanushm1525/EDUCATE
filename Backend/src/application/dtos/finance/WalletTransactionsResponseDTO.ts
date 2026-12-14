@@ -1,45 +1,40 @@
 import { WalletTransactionType } from "../../../shared/enums/WalletTransactionType";
 
-import {
-    FinancePaginationDTO,
-    FinancePaginationInput,
-} from "./FinancePaginationDTO";
+import { FinancePaginationDTO, FinancePaginationInput } from "./FinancePaginationDTO";
 
-export interface WalletTransactionsInput
-    extends FinancePaginationInput {
-
-    type?: WalletTransactionType;
+export interface WalletTransactionsInput extends FinancePaginationInput {
+  type?: WalletTransactionType;
 }
 
 export interface WalletTransactionResponseDTO {
-    transactionId: string;
+  transactionId: string;
 
-    walletId: string;
-    userId: string;
+  walletId: string;
+  userId: string;
 
-    type: WalletTransactionType;
+  type: WalletTransactionType;
 
-    amount: number;
+  amount: number;
 
-    availableBalanceChange: number;
-    pendingBalanceChange: number;
-    reservedBalanceChange: number;
+  availableBalanceChange: number;
+  pendingBalanceChange: number;
+  reservedBalanceChange: number;
 
-    availableBalanceAfter: number;
-    pendingBalanceAfter: number;
-    reservedBalanceAfter: number;
+  availableBalanceAfter: number;
+  pendingBalanceAfter: number;
+  reservedBalanceAfter: number;
 
-    referenceId: string;
+  referenceId: string;
 
-    description: string;
+  description: string;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: string;
+  createdAt: string;
 }
 
 export interface WalletTransactionsResponseDTO {
-    transactions: WalletTransactionResponseDTO[];
+  transactions: WalletTransactionResponseDTO[];
 
-    pagination: FinancePaginationDTO;
+  pagination: FinancePaginationDTO;
 }

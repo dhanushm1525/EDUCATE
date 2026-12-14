@@ -1,4 +1,3 @@
-
 import { EnrollmentStatus } from "../../../domain/entities/Enrollment";
 import { SubmissionStatus } from "../../../domain/entities/AssignmentSubmission";
 
@@ -24,7 +23,7 @@ export class GetAssignmentResultsUseCase implements IGetAssignmentResultsUseCase
     private readonly _chapterRepository: IChapterRepository,
     private readonly _courseRepository: ICourseRepository,
     private readonly _enrollmentRepository: IEnrollmentRepository,
-  ) { }
+  ) {}
 
   async execute(assignmentId: string, userId: string): Promise<AssignmentSubmissionResultDTO[]> {
     const objectIdPattern = /^[a-f\d]{24}$/i;

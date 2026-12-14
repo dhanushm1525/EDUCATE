@@ -1,4 +1,3 @@
-
 let razorpayScriptPromise: Promise<void> | null = null;
 
 export function loadRazorpayCheckout(): Promise<void> {

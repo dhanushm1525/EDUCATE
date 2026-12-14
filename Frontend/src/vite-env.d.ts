@@ -1,4 +1,3 @@
-
 /// <reference types="vite/client" />
 
 export {};
@@ -50,8 +49,6 @@ declare global {
   }
 
   interface Window {
-    Razorpay?: new (
-      options: RazorpayCheckoutOptions,
-    ) => RazorpayCheckoutInstance;
+    Razorpay?: new (options: RazorpayCheckoutOptions) => RazorpayCheckoutInstance;
   }
 }

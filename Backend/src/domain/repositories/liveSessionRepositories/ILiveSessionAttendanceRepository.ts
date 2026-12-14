@@ -1,35 +1,31 @@
 import { LiveSessionAttendance } from "../../entities/LiveSessionAttendance";
 
 export interface LiveSessionAttendanceQuery {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    isHost?: boolean;
+  isHost?: boolean;
 }
 
 export interface LiveSessionAttendanceListResult {
-    attendance: LiveSessionAttendance[];
+  attendance: LiveSessionAttendance[];
 
-    total: number;
+  total: number;
 }
 
 export interface ILiveSessionAttendanceRepository {
-    findById(
-        attendanceId: string,
-    ): Promise<LiveSessionAttendance | null>;
+  findById(attendanceId: string): Promise<LiveSessionAttendance | null>;
 
-    findBySessionAndUser(
-        liveSessionId: string,
-        userId: string,
-    ): Promise<LiveSessionAttendance | null>;
+  findBySessionAndUser(
+    liveSessionId: string,
+    userId: string,
+  ): Promise<LiveSessionAttendance | null>;
 
-    findBySessionId(
-        liveSessionId: string,
-        query: LiveSessionAttendanceQuery,
-    ): Promise<LiveSessionAttendanceListResult>;
+  findBySessionId(
+    liveSessionId: string,
+    query: LiveSessionAttendanceQuery,
+  ): Promise<LiveSessionAttendanceListResult>;
 
-    findHostAttendance(
-        liveSessionId: string,
-    ): Promise<LiveSessionAttendance | null>;
+  findHostAttendance(liveSessionId: string): Promise<LiveSessionAttendance | null>;
 }

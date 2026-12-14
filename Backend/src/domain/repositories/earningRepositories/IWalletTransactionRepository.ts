@@ -2,26 +2,21 @@ import { WalletTransaction } from "../../entities/WalletTransaction";
 import { WalletTransactionType } from "../../../shared/enums/WalletTransactionType";
 
 export interface WalletTransactionQuery {
-    userId: string;
+  userId: string;
 
-    type?: WalletTransactionType;
+  type?: WalletTransactionType;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
 export interface PaginatedWalletTransactions {
-    transactions: WalletTransaction[];
-    total: number;
+  transactions: WalletTransaction[];
+  total: number;
 }
 
 export interface IWalletTransactionRepository {
+  findAll(query: WalletTransactionQuery): Promise<PaginatedWalletTransactions>;
 
-    findAll(
-        query: WalletTransactionQuery,
-    ): Promise<PaginatedWalletTransactions>;
-
-    findByIdempotencyKey(
-        idempotencyKey: string,
-    ): Promise<WalletTransaction | null>;
+  findByIdempotencyKey(idempotencyKey: string): Promise<WalletTransaction | null>;
 }

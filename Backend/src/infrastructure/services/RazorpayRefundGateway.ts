@@ -1,261 +1,164 @@
 import {
-    CreateGatewayRefundInput,
-    GatewayRefund,
-    IPaymentRefundGateway,
+  CreateGatewayRefundInput,
+  GatewayRefund,
+  IPaymentRefundGateway,
 } from "../../application/interfaces/services/IPaymentRefundGateway";
 
 import { razorpayRefundResponseSchema } from "../../shared/schema/payment/razorpayRefundResponseSchema";
 
-export class RazorpayRefundGateway
-    implements IPaymentRefundGateway {
+export class RazorpayRefundGateway implements IPaymentRefundGateway {
+  private static readonly BASE_URL = "https://api.razorpay.com/v1";
 
-    private static readonly BASE_URL =
-        "https://api.razorpay.com/v1";
+  private static readonly REQUEST_TIMEOUT_MS = 15_000;
 
-    private static readonly REQUEST_TIMEOUT_MS =
-        15_000;
+  constructor(
+    private readonly _keyId: string,
 
-    constructor(
+    private readonly _keySecret: string,
+  ) {}
 
-        private readonly _keyId: string,
+  // ============================================
+  // CREATE REFUND
+  // ============================================
 
-        private readonly _keySecret: string,
+  async createRefund(input: CreateGatewayRefundInput): Promise<GatewayRefund> {
+    if (!/^[a-fA-F0-9]{24}$/.test(input.refundId)) {
+      throw new Error("Invalid internal refund identity");
+    }
 
-    ) { }
+    if (!/^pay_[a-zA-Z0-9]+$/.test(input.razorpayPaymentId)) {
+      throw new Error("Invalid Razorpay payment identity");
+    }
 
-    // ============================================
-    // CREATE REFUND
-    // ============================================
-
-    async createRefund(
-        input: CreateGatewayRefundInput,
-    ): Promise<GatewayRefund> {
-
-        if (
-            !/^[a-fA-F0-9]{24}$/.test(
-                input.refundId,
-            )
-        ) {
-
-            throw new Error(
-                "Invalid internal refund identity",
-            );
-        }
-
-        if (
-            !/^pay_[a-zA-Z0-9]+$/.test(
-                input.razorpayPaymentId,
-            )
-        ) {
-
-            throw new Error(
-                "Invalid Razorpay payment identity",
-            );
-        }
-
-        if (
-            !Number.isSafeInteger(input.amount) ||
-            input.amount <= 0
-        ) {
-
-            throw new Error(
-                "Invalid refund amount",
-            );
-        }
-
-        // ============================================
-        // STABLE REFUND IDENTITY
-        // ============================================
-
-        const receipt =
-            `ls_refund_${input.refundId.toLowerCase()}`;
-
-        // ============================================
-        // SEND REFUND REQUEST
-        // ============================================
-
-        const response =
-            await fetch(
-                `${RazorpayRefundGateway.BASE_URL}/payments/${input.razorpayPaymentId}/refund`,
-                {
-                    method: "POST",
-
-                    headers: {
-
-                        Authorization:
-                            this.authorizationHeader(),
-
-                        "Content-Type":
-                            "application/json",
-
-                        "X-Refund-Idempotency":
-                            receipt,
-                    },
-
-                    body: JSON.stringify({
-
-                        amount:
-                            input.amount,
-
-                        speed:
-                            "normal",
-
-                        receipt,
-                    }),
-
-                    signal: AbortSignal.timeout(
-                        RazorpayRefundGateway.REQUEST_TIMEOUT_MS,
-                    ),
-
-                    redirect: "error",
-                },
-            );
-
-        const refund =
-            await this.parseResponse(response);
-
-        // ============================================
-        // VALIDATE REFUND RESPONSE
-        // ============================================
-
-        if (
-            refund.paymentId !==
-            input.razorpayPaymentId ||
-
-            refund.amount !==
-            input.amount ||
-
-            refund.receipt !==
-            receipt
-        ) {
-
-            throw new Error(
-                "Gateway refund details do not match the request",
-            );
-        }
-
-        return refund;
+    if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+      throw new Error("Invalid refund amount");
     }
 
     // ============================================
-    // FETCH EXISTING REFUND
+    // STABLE REFUND IDENTITY
     // ============================================
 
-    async fetchRefund(
-        razorpayRefundId: string,
-    ): Promise<GatewayRefund> {
+    const receipt = `ls_refund_${input.refundId.toLowerCase()}`;
 
-        if (
-            !/^rfnd_[a-zA-Z0-9]+$/.test(
-                razorpayRefundId,
-            )
-        ) {
+    // ============================================
+    // SEND REFUND REQUEST
+    // ============================================
 
-            throw new Error(
-                "Invalid Razorpay refund identity",
-            );
-        }
+    const response = await fetch(
+      `${RazorpayRefundGateway.BASE_URL}/payments/${input.razorpayPaymentId}/refund`,
+      {
+        method: "POST",
 
-        const response =
-            await fetch(
-                `${RazorpayRefundGateway.BASE_URL}/refunds/${razorpayRefundId}`,
-                {
-                    method: "GET",
+        headers: {
+          Authorization: this.authorizationHeader(),
 
-                    headers: {
+          "Content-Type": "application/json",
 
-                        Authorization:
-                            this.authorizationHeader(),
-                    },
+          "X-Refund-Idempotency": receipt,
+        },
 
-                    signal: AbortSignal.timeout(
-                        RazorpayRefundGateway.REQUEST_TIMEOUT_MS,
-                    ),
+        body: JSON.stringify({
+          amount: input.amount,
 
-                    redirect: "error",
-                },
-            );
+          speed: "normal",
 
-        const refund =
-            await this.parseResponse(response);
+          receipt,
+        }),
 
-        if (
-            refund.id !== razorpayRefundId
-        ) {
+        signal: AbortSignal.timeout(RazorpayRefundGateway.REQUEST_TIMEOUT_MS),
 
-            throw new Error(
-                "Gateway refund identity does not match",
-            );
-        }
+        redirect: "error",
+      },
+    );
 
-        return refund;
+    const refund = await this.parseResponse(response);
+
+    // ============================================
+    // VALIDATE REFUND RESPONSE
+    // ============================================
+
+    if (
+      refund.paymentId !== input.razorpayPaymentId ||
+      refund.amount !== input.amount ||
+      refund.receipt !== receipt
+    ) {
+      throw new Error("Gateway refund details do not match the request");
     }
 
-    // ============================================
-    // CREATE AUTHORIZATION HEADER
-    // ============================================
+    return refund;
+  }
 
-    private authorizationHeader(): string {
+  // ============================================
+  // FETCH EXISTING REFUND
+  // ============================================
 
-        const credentials =
-            Buffer.from(
-                `${this._keyId}:${this._keySecret}`,
-            ).toString("base64");
-
-        return `Basic ${credentials}`;
+  async fetchRefund(razorpayRefundId: string): Promise<GatewayRefund> {
+    if (!/^rfnd_[a-zA-Z0-9]+$/.test(razorpayRefundId)) {
+      throw new Error("Invalid Razorpay refund identity");
     }
 
-    // ============================================
-    // PARSE GATEWAY RESPONSE
-    // ============================================
+    const response = await fetch(`${RazorpayRefundGateway.BASE_URL}/refunds/${razorpayRefundId}`, {
+      method: "GET",
 
-    private async parseResponse(
-        response: Response,
-    ): Promise<GatewayRefund> {
+      headers: {
+        Authorization: this.authorizationHeader(),
+      },
 
-        if (!response.ok) {
+      signal: AbortSignal.timeout(RazorpayRefundGateway.REQUEST_TIMEOUT_MS),
 
-            throw new Error(
-                `Razorpay refund request failed with HTTP ${response.status}`,
-            );
-        }
+      redirect: "error",
+    });
 
-        const payload: unknown =
-            await response.json();
+    const refund = await this.parseResponse(response);
 
-        const result =
-            razorpayRefundResponseSchema.safeParse(
-                payload,
-            );
-
-        if (!result.success) {
-
-            throw new Error(
-                "Invalid Razorpay refund response",
-            );
-        }
-
-        const refund = result.data;
-
-        return {
-
-            id:
-                refund.id,
-
-            paymentId:
-                refund.payment_id,
-
-            amount:
-                refund.amount,
-
-            currency:
-                refund.currency,
-
-            receipt:
-                refund.receipt,
-
-            status:
-                refund.status,
-        };
+    if (refund.id !== razorpayRefundId) {
+      throw new Error("Gateway refund identity does not match");
     }
+
+    return refund;
+  }
+
+  // ============================================
+  // CREATE AUTHORIZATION HEADER
+  // ============================================
+
+  private authorizationHeader(): string {
+    const credentials = Buffer.from(`${this._keyId}:${this._keySecret}`).toString("base64");
+
+    return `Basic ${credentials}`;
+  }
+
+  // ============================================
+  // PARSE GATEWAY RESPONSE
+  // ============================================
+
+  private async parseResponse(response: Response): Promise<GatewayRefund> {
+    if (!response.ok) {
+      throw new Error(`Razorpay refund request failed with HTTP ${response.status}`);
+    }
+
+    const payload: unknown = await response.json();
+
+    const result = razorpayRefundResponseSchema.safeParse(payload);
+
+    if (!result.success) {
+      throw new Error("Invalid Razorpay refund response");
+    }
+
+    const refund = result.data;
+
+    return {
+      id: refund.id,
+
+      paymentId: refund.payment_id,
+
+      amount: refund.amount,
+
+      currency: refund.currency,
+
+      receipt: refund.receipt,
+
+      status: refund.status,
+    };
+  }
 }

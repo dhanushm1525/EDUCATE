@@ -1,45 +1,36 @@
-import type {
-    IPaymentOrderGateway,
-} from "./IPaymentOrderGateway";
+import type { IPaymentOrderGateway } from "./IPaymentOrderGateway";
 
-import type {
-    IPaymentVerificationGateway,
-} from "./IPaymentVerificationGateway";
+import type { IPaymentVerificationGateway } from "./IPaymentVerificationGateway";
 
-import type {
-    IPaymentWebhookVerifier,
-} from "./IPaymentWebhookVerifier";
+import type { IPaymentWebhookVerifier } from "./IPaymentWebhookVerifier";
 
-import type {
-    IPaymentReconciliationGateway,
-} from "./IPaymentReconciliationGateway";
+import type { IPaymentReconciliationGateway } from "./IPaymentReconciliationGateway";
 
 export interface RazorpayOrder {
+  id: string;
 
-    id: string;
+  amount: number;
 
-    amount: number;
+  currency: string;
 
-    currency: string;
-
-    receipt: string;
+  receipt: string;
 }
 
 export interface RazorpayPayment {
+  id: string;
 
-    id: string;
+  order_id: string;
 
-    order_id: string;
+  amount: number;
 
-    amount: number;
+  currency: string;
 
-    currency: string;
-
-    status: string;
+  status: string;
 }
 
 export interface IPaymentGateway
-    extends IPaymentOrderGateway,
-        IPaymentVerificationGateway,
-        IPaymentWebhookVerifier,
-        IPaymentReconciliationGateway {}
+  extends
+    IPaymentOrderGateway,
+    IPaymentVerificationGateway,
+    IPaymentWebhookVerifier,
+    IPaymentReconciliationGateway {}

@@ -3,9 +3,7 @@ import { IStudentCourseAccessService } from "../../interfaces/course/IStudentCou
 import { Course } from "../../../domain/entities/Course";
 
 export class GetStudentCourseUseCase implements IGetStudentCourseUseCase {
-  constructor(
-    private readonly _studentCourseAccessService: IStudentCourseAccessService,
-  ) {}
+  constructor(private readonly _studentCourseAccessService: IStudentCourseAccessService) {}
 
   async execute(courseId: string, userId: string): Promise<Course> {
     return this._studentCourseAccessService.getEnrolledCourse(userId, courseId);

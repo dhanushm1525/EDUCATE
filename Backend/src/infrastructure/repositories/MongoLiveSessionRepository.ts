@@ -2,12 +2,12 @@ import mongoose, { ClientSession } from "mongoose";
 
 import { LiveSession } from "../../domain/entities/LiveSession";
 import {
-    ILiveSessionRepository,
-    LiveSessionListQuery,
-    PublicLiveSessionQuery,
-    AdminLiveSessionQuery,
-    LiveSessionListResult,
-    LiveSessionEditableFields,
+  ILiveSessionRepository,
+  LiveSessionListQuery,
+  PublicLiveSessionQuery,
+  AdminLiveSessionQuery,
+  LiveSessionListResult,
+  LiveSessionEditableFields,
 } from "../../domain/repositories/liveSessionRepositories/ILiveSessionRepository";
 import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
 import { LiveSessionCompletionStatus } from "../../shared/enums/LiveSessionCompletionStatus";
@@ -23,610 +23,570 @@ import { CategoryModel } from "../database/models/CategoryModel";
 import { CategoryStatus } from "../../shared/enums/CategoryStatus";
 
 interface LiveSessionFilter {
-    teacherId?: string;
-    categoryId?: string | {
+  teacherId?: string;
+  categoryId?:
+    | string
+    | {
         $in: string[];
-    };
-    status?: LiveSessionStatus | { $in: LiveSessionStatus[] };
-    completionStatus?: LiveSessionCompletionStatus;
-    language?: string;
-    scheduledStartAt?: {
-        $gte?: Date;
-        $gt?: Date;
-        $lte?: Date;
-        $lt?: Date;
-    };
-    scheduledEndAt?: {
-        $gt?: Date;
-    };
-    price?: {
-        $gte?: number;
-        $lte?: number;
-    };
-    $or?: Array<{
-        title?: RegExp;
-        description?: RegExp;
-    }>;
-    $expr?: {
-        $lt: [{ $add: [string, string] }, string];
-    };
+      };
+  status?: LiveSessionStatus | { $in: LiveSessionStatus[] };
+  completionStatus?: LiveSessionCompletionStatus;
+  language?: string;
+  scheduledStartAt?: {
+    $gte?: Date;
+    $gt?: Date;
+    $lte?: Date;
+    $lt?: Date;
+  };
+  scheduledEndAt?: {
+    $gt?: Date;
+  };
+  price?: {
+    $gte?: number;
+    $lte?: number;
+  };
+  $or?: Array<{
+    title?: RegExp;
+    description?: RegExp;
+  }>;
+  $expr?: {
+    $lt: [{ $add: [string, string] }, string];
+  };
 }
 
 type LiveSessionSort = Record<string, 1 | -1>;
 
 export class MongoLiveSessionRepository implements ILiveSessionRepository {
-    constructor(private readonly _scheduleGuard: IMongoLiveSessionScheduleGuard) { }
+  constructor(private readonly _scheduleGuard: IMongoLiveSessionScheduleGuard) {}
+
+  // ============================================
+  // CREATE
+  // ============================================
+
+  async create(session: LiveSession): Promise<LiveSession> {
+    const document = await LiveSessionModel.create(
+      LiveSessionPersistenceMapper.toPersistence(session),
+    );
+
+    return LiveSessionPersistenceMapper.toDomain(document);
+  }
+
+  // ============================================
+  // READ OPERATIONS
+  // ============================================
+
+  async findById(liveSessionId: string): Promise<LiveSession | null> {
+    const document = await LiveSessionModel.findById(liveSessionId);
+    return this.toDomainOrNull(document);
+  }
+
+  async findByTeacherId(
+    teacherId: string,
+    query: LiveSessionListQuery,
+  ): Promise<LiveSessionListResult> {
+    const filter = this.buildListFilter(query);
+    filter.teacherId = teacherId;
+
+    return this.findPaginated(filter, query.page, query.limit, {
+      scheduledStartAt: -1,
+      _id: -1,
+    });
+  }
+
+  async findPublishedUpcoming(
+    query: PublicLiveSessionQuery,
+    now: Date,
+  ): Promise<LiveSessionListResult> {
+    // ============================================
+    // BUILD EXISTING PUBLIC FILTER
+    // ============================================
+
+    const filter = this.buildPublishedUpcomingFilter(query, now);
 
     // ============================================
-    // CREATE
+    // FIND ELIGIBLE ACTIVE CATEGORIES
     // ============================================
 
-    async create(session: LiveSession): Promise<LiveSession> {
-        const document = await LiveSessionModel.create(
-            LiveSessionPersistenceMapper.toPersistence(session),
-        );
+    const activeCategories = await CategoryModel.find({
+      status: CategoryStatus.ACTIVE,
 
-        return LiveSessionPersistenceMapper.toDomain(document);
-    }
+      ...(query.categoryId
+        ? {
+            _id: query.categoryId,
+          }
+        : {}),
+    })
+      .select("_id")
+      .lean();
+
+    const activeCategoryIds = activeCategories.map((category) => category._id.toString());
 
     // ============================================
-    // READ OPERATIONS
+    // HANDLE NO ELIGIBLE CATEGORIES
     // ============================================
 
-    async findById(liveSessionId: string): Promise<LiveSession | null> {
-        const document = await LiveSessionModel.findById(liveSessionId);
-        return this.toDomainOrNull(document);
-    }
+    if (activeCategoryIds.length === 0) {
+      return {
+        sessions: [],
 
-    async findByTeacherId(
-        teacherId: string,
-        query: LiveSessionListQuery,
-    ): Promise<LiveSessionListResult> {
-        const filter = this.buildListFilter(query);
-        filter.teacherId = teacherId;
-
-        return this.findPaginated(filter, query.page, query.limit, {
-            scheduledStartAt: -1,
-            _id: -1,
-        });
-    }
-
-    async findPublishedUpcoming(
-        query: PublicLiveSessionQuery,
-        now: Date,
-    ): Promise<LiveSessionListResult> {
-
-        // ============================================
-        // BUILD EXISTING PUBLIC FILTER
-        // ============================================
-
-        const filter =
-            this.buildPublishedUpcomingFilter(
-                query,
-                now,
-            );
-
-        // ============================================
-        // FIND ELIGIBLE ACTIVE CATEGORIES
-        // ============================================
-
-        const activeCategories =
-            await CategoryModel.find({
-
-                status: CategoryStatus.ACTIVE,
-
-                ...(query.categoryId
-                    ? {
-                        _id: query.categoryId,
-                    }
-                    : {}),
-
-            })
-                .select("_id")
-                .lean();
-
-        const activeCategoryIds =
-            activeCategories.map(
-                (category) => category._id.toString(),
-            );
-
-        // ============================================
-        // HANDLE NO ELIGIBLE CATEGORIES
-        // ============================================
-
-        if (activeCategoryIds.length === 0) {
-
-            return {
-
-                sessions: [],
-
-                total: 0,
-            };
-        }
-
-        // ============================================
-        // APPLY CATEGORY ELIGIBILITY
-        // ============================================
-
-        filter.categoryId = {
-
-            $in: activeCategoryIds,
-        };
-
-        // ============================================
-        // BUILD SORT
-        // ============================================
-
-        const sort =
-            this.buildPublishedUpcomingSort(
-                query.sortBy,
-            );
-
-        // ============================================
-        // FETCH PAGINATED RESULTS
-        // ============================================
-
-        return this.findPaginated(
-
-            filter,
-
-            query.page,
-
-            query.limit,
-
-            sort,
-        );
-    }
-
-    async findAll(query: AdminLiveSessionQuery): Promise<LiveSessionListResult> {
-        const filter = this.buildListFilter(query);
-
-        if (query.teacherId) {
-            filter.teacherId = query.teacherId;
-        }
-
-        return this.findPaginated(filter, query.page, query.limit, {
-            createdAt: -1,
-            _id: -1,
-        });
-    }
-
-    async findOverlappingSession(
-        teacherId: string,
-        scheduledStartAt: Date,
-        scheduledEndAt: Date,
-        excludeSessionId?: string,
-    ): Promise<LiveSession | null> {
-        const document = await this.findOverlappingDocument(
-            teacherId,
-            scheduledStartAt,
-            scheduledEndAt,
-            excludeSessionId,
-        );
-
-        return this.toDomainOrNull(document);
+        total: 0,
+      };
     }
 
     // ============================================
-    // TRANSACTIONAL UPDATE
+    // APPLY CATEGORY ELIGIBILITY
     // ============================================
 
-    async updateEditableDetails(
-        liveSessionId: string,
-        teacherId: string,
-        updates: LiveSessionEditableFields,
-        expectedUpdatedAt: Date,
-    ): Promise<LiveSession | null> {
-        return this.executeSchedulingTransaction(teacherId, async (transactionSession) => {
-            const currentDocument = await LiveSessionModel.findOne({
-                _id: liveSessionId,
-                teacherId,
-                updatedAt: expectedUpdatedAt,
-                status: { $in: [LiveSessionStatus.DRAFT, LiveSessionStatus.SCHEDULED] },
-                reservedSeats: 0,
-                confirmedSeats: 0,
-            }).session(transactionSession);
-
-            if (!currentDocument) {
-                return null;
-            }
-
-            const hasBookingHistory = await LiveSessionBookingModel.exists({ liveSessionId }).session(
-                transactionSession,
-            );
-
-            if (hasBookingHistory) {
-                return null;
-            }
-
-            const updateData = LiveSessionPersistenceMapper.toPersistenceUpdate(updates);
-            if (Object.keys(updateData).length === 0) {
-                return LiveSessionPersistenceMapper.toDomain(currentDocument);
-            }
-
-            const candidateSession = this.buildUpdatedSession(currentDocument, updateData);
-            this.validateSchedulingCandidate(candidateSession);
-
-            await this.ensureActiveCategory(
-
-                candidateSession.categoryId,
-
-                transactionSession,
-            );
-
-            if (currentDocument.status === LiveSessionStatus.SCHEDULED) {
-                await this.ensureNoScheduleConflict(candidateSession, liveSessionId, transactionSession);
-            }
-
-            const now = new Date();
-            if (candidateSession.scheduledStartAt.getTime() <= now.getTime()) {
-                throw new AppError(
-                    "Session must be scheduled for a future time",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-
-            const document = await LiveSessionModel.findOneAndUpdate(
-                {
-                    _id: liveSessionId,
-                    teacherId,
-                    updatedAt: expectedUpdatedAt,
-                    status: currentDocument.status,
-                    reservedSeats: 0,
-                    confirmedSeats: 0,
-                },
-                {
-                    $set: {
-                        ...updateData,
-                        updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
-                    },
-                },
-                {
-                    new: true,
-                    runValidators: true,
-                    timestamps: false,
-                    session: transactionSession,
-                },
-            );
-
-            return this.toDomainOrNull(document);
-        });
-    }
+    filter.categoryId = {
+      $in: activeCategoryIds,
+    };
 
     // ============================================
-    // TRANSACTIONAL PUBLICATION
+    // BUILD SORT
     // ============================================
 
-    async publish(
-        liveSessionId: string,
-        teacherId: string,
-        publishedAt: Date,
-        expectedUpdatedAt: Date,
-    ): Promise<LiveSession | null> {
-        return this.executeSchedulingTransaction(teacherId, async (transactionSession) => {
-            const currentDocument = await LiveSessionModel.findOne({
-                _id: liveSessionId,
-                teacherId,
-                status: LiveSessionStatus.DRAFT,
-                updatedAt: expectedUpdatedAt,
-                reservedSeats: 0,
-                confirmedSeats: 0,
-                scheduledStartAt: { $gt: publishedAt },
-            }).session(transactionSession);
-
-            if (!currentDocument) {
-                return null;
-            }
-
-            const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
-            await this.ensureActiveCategory(
-
-                currentSession.categoryId,
-
-                transactionSession,
-            );
-            this.validateSchedulingCandidate(currentSession);
-            await this.ensureNoScheduleConflict(currentSession, liveSessionId, transactionSession);
-
-            const actualPublishedAt = new Date();
-
-            const document = await LiveSessionModel.findOneAndUpdate(
-                {
-                    _id: liveSessionId,
-                    teacherId,
-                    status: LiveSessionStatus.DRAFT,
-                    updatedAt: expectedUpdatedAt,
-                    reservedSeats: 0,
-                    confirmedSeats: 0,
-                    scheduledStartAt: { $gt: actualPublishedAt },
-                },
-                {
-                    $set: {
-                        status: LiveSessionStatus.SCHEDULED,
-                        publishedAt: actualPublishedAt,
-                        updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
-                    },
-                },
-                {
-                    new: true,
-                    runValidators: true,
-                    timestamps: false,
-                    session: transactionSession,
-                },
-            );
-
-            return this.toDomainOrNull(document);
-        });
-    }
+    const sort = this.buildPublishedUpcomingSort(query.sortBy);
 
     // ============================================
-    // TRANSACTION HELPERS
+    // FETCH PAGINATED RESULTS
     // ============================================
 
-    private async executeSchedulingTransaction<T>(
-        teacherId: string,
-        operation: (transactionSession: ClientSession) => Promise<T>,
-    ): Promise<T> {
-        await this._scheduleGuard.ensureExists(teacherId);
+    return this.findPaginated(
+      filter,
 
-        const transactionSession = await mongoose.startSession();
+      query.page,
 
-        try {
-            return await transactionSession.withTransaction(
-                async () => {
-                    await this._scheduleGuard.acquire(teacherId, transactionSession);
-                    return operation(transactionSession);
-                },
-                {
-                    readConcern: { level: "snapshot" },
-                    writeConcern: { w: "majority" },
-                    readPreference: "primary",
-                },
-            );
-        } finally {
-            await transactionSession.endSession();
-        }
+      query.limit,
+
+      sort,
+    );
+  }
+
+  async findAll(query: AdminLiveSessionQuery): Promise<LiveSessionListResult> {
+    const filter = this.buildListFilter(query);
+
+    if (query.teacherId) {
+      filter.teacherId = query.teacherId;
     }
 
-    private async findOverlappingDocument(
-        teacherId: string,
-        scheduledStartAt: Date,
-        scheduledEndAt: Date,
-        excludeSessionId?: string,
-        transactionSession?: ClientSession,
-    ): Promise<LiveSessionDocument | null> {
-        const query = LiveSessionModel.findOne({
-            teacherId,
-            status: { $in: [LiveSessionStatus.SCHEDULED, LiveSessionStatus.LIVE] },
-            scheduledStartAt: { $lt: scheduledEndAt },
-            scheduledEndAt: { $gt: scheduledStartAt },
-            ...(excludeSessionId ? { _id: { $ne: excludeSessionId } } : {}),
-        });
+    return this.findPaginated(filter, query.page, query.limit, {
+      createdAt: -1,
+      _id: -1,
+    });
+  }
 
-        if (transactionSession) {
-            query.session(transactionSession);
-        }
+  async findOverlappingSession(
+    teacherId: string,
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+    excludeSessionId?: string,
+  ): Promise<LiveSession | null> {
+    const document = await this.findOverlappingDocument(
+      teacherId,
+      scheduledStartAt,
+      scheduledEndAt,
+      excludeSessionId,
+    );
 
-        return query.exec();
-    }
+    return this.toDomainOrNull(document);
+  }
 
-    private async ensureNoScheduleConflict(
-        session: LiveSession,
-        excludeSessionId: string,
-        transactionSession: ClientSession,
-    ): Promise<void> {
-        const overlappingDocument = await this.findOverlappingDocument(
-            session.teacherId,
-            session.scheduledStartAt,
-            session.scheduledEndAt,
-            excludeSessionId,
-            transactionSession,
-        );
+  // ============================================
+  // TRANSACTIONAL UPDATE
+  // ============================================
 
-        if (overlappingDocument) {
-            throw new AppError(
-                "Another live session overlaps with the selected schedule",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-    }
+  async updateEditableDetails(
+    liveSessionId: string,
+    teacherId: string,
+    updates: LiveSessionEditableFields,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null> {
+    return this.executeSchedulingTransaction(teacherId, async (transactionSession) => {
+      const currentDocument = await LiveSessionModel.findOne({
+        _id: liveSessionId,
+        teacherId,
+        updatedAt: expectedUpdatedAt,
+        status: { $in: [LiveSessionStatus.DRAFT, LiveSessionStatus.SCHEDULED] },
+        reservedSeats: 0,
+        confirmedSeats: 0,
+      }).session(transactionSession);
 
-    private buildUpdatedSession(
-        currentDocument: LiveSessionDocument,
-        updateData: LiveSessionEditableFields,
-    ): LiveSession {
-        const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
+      if (!currentDocument) {
+        return null;
+      }
 
-        return {
-            ...currentSession,
+      const hasBookingHistory = await LiveSessionBookingModel.exists({ liveSessionId }).session(
+        transactionSession,
+      );
+
+      if (hasBookingHistory) {
+        return null;
+      }
+
+      const updateData = LiveSessionPersistenceMapper.toPersistenceUpdate(updates);
+      if (Object.keys(updateData).length === 0) {
+        return LiveSessionPersistenceMapper.toDomain(currentDocument);
+      }
+
+      const candidateSession = this.buildUpdatedSession(currentDocument, updateData);
+      this.validateSchedulingCandidate(candidateSession);
+
+      await this.ensureActiveCategory(
+        candidateSession.categoryId,
+
+        transactionSession,
+      );
+
+      if (currentDocument.status === LiveSessionStatus.SCHEDULED) {
+        await this.ensureNoScheduleConflict(candidateSession, liveSessionId, transactionSession);
+      }
+
+      const now = new Date();
+      if (candidateSession.scheduledStartAt.getTime() <= now.getTime()) {
+        throw new AppError("Session must be scheduled for a future time", HttpStatusCode.CONFLICT);
+      }
+
+      const document = await LiveSessionModel.findOneAndUpdate(
+        {
+          _id: liveSessionId,
+          teacherId,
+          updatedAt: expectedUpdatedAt,
+          status: currentDocument.status,
+          reservedSeats: 0,
+          confirmedSeats: 0,
+        },
+        {
+          $set: {
             ...updateData,
-        };
-    }
+            updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          timestamps: false,
+          session: transactionSession,
+        },
+      );
 
-    private validateSchedulingCandidate(session: LiveSession): void {
-        if (session.scheduledStartAt.getTime() <= Date.now()) {
-            throw new AppError(
-                "Session must be scheduled for a future time",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+      return this.toDomainOrNull(document);
+    });
+  }
 
-        LiveSessionPolicy.validateForScheduling(session);
-    }
+  // ============================================
+  // TRANSACTIONAL PUBLICATION
+  // ============================================
 
-    private getNextUpdatedAt(previousUpdatedAt: Date): Date {
-        return new Date(Math.max(Date.now(), previousUpdatedAt.getTime() + 1));
-    }
+  async publish(
+    liveSessionId: string,
+    teacherId: string,
+    publishedAt: Date,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null> {
+    return this.executeSchedulingTransaction(teacherId, async (transactionSession) => {
+      const currentDocument = await LiveSessionModel.findOne({
+        _id: liveSessionId,
+        teacherId,
+        status: LiveSessionStatus.DRAFT,
+        updatedAt: expectedUpdatedAt,
+        reservedSeats: 0,
+        confirmedSeats: 0,
+        scheduledStartAt: { $gt: publishedAt },
+      }).session(transactionSession);
 
-    // ============================================
-    // FILTER & SORT BUILDERS
-    // ============================================
+      if (!currentDocument) {
+        return null;
+      }
 
-    private buildListFilter(query: LiveSessionListQuery): LiveSessionFilter {
-        const filter: LiveSessionFilter = {};
+      const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
+      await this.ensureActiveCategory(
+        currentSession.categoryId,
 
-        this.applyTextSearch(filter, query.search);
+        transactionSession,
+      );
+      this.validateSchedulingCandidate(currentSession);
+      await this.ensureNoScheduleConflict(currentSession, liveSessionId, transactionSession);
 
-        if (query.categoryId) {
-            filter.categoryId = query.categoryId;
-        }
+      const actualPublishedAt = new Date();
 
-        if (query.status) {
-            filter.status = query.status;
-        }
-
-        if (query.completionStatus) {
-            filter.completionStatus = query.completionStatus;
-        }
-
-        this.applyScheduleDateRange(filter, query.scheduledFrom, query.scheduledTo);
-
-        return filter;
-    }
-
-    private buildPublishedUpcomingFilter(
-        query: PublicLiveSessionQuery,
-        now: Date,
-    ): LiveSessionFilter {
-        const filter: LiveSessionFilter = {
+      const document = await LiveSessionModel.findOneAndUpdate(
+        {
+          _id: liveSessionId,
+          teacherId,
+          status: LiveSessionStatus.DRAFT,
+          updatedAt: expectedUpdatedAt,
+          reservedSeats: 0,
+          confirmedSeats: 0,
+          scheduledStartAt: { $gt: actualPublishedAt },
+        },
+        {
+          $set: {
             status: LiveSessionStatus.SCHEDULED,
-            scheduledStartAt: { $gt: now },
-        };
+            publishedAt: actualPublishedAt,
+            updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          timestamps: false,
+          session: transactionSession,
+        },
+      );
 
-        this.applyTextSearch(filter, query.search);
+      return this.toDomainOrNull(document);
+    });
+  }
 
-        if (query.categoryId) {
-            filter.categoryId = query.categoryId;
-        }
+  // ============================================
+  // TRANSACTION HELPERS
+  // ============================================
 
-        if (query.language) {
-            filter.language = query.language;
-        }
+  private async executeSchedulingTransaction<T>(
+    teacherId: string,
+    operation: (transactionSession: ClientSession) => Promise<T>,
+  ): Promise<T> {
+    await this._scheduleGuard.ensureExists(teacherId);
 
-        this.applyScheduleDateRange(filter, query.scheduledFrom, query.scheduledTo);
-        this.applyPriceRange(filter, query.minPrice, query.maxPrice);
+    const transactionSession = await mongoose.startSession();
 
-        if (query.availableSeatsOnly) {
-            filter.$expr = {
-                $lt: [{ $add: ["$reservedSeats", "$confirmedSeats"] }, "$maxParticipants"],
-            };
-        }
+    try {
+      return await transactionSession.withTransaction(
+        async () => {
+          await this._scheduleGuard.acquire(teacherId, transactionSession);
+          return operation(transactionSession);
+        },
+        {
+          readConcern: { level: "snapshot" },
+          writeConcern: { w: "majority" },
+          readPreference: "primary",
+        },
+      );
+    } finally {
+      await transactionSession.endSession();
+    }
+  }
 
-        return filter;
+  private async findOverlappingDocument(
+    teacherId: string,
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+    excludeSessionId?: string,
+    transactionSession?: ClientSession,
+  ): Promise<LiveSessionDocument | null> {
+    const query = LiveSessionModel.findOne({
+      teacherId,
+      status: { $in: [LiveSessionStatus.SCHEDULED, LiveSessionStatus.LIVE] },
+      scheduledStartAt: { $lt: scheduledEndAt },
+      scheduledEndAt: { $gt: scheduledStartAt },
+      ...(excludeSessionId ? { _id: { $ne: excludeSessionId } } : {}),
+    });
+
+    if (transactionSession) {
+      query.session(transactionSession);
     }
 
-    private buildPublishedUpcomingSort(
-        sortBy: PublicLiveSessionQuery["sortBy"],
-    ): LiveSessionSort {
-        if (sortBy === "price_asc") {
-            return { price: 1, scheduledStartAt: 1, _id: 1 };
-        }
+    return query.exec();
+  }
 
-        if (sortBy === "price_desc") {
-            return { price: -1, scheduledStartAt: 1, _id: 1 };
-        }
+  private async ensureNoScheduleConflict(
+    session: LiveSession,
+    excludeSessionId: string,
+    transactionSession: ClientSession,
+  ): Promise<void> {
+    const overlappingDocument = await this.findOverlappingDocument(
+      session.teacherId,
+      session.scheduledStartAt,
+      session.scheduledEndAt,
+      excludeSessionId,
+      transactionSession,
+    );
 
-        return { scheduledStartAt: 1, _id: 1 };
+    if (overlappingDocument) {
+      throw new AppError(
+        "Another live session overlaps with the selected schedule",
+        HttpStatusCode.CONFLICT,
+      );
+    }
+  }
+
+  private buildUpdatedSession(
+    currentDocument: LiveSessionDocument,
+    updateData: LiveSessionEditableFields,
+  ): LiveSession {
+    const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
+
+    return {
+      ...currentSession,
+      ...updateData,
+    };
+  }
+
+  private validateSchedulingCandidate(session: LiveSession): void {
+    if (session.scheduledStartAt.getTime() <= Date.now()) {
+      throw new AppError("Session must be scheduled for a future time", HttpStatusCode.CONFLICT);
     }
 
-    private applyTextSearch(filter: LiveSessionFilter, search?: string): void {
-        if (!search?.trim()) {
-            return;
-        }
+    LiveSessionPolicy.validateForScheduling(session);
+  }
 
-        const searchRegex = this.createSearchRegex(search);
-        filter.$or = [{ title: searchRegex }, { description: searchRegex }];
+  private getNextUpdatedAt(previousUpdatedAt: Date): Date {
+    return new Date(Math.max(Date.now(), previousUpdatedAt.getTime() + 1));
+  }
+
+  // ============================================
+  // FILTER & SORT BUILDERS
+  // ============================================
+
+  private buildListFilter(query: LiveSessionListQuery): LiveSessionFilter {
+    const filter: LiveSessionFilter = {};
+
+    this.applyTextSearch(filter, query.search);
+
+    if (query.categoryId) {
+      filter.categoryId = query.categoryId;
     }
 
-    private applyScheduleDateRange(
-        filter: LiveSessionFilter,
-        scheduledFrom?: Date,
-        scheduledTo?: Date,
-    ): void {
-        if (!scheduledFrom && !scheduledTo) {
-            return;
-        }
-
-        filter.scheduledStartAt = {
-            ...filter.scheduledStartAt,
-            ...(scheduledFrom ? { $gte: scheduledFrom } : {}),
-            ...(scheduledTo ? { $lte: scheduledTo } : {}),
-        };
+    if (query.status) {
+      filter.status = query.status;
     }
 
-    private applyPriceRange(
-        filter: LiveSessionFilter,
-        minPrice?: number,
-        maxPrice?: number,
-    ): void {
-        if (minPrice === undefined && maxPrice === undefined) {
-            return;
-        }
-
-        filter.price = {
-            ...(minPrice !== undefined ? { $gte: minPrice } : {}),
-            ...(maxPrice !== undefined ? { $lte: maxPrice } : {}),
-        };
+    if (query.completionStatus) {
+      filter.completionStatus = query.completionStatus;
     }
 
-    // ============================================
-    // GENERAL HELPERS
-    // ============================================
+    this.applyScheduleDateRange(filter, query.scheduledFrom, query.scheduledTo);
 
-    private createSearchRegex(search: string): RegExp {
-        const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return new RegExp(escapedSearch, "i");
+    return filter;
+  }
+
+  private buildPublishedUpcomingFilter(
+    query: PublicLiveSessionQuery,
+    now: Date,
+  ): LiveSessionFilter {
+    const filter: LiveSessionFilter = {
+      status: LiveSessionStatus.SCHEDULED,
+      scheduledStartAt: { $gt: now },
+    };
+
+    this.applyTextSearch(filter, query.search);
+
+    if (query.categoryId) {
+      filter.categoryId = query.categoryId;
     }
 
-    private toDomainOrNull(document: LiveSessionDocument | null): LiveSession | null {
-        return document ? LiveSessionPersistenceMapper.toDomain(document) : null;
+    if (query.language) {
+      filter.language = query.language;
     }
 
-    private async findPaginated(
-        filter: LiveSessionFilter,
-        page: number,
-        limit: number,
-        sort: LiveSessionSort,
-    ): Promise<LiveSessionListResult> {
-        const skip = (page - 1) * limit;
+    this.applyScheduleDateRange(filter, query.scheduledFrom, query.scheduledTo);
+    this.applyPriceRange(filter, query.minPrice, query.maxPrice);
 
-        const [documents, total] = await Promise.all([
-            LiveSessionModel.find(filter).sort(sort).skip(skip).limit(limit),
-            LiveSessionModel.countDocuments(filter),
-        ]);
-
-        return {
-            sessions: documents.map((document) => LiveSessionPersistenceMapper.toDomain(document)),
-            total,
-        };
+    if (query.availableSeatsOnly) {
+      filter.$expr = {
+        $lt: [{ $add: ["$reservedSeats", "$confirmedSeats"] }, "$maxParticipants"],
+      };
     }
 
-    private async ensureActiveCategory(
+    return filter;
+  }
 
-        categoryId: string,
-
-        transactionSession: ClientSession,
-
-    ): Promise<void> {
-
-        const category =
-            await CategoryModel.findOne({
-
-                _id: categoryId,
-
-                status: CategoryStatus.ACTIVE,
-
-            })
-                .select("_id")
-                .session(transactionSession)
-                .lean();
-
-        if (!category) {
-
-            throw new AppError(
-                "Selected category is currently unavailable",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+  private buildPublishedUpcomingSort(sortBy: PublicLiveSessionQuery["sortBy"]): LiveSessionSort {
+    if (sortBy === "price_asc") {
+      return { price: 1, scheduledStartAt: 1, _id: 1 };
     }
+
+    if (sortBy === "price_desc") {
+      return { price: -1, scheduledStartAt: 1, _id: 1 };
+    }
+
+    return { scheduledStartAt: 1, _id: 1 };
+  }
+
+  private applyTextSearch(filter: LiveSessionFilter, search?: string): void {
+    if (!search?.trim()) {
+      return;
+    }
+
+    const searchRegex = this.createSearchRegex(search);
+    filter.$or = [{ title: searchRegex }, { description: searchRegex }];
+  }
+
+  private applyScheduleDateRange(
+    filter: LiveSessionFilter,
+    scheduledFrom?: Date,
+    scheduledTo?: Date,
+  ): void {
+    if (!scheduledFrom && !scheduledTo) {
+      return;
+    }
+
+    filter.scheduledStartAt = {
+      ...filter.scheduledStartAt,
+      ...(scheduledFrom ? { $gte: scheduledFrom } : {}),
+      ...(scheduledTo ? { $lte: scheduledTo } : {}),
+    };
+  }
+
+  private applyPriceRange(filter: LiveSessionFilter, minPrice?: number, maxPrice?: number): void {
+    if (minPrice === undefined && maxPrice === undefined) {
+      return;
+    }
+
+    filter.price = {
+      ...(minPrice !== undefined ? { $gte: minPrice } : {}),
+      ...(maxPrice !== undefined ? { $lte: maxPrice } : {}),
+    };
+  }
+
+  // ============================================
+  // GENERAL HELPERS
+  // ============================================
+
+  private createSearchRegex(search: string): RegExp {
+    const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(escapedSearch, "i");
+  }
+
+  private toDomainOrNull(document: LiveSessionDocument | null): LiveSession | null {
+    return document ? LiveSessionPersistenceMapper.toDomain(document) : null;
+  }
+
+  private async findPaginated(
+    filter: LiveSessionFilter,
+    page: number,
+    limit: number,
+    sort: LiveSessionSort,
+  ): Promise<LiveSessionListResult> {
+    const skip = (page - 1) * limit;
+
+    const [documents, total] = await Promise.all([
+      LiveSessionModel.find(filter).sort(sort).skip(skip).limit(limit),
+      LiveSessionModel.countDocuments(filter),
+    ]);
+
+    return {
+      sessions: documents.map((document) => LiveSessionPersistenceMapper.toDomain(document)),
+      total,
+    };
+  }
+
+  private async ensureActiveCategory(
+    categoryId: string,
+
+    transactionSession: ClientSession,
+  ): Promise<void> {
+    const category = await CategoryModel.findOne({
+      _id: categoryId,
+
+      status: CategoryStatus.ACTIVE,
+    })
+      .select("_id")
+      .session(transactionSession)
+      .lean();
+
+    if (!category) {
+      throw new AppError("Selected category is currently unavailable", HttpStatusCode.CONFLICT);
+    }
+  }
 }

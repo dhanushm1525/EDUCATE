@@ -1,9 +1,9 @@
 export interface Wishlist {
-    wishlistId?: string;
+  wishlistId?: string;
 
-    userId: string;
-    courseId: string;
+  userId: string;
+  courseId: string;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

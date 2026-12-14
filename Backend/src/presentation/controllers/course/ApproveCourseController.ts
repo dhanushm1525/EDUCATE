@@ -7,10 +7,10 @@ import { AppError } from "../../../shared/errors/AppError";
 import { ICourseResponseService } from "../../../application/interfaces/course/ICourseResponseService";
 
 export class ApproveCourseController {
- constructor(
-  private readonly _approveCourseUseCase: IApproveCourseUseCase,
-  private readonly _courseResponseService: ICourseResponseService,
-) {}
+  constructor(
+    private readonly _approveCourseUseCase: IApproveCourseUseCase,
+    private readonly _courseResponseService: ICourseResponseService,
+  ) {}
 
   async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

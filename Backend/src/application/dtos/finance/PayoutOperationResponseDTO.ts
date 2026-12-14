@@ -3,10 +3,9 @@ import { PayoutRequestResponseDTO } from "./PayoutRequestsResponseDTO";
 import { WalletResponseDTO } from "./WalletResponseDTO";
 
 export interface PayoutOperationResponseDTO {
+  payout: PayoutRequestResponseDTO;
 
-    payout: PayoutRequestResponseDTO;
+  wallet: WalletResponseDTO;
 
-    wallet: WalletResponseDTO;
-
-    alreadyCompleted: boolean;
+  alreadyCompleted: boolean;
 }

@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IApprovePayoutUseCase } from "../../../application/interfaces/finance/IApprovePayoutUseCase";
 
 import {
-    payoutParamsSchema,
-    approvePayoutSchema,
+  payoutParamsSchema,
+  approvePayoutSchema,
 } from "../../../shared/schema/finance/payoutSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -18,64 +14,33 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class ApprovePayoutController {
+  constructor(private readonly _approvePayoutUseCase: IApprovePayoutUseCase) {}
 
-    constructor(
-        private readonly _approvePayoutUseCase:
-            IApprovePayoutUseCase,
-    ) { }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const { payoutId } = payoutParamsSchema.parse(req.params);
 
-        try {
+      approvePayoutSchema.parse(req.body ?? {});
 
-            if (!req.user?.userId) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const result = await this._approvePayoutUseCase.execute(req.user.userId, payoutId);
 
-            const { payoutId } =
-                payoutParamsSchema.parse(
-                    req.params,
-                );
+      res.setHeader("Cache-Control", "private, no-store");
 
-            approvePayoutSchema.parse(
-                req.body ?? {},
-            );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            const result =
-                await this._approvePayoutUseCase
-                    .execute(
-                        req.user.userId,
-                        payoutId,
-                    );
+        message: result.alreadyCompleted
+          ? "Payout is already approved"
+          : "Payout approved successfully",
 
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
-
-            res.status(
-                HttpStatusCode.OK,
-            ).json({
-
-                success: true,
-
-                message: result.alreadyCompleted
-                    ? "Payout is already approved"
-                    : "Payout approved successfully",
-
-                data: result,
-            });
-
-        } catch (error) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

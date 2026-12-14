@@ -1,9 +1,4 @@
-import {
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { couponService } from "../services/coupon.service";
 
@@ -12,12 +7,12 @@ import { useToastStore } from "../store/toastStore";
 import { getApiErrorMessage } from "../utils/apiError";
 
 import type {
-    CouponRecord,
-    CouponPagination,
-    CouponListQuery,
-    CouponDiscountType,
-    CreateCouponInput,
-    UpdateCouponInput,
+  CouponRecord,
+  CouponPagination,
+  CouponListQuery,
+  CouponDiscountType,
+  CreateCouponInput,
+  UpdateCouponInput,
 } from "../types/coupon";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -25,443 +20,324 @@ const DEFAULT_PAGE_SIZE = 10;
 const SEARCH_DELAY = 350;
 
 const INITIAL_PAGINATION: CouponPagination = {
-    page: 1,
-    limit: DEFAULT_PAGE_SIZE,
-    total: 0,
-    totalPages: 0,
+  page: 1,
+  limit: DEFAULT_PAGE_SIZE,
+  total: 0,
+  totalPages: 0,
 };
 
-export type CouponActiveFilter =
-    | "all"
-    | "active"
-    | "inactive";
+export type CouponActiveFilter = "all" | "active" | "inactive";
 
-export type CouponDiscountFilter =
-    | "all"
-    | CouponDiscountType;
+export type CouponDiscountFilter = "all" | CouponDiscountType;
 
 export function useAdminCoupons() {
+  // ============================================
+  // COUPON STATE
+  // ============================================
 
-    // ============================================
-    // COUPON STATE
-    // ============================================
+  const [coupons, setCoupons] = useState<CouponRecord[]>([]);
 
-    const [coupons, setCoupons] =
-        useState<CouponRecord[]>([]);
+  const [pagination, setPagination] = useState<CouponPagination>(INITIAL_PAGINATION);
 
-    const [pagination, setPagination] =
-        useState<CouponPagination>(
-            INITIAL_PAGINATION,
-        );
+  const [isLoading, setIsLoading] = useState(true);
 
-    const [isLoading, setIsLoading] =
-        useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-    const [errorMessage, setErrorMessage] =
-        useState("");
+  // ============================================
+  // FILTER STATE
+  // ============================================
 
-    // ============================================
-    // FILTER STATE
-    // ============================================
+  const [search, setSearch] = useState("");
 
-    const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-    const [debouncedSearch, setDebouncedSearch] =
-        useState("");
+  const [activeFilter, setActiveFilter] = useState<CouponActiveFilter>("all");
 
-    const [activeFilter, setActiveFilter] =
-        useState<CouponActiveFilter>("all");
+  const [discountFilter, setDiscountFilter] = useState<CouponDiscountFilter>("all");
 
-    const [discountFilter, setDiscountFilter] =
-        useState<CouponDiscountFilter>("all");
+  const [page, setPage] = useState(1);
 
-    const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-    const [refreshKey, setRefreshKey] =
-        useState(0);
+  // ============================================
+  // MUTATION STATE
+  // ============================================
 
-    // ============================================
-    // MUTATION STATE
-    // ============================================
+  const [isSaving, setIsSaving] = useState(false);
 
-    const [isSaving, setIsSaving] =
-        useState(false);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
-    const [
-        updatingStatusId,
-        setUpdatingStatusId,
-    ] = useState<string | null>(null);
+  const mutationLockRef = useRef(false);
 
-    const mutationLockRef = useRef(false);
+  const addToast = useToastStore((state) => state.addToast);
 
-    const addToast = useToastStore(
-        (state) => state.addToast,
-    );
+  // ============================================
+  // DEBOUNCE SEARCH
+  // ============================================
 
-    // ============================================
-    // DEBOUNCE SEARCH
-    // ============================================
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
 
-    useEffect(() => {
+      setPage(1);
+    }, SEARCH_DELAY);
 
-        const timeout = window.setTimeout(() => {
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [search]);
 
-            setDebouncedSearch(search.trim());
+  // ============================================
+  // FETCH COUPONS
+  // ============================================
 
-            setPage(1);
+  useEffect(() => {
+    const controller = new AbortController();
 
-        }, SEARCH_DELAY);
+    const fetchCoupons = async (): Promise<void> => {
+      try {
+        setIsLoading(true);
 
-        return () => {
-            window.clearTimeout(timeout);
+        setErrorMessage("");
+
+        const query: CouponListQuery = {
+          page,
+          limit: DEFAULT_PAGE_SIZE,
         };
 
-    }, [search]);
-
-    // ============================================
-    // FETCH COUPONS
-    // ============================================
-
-    useEffect(() => {
-
-        const controller = new AbortController();
-
-        const fetchCoupons = async (): Promise<void> => {
-
-            try {
-
-                setIsLoading(true);
-
-                setErrorMessage("");
-
-                const query: CouponListQuery = {
-                    page,
-                    limit: DEFAULT_PAGE_SIZE,
-                };
-
-                if (debouncedSearch) {
-                    query.search = debouncedSearch;
-                }
-
-                if (activeFilter !== "all") {
-                    query.isActive =
-                        activeFilter === "active";
-                }
-
-                if (discountFilter !== "all") {
-                    query.discountType =
-                        discountFilter;
-                }
-
-                const result =
-                    await couponService.getAll(
-                        query,
-                        controller.signal,
-                    );
-
-                if (controller.signal.aborted) {
-                    return;
-                }
-
-                const lastPage = Math.max(
-                    1,
-                    result.pagination.totalPages,
-                );
-
-                if (page > lastPage) {
-                    setPage(lastPage);
-                    return;
-                }
-
-                setCoupons(result.coupons);
-
-                setPagination(result.pagination);
-
-            } catch (error) {
-
-                if (controller.signal.aborted) {
-                    return;
-                }
-
-                setErrorMessage(
-                    getApiErrorMessage(error),
-                );
-
-            } finally {
-
-                if (!controller.signal.aborted) {
-                    setIsLoading(false);
-                }
-            }
-        };
-
-        void fetchCoupons();
-
-        return () => {
-            controller.abort();
-        };
-
-    }, [
-        page,
-        debouncedSearch,
-        activeFilter,
-        discountFilter,
-        refreshKey,
-    ]);
-
-    // ============================================
-    // REFRESH
-    // ============================================
-
-    const refresh = useCallback((): void => {
-
-        setRefreshKey(
-            (current) => current + 1,
-        );
-
-    }, []);
-
-    // ============================================
-    // CHANGE PAGE
-    // ============================================
-
-    const changePage = (
-        nextPage: number,
-    ): void => {
-
-        if (
-            !Number.isInteger(nextPage) ||
-            nextPage < 1 ||
-            nextPage > Math.max(
-                1,
-                pagination.totalPages,
-            )
-        ) {
-            return;
+        if (debouncedSearch) {
+          query.search = debouncedSearch;
         }
 
-        setPage(nextPage);
-    };
-
-    // ============================================
-    // CHANGE FILTERS
-    // ============================================
-
-    const changeActiveFilter = (
-        value: CouponActiveFilter,
-    ): void => {
-
-        setActiveFilter(value);
-
-        setPage(1);
-    };
-
-    const changeDiscountFilter = (
-        value: CouponDiscountFilter,
-    ): void => {
-
-        setDiscountFilter(value);
-
-        setPage(1);
-    };
-
-    const resetFilters = (): void => {
-
-        setSearch("");
-
-        setDebouncedSearch("");
-
-        setActiveFilter("all");
-
-        setDiscountFilter("all");
-
-        setPage(1);
-    };
-
-    // ============================================
-    // CREATE COUPON
-    // ============================================
-
-    const createCoupon = async (
-        input: CreateCouponInput,
-    ): Promise<boolean> => {
-
-        if (mutationLockRef.current) {
-            return false;
+        if (activeFilter !== "all") {
+          query.isActive = activeFilter === "active";
         }
 
-        mutationLockRef.current = true;
-
-        setIsSaving(true);
-
-        try {
-
-            await couponService.create(input);
-
-            addToast(
-                "Coupon created successfully",
-                "success",
-            );
-
-            resetFilters();
-
-            refresh();
-
-            return true;
-
-        } catch (error) {
-
-            addToast(
-                getApiErrorMessage(error),
-                "error",
-            );
-
-            return false;
-
-        } finally {
-
-            mutationLockRef.current = false;
-
-            setIsSaving(false);
+        if (discountFilter !== "all") {
+          query.discountType = discountFilter;
         }
+
+        const result = await couponService.getAll(query, controller.signal);
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const lastPage = Math.max(1, result.pagination.totalPages);
+
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+
+        setCoupons(result.coupons);
+
+        setPagination(result.pagination);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
     };
 
-    // ============================================
-    // UPDATE COUPON
-    // ============================================
+    void fetchCoupons();
 
-    const updateCoupon = async (
-        couponId: string,
-        input: UpdateCouponInput,
-    ): Promise<boolean> => {
-
-        if (mutationLockRef.current) {
-            return false;
-        }
-
-        mutationLockRef.current = true;
-
-        setIsSaving(true);
-
-        try {
-
-            await couponService.update(
-                couponId,
-                input,
-            );
-
-            addToast(
-                "Coupon updated successfully",
-                "success",
-            );
-
-            refresh();
-
-            return true;
-
-        } catch (error) {
-
-            addToast(
-                getApiErrorMessage(error),
-                "error",
-            );
-
-            return false;
-
-        } finally {
-
-            mutationLockRef.current = false;
-
-            setIsSaving(false);
-        }
+    return () => {
+      controller.abort();
     };
+  }, [page, debouncedSearch, activeFilter, discountFilter, refreshKey]);
 
-    // ============================================
-    // UPDATE COUPON STATUS
-    // ============================================
+  // ============================================
+  // REFRESH
+  // ============================================
 
-    const updateCouponStatus = async (
-        couponId: string,
-        isActive: boolean,
-    ): Promise<boolean> => {
+  const refresh = useCallback((): void => {
+    setRefreshKey((current) => current + 1);
+  }, []);
 
-        if (mutationLockRef.current) {
-            return false;
-        }
+  // ============================================
+  // CHANGE PAGE
+  // ============================================
 
-        mutationLockRef.current = true;
+  const changePage = (nextPage: number): void => {
+    if (
+      !Number.isInteger(nextPage) ||
+      nextPage < 1 ||
+      nextPage > Math.max(1, pagination.totalPages)
+    ) {
+      return;
+    }
 
-        setUpdatingStatusId(couponId);
+    setPage(nextPage);
+  };
 
-        try {
+  // ============================================
+  // CHANGE FILTERS
+  // ============================================
 
-            await couponService.updateStatus(
-                couponId,
-                { isActive },
-            );
+  const changeActiveFilter = (value: CouponActiveFilter): void => {
+    setActiveFilter(value);
 
-            addToast(
-                isActive
-                    ? "Coupon activated successfully"
-                    : "Coupon deactivated successfully",
-                "success",
-            );
+    setPage(1);
+  };
 
-            refresh();
+  const changeDiscountFilter = (value: CouponDiscountFilter): void => {
+    setDiscountFilter(value);
 
-            return true;
+    setPage(1);
+  };
 
-        } catch (error) {
+  const resetFilters = (): void => {
+    setSearch("");
 
-            addToast(
-                getApiErrorMessage(error),
-                "error",
-            );
+    setDebouncedSearch("");
 
-            return false;
+    setActiveFilter("all");
 
-        } finally {
+    setDiscountFilter("all");
 
-            mutationLockRef.current = false;
+    setPage(1);
+  };
 
-            setUpdatingStatusId(null);
-        }
-    };
+  // ============================================
+  // CREATE COUPON
+  // ============================================
 
-    // ============================================
-    // RETURN HOOK STATE AND ACTIONS
-    // ============================================
+  const createCoupon = async (input: CreateCouponInput): Promise<boolean> => {
+    if (mutationLockRef.current) {
+      return false;
+    }
 
-    return {
-        coupons,
-        pagination,
+    mutationLockRef.current = true;
 
-        isLoading,
-        errorMessage,
+    setIsSaving(true);
 
-        search,
-        setSearch,
+    try {
+      await couponService.create(input);
 
-        activeFilter,
-        changeActiveFilter,
+      addToast("Coupon created successfully", "success");
 
-        discountFilter,
-        changeDiscountFilter,
+      resetFilters();
 
-        resetFilters,
+      refresh();
 
-        isSaving,
-        updatingStatusId,
+      return true;
+    } catch (error) {
+      addToast(getApiErrorMessage(error), "error");
 
-        isProcessing:
-            isSaving ||
-            updatingStatusId !== null,
+      return false;
+    } finally {
+      mutationLockRef.current = false;
 
-        refresh,
-        changePage,
+      setIsSaving(false);
+    }
+  };
 
-        createCoupon,
-        updateCoupon,
-        updateCouponStatus,
-    };
+  // ============================================
+  // UPDATE COUPON
+  // ============================================
+
+  const updateCoupon = async (couponId: string, input: UpdateCouponInput): Promise<boolean> => {
+    if (mutationLockRef.current) {
+      return false;
+    }
+
+    mutationLockRef.current = true;
+
+    setIsSaving(true);
+
+    try {
+      await couponService.update(couponId, input);
+
+      addToast("Coupon updated successfully", "success");
+
+      refresh();
+
+      return true;
+    } catch (error) {
+      addToast(getApiErrorMessage(error), "error");
+
+      return false;
+    } finally {
+      mutationLockRef.current = false;
+
+      setIsSaving(false);
+    }
+  };
+
+  // ============================================
+  // UPDATE COUPON STATUS
+  // ============================================
+
+  const updateCouponStatus = async (couponId: string, isActive: boolean): Promise<boolean> => {
+    if (mutationLockRef.current) {
+      return false;
+    }
+
+    mutationLockRef.current = true;
+
+    setUpdatingStatusId(couponId);
+
+    try {
+      await couponService.updateStatus(couponId, { isActive });
+
+      addToast(
+        isActive ? "Coupon activated successfully" : "Coupon deactivated successfully",
+        "success",
+      );
+
+      refresh();
+
+      return true;
+    } catch (error) {
+      addToast(getApiErrorMessage(error), "error");
+
+      return false;
+    } finally {
+      mutationLockRef.current = false;
+
+      setUpdatingStatusId(null);
+    }
+  };
+
+  // ============================================
+  // RETURN HOOK STATE AND ACTIONS
+  // ============================================
+
+  return {
+    coupons,
+    pagination,
+
+    isLoading,
+    errorMessage,
+
+    search,
+    setSearch,
+
+    activeFilter,
+    changeActiveFilter,
+
+    discountFilter,
+    changeDiscountFilter,
+
+    resetFilters,
+
+    isSaving,
+    updatingStatusId,
+
+    isProcessing: isSaving || updatingStatusId !== null,
+
+    refresh,
+    changePage,
+
+    createCoupon,
+    updateCoupon,
+    updateCouponStatus,
+  };
 }

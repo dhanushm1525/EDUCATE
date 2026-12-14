@@ -3,49 +3,37 @@ import { LiveSessionBooking } from "../../entities/LiveSessionBooking";
 import { LiveSessionBookingStatus } from "../../../shared/enums/LiveSessionBookingStatus";
 
 export interface LiveSessionBookingQuery {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    status?: LiveSessionBookingStatus;
+  status?: LiveSessionBookingStatus;
 }
 
 export interface LiveSessionBookingListResult {
-    bookings: LiveSessionBooking[];
+  bookings: LiveSessionBooking[];
 
-    total: number;
+  total: number;
 }
 
 export interface ILiveSessionBookingRepository {
-    findById(
-        bookingId: string,
-    ): Promise<LiveSessionBooking | null>;
+  findById(bookingId: string): Promise<LiveSessionBooking | null>;
 
-    findBySessionAndUser(
-        liveSessionId: string,
-        userId: string,
-    ): Promise<LiveSessionBooking | null>;
+  findBySessionAndUser(liveSessionId: string, userId: string): Promise<LiveSessionBooking | null>;
 
-    findByPaymentId(
-        paymentId: string,
-    ): Promise<LiveSessionBooking | null>;
+  findByPaymentId(paymentId: string): Promise<LiveSessionBooking | null>;
 
-    findByUserId(
-        userId: string,
-        query: LiveSessionBookingQuery,
-    ): Promise<LiveSessionBookingListResult>;
+  findByUserId(
+    userId: string,
+    query: LiveSessionBookingQuery,
+  ): Promise<LiveSessionBookingListResult>;
 
-    findBySessionId(
-        liveSessionId: string,
-        query: LiveSessionBookingQuery,
-    ): Promise<LiveSessionBookingListResult>;
+  findBySessionId(
+    liveSessionId: string,
+    query: LiveSessionBookingQuery,
+  ): Promise<LiveSessionBookingListResult>;
 
-    findExpiredReservations(
-        now: Date,
-        limit: number,
-    ): Promise<LiveSessionBooking[]>;
+  findExpiredReservations(now: Date, limit: number): Promise<LiveSessionBooking[]>;
 
-    hasBookingHistory(
-        liveSessionId: string,
-    ): Promise<boolean>;
+  hasBookingHistory(liveSessionId: string): Promise<boolean>;
 }

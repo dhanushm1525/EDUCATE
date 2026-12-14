@@ -7,28 +7,24 @@ import { WalletPayoutBalanceChanges } from "../../domain/policies/WalletPayoutPo
 import { WalletTransactionType } from "../../shared/enums/WalletTransactionType";
 
 export interface PayoutWalletMutationInput {
+  wallet: WalletDocument;
 
-    wallet: WalletDocument;
+  changes: WalletPayoutBalanceChanges;
 
-    changes: WalletPayoutBalanceChanges;
+  payoutId: string;
 
-    payoutId: string;
+  amount: number;
 
-    amount: number;
+  type:
+    | WalletTransactionType.PAYOUT_RESERVATION
+    | WalletTransactionType.PAYOUT_RELEASE
+    | WalletTransactionType.PAYOUT_SETTLEMENT;
 
-    type: WalletTransactionType.PAYOUT_RESERVATION
-        | WalletTransactionType.PAYOUT_RELEASE
-        | WalletTransactionType.PAYOUT_SETTLEMENT;
+  idempotencyKey: string;
 
-    idempotencyKey: string;
-
-    description: string;
+  description: string;
 }
 
 export interface IMongoPayoutWalletService {
-
-    execute(
-        input: PayoutWalletMutationInput,
-        session: ClientSession,
-    ): Promise<WalletDocument>;
+  execute(input: PayoutWalletMutationInput, session: ClientSession): Promise<WalletDocument>;
 }

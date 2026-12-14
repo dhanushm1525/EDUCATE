@@ -1,9 +1,6 @@
 import { Types } from "mongoose";
 
-import {
-    Payment,
-    PaymentStatus,
-} from "../../domain/entities/Payment";
+import { Payment, PaymentStatus } from "../../domain/entities/Payment";
 
 import { IPaymentRepository } from "../../domain/repositories/paymentRepositories/IPaymentRepository";
 
@@ -11,211 +8,146 @@ import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
 import { BaseRepository } from "./BaseRepository";
 
-import {
-    PaymentDocument,
-    PaymentModel,
-} from "../database/models/PaymentModel";
+import { PaymentDocument, PaymentModel } from "../database/models/PaymentModel";
 
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 
 export class MongoPaymentRepository
-    extends BaseRepository<PaymentDocument>
-    implements IPaymentRepository {
+  extends BaseRepository<PaymentDocument>
+  implements IPaymentRepository
+{
+  constructor() {
+    super(PaymentModel);
+  }
 
-    constructor() {
-        super(PaymentModel);
+  // ============================================
+  // CREATE PAYMENT
+  // ============================================
+
+  async create(payment: Payment): Promise<Payment> {
+    const documentData = PaymentPersistenceMapper.toPersistence(payment);
+
+    const document = await this.createDocument(documentData);
+
+    return PaymentPersistenceMapper.toDomain(document);
+  }
+
+  // ============================================
+  // FIND PAYMENT BY ID
+  // ============================================
+
+  async findById(paymentId: string): Promise<Payment | null> {
+    const document = await this.findByIdDocument(paymentId);
+
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // CREATE PAYMENT
-    // ============================================
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 
-    async create(
-        payment: Payment,
-    ): Promise<Payment> {
-        const documentData =
-            PaymentPersistenceMapper.toPersistence(
-                payment,
-            );
+  // ============================================
+  // FIND PAYMENT BY RAZORPAY ORDER ID
+  // ============================================
 
-        const document =
-            await this.createDocument(
-                documentData,
-            );
+  async findByRazorpayOrderId(orderId: string): Promise<Payment | null> {
+    const document = await this.findOneDocument({
+      razorpayOrderId: orderId,
+    });
 
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // FIND PAYMENT BY ID
-    // ============================================
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 
-    async findById(
-        paymentId: string,
-    ): Promise<Payment | null> {
-        const document =
-            await this.findByIdDocument(
-                paymentId,
-            );
+  // ============================================
+  // FIND PAYMENT BY RAZORPAY PAYMENT ID
+  // ============================================
 
-        if (!document) {
-            return null;
-        }
+  async findByRazorpayPaymentId(paymentId: string): Promise<Payment | null> {
+    const document = await this.findOneDocument({
+      razorpayPaymentId: paymentId,
+    });
 
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // FIND PAYMENT BY RAZORPAY ORDER ID
-    // ============================================
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 
-    async findByRazorpayOrderId(
-        orderId: string,
-    ): Promise<Payment | null> {
-        const document =
-            await this.findOneDocument({
-                razorpayOrderId: orderId,
-            });
+  // ============================================
+  // FIND LIVE SESSION RESERVATION PAYMENT
+  // ============================================
 
-        if (!document) {
-            return null;
-        }
+  async findByReservationAttemptId(reservationAttemptId: string): Promise<Payment | null> {
+    const document = await this.findOneDocument({
+      sourceType: RevenueSourceType.LIVE_CLASS,
 
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
+      reservationAttemptId: reservationAttemptId.toLowerCase(),
+    });
+
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // FIND PAYMENT BY RAZORPAY PAYMENT ID
-    // ============================================
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 
-    async findByRazorpayPaymentId(
-        paymentId: string,
-    ): Promise<Payment | null> {
-        const document =
-            await this.findOneDocument({
-                razorpayPaymentId: paymentId,
-            });
+  // ============================================
+  // FIND USER PAYMENT HISTORY
+  // ============================================
 
-        if (!document) {
-            return null;
-        }
+  async findByUserId(userId: string): Promise<Payment[]> {
+    const documents = await this.findManyDocuments({
+      userId: new Types.ObjectId(userId),
+    });
 
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
+    return documents.map((document) => PaymentPersistenceMapper.toDomain(document));
+  }
+
+  // ============================================
+  // UPDATE PAYMENT
+  // ============================================
+
+  async update(paymentId: string, payment: Partial<Payment>): Promise<Payment | null> {
+    const updateData = PaymentPersistenceMapper.toPersistenceUpdate(payment);
+
+    const document = await this.updateByIdDocument(paymentId, updateData);
+
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // FIND LIVE SESSION RESERVATION PAYMENT
-    // ============================================
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 
-    async findByReservationAttemptId(
-        reservationAttemptId: string,
-    ): Promise<Payment | null> {
-        const document =
-            await this.findOneDocument({
-                sourceType:
-                    RevenueSourceType.LIVE_CLASS,
+  // ============================================
+  // CONDITIONAL PAYMENT STATUS UPDATE
+  // ============================================
 
-                reservationAttemptId:
-                    reservationAttemptId.toLowerCase(),
-            });
+  async updateIfStatusMatches(
+    paymentId: string,
+    expectedStatus: PaymentStatus,
+    payment: Partial<Payment>,
+  ): Promise<Payment | null> {
+    const updateData = PaymentPersistenceMapper.toPersistenceUpdate(payment);
 
-        if (!document) {
-            return null;
-        }
+    const document = await this.findOneAndUpdateDocument(
+      {
+        _id: new Types.ObjectId(paymentId),
 
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
+        status: expectedStatus,
+      },
+      updateData,
+    );
+
+    if (!document) {
+      return null;
     }
 
-    // ============================================
-    // FIND USER PAYMENT HISTORY
-    // ============================================
-
-    async findByUserId(
-        userId: string,
-    ): Promise<Payment[]> {
-        const documents =
-            await this.findManyDocuments({
-                userId:
-                    new Types.ObjectId(userId),
-            });
-
-        return documents.map((document) =>
-            PaymentPersistenceMapper.toDomain(
-                document,
-            ),
-        );
-    }
-
-    // ============================================
-    // UPDATE PAYMENT
-    // ============================================
-
-    async update(
-        paymentId: string,
-        payment: Partial<Payment>,
-    ): Promise<Payment | null> {
-        const updateData =
-            PaymentPersistenceMapper.toPersistenceUpdate(
-                payment,
-            );
-
-        const document =
-            await this.updateByIdDocument(
-                paymentId,
-                updateData,
-            );
-
-        if (!document) {
-            return null;
-        }
-
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
-    }
-
-    // ============================================
-    // CONDITIONAL PAYMENT STATUS UPDATE
-    // ============================================
-
-    async updateIfStatusMatches(
-        paymentId: string,
-        expectedStatus: PaymentStatus,
-        payment: Partial<Payment>,
-    ): Promise<Payment | null> {
-        const updateData =
-            PaymentPersistenceMapper.toPersistenceUpdate(
-                payment,
-            );
-
-        const document =
-            await this.findOneAndUpdateDocument(
-                {
-                    _id:
-                        new Types.ObjectId(paymentId),
-
-                    status:
-                        expectedStatus,
-                },
-                updateData,
-            );
-
-        if (!document) {
-            return null;
-        }
-
-        return PaymentPersistenceMapper.toDomain(
-            document,
-        );
-    }
+    return PaymentPersistenceMapper.toDomain(document);
+  }
 }

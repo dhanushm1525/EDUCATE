@@ -9,122 +9,98 @@ import { validate } from "../middlewares/validationMiddleware";
 import { UserRole } from "../../shared/enums/UserRole";
 
 import {
-    createLiveSessionSchema,
-    updateLiveSessionSchema,
-    publishLiveSessionSchema,
-    getTeacherLiveSessionsSchema,
-    getTeacherLiveSessionDetailsSchema,
-    cancelLiveSessionSchema,
+  createLiveSessionSchema,
+  updateLiveSessionSchema,
+  publishLiveSessionSchema,
+  getTeacherLiveSessionsSchema,
+  getTeacherLiveSessionDetailsSchema,
+  cancelLiveSessionSchema,
 } from "../../shared/schema/liveSession/liveSessionSchema";
 
 export const createTeacherLiveSessionRoutes = (
-
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "teacherLiveSessions"
-    >,
-
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "teacherLiveSessions">,
 ) => {
+  const router = Router();
 
-    const router = Router();
+  const { authenticateUser, teacherLiveSessions } = dependencies;
 
-    const {
-        authenticateUser,
-        teacherLiveSessions,
-    } = dependencies;
+  // ============================================
+  // AUTHENTICATION AND AUTHORIZATION
+  // ============================================
 
-    // ============================================
-    // AUTHENTICATION AND AUTHORIZATION
-    // ============================================
+  router.use(authenticateUser, roleMiddleware(UserRole.TEACHER));
 
-    router.use(
-        authenticateUser,
-        roleMiddleware(UserRole.TEACHER),
-    );
+  // ============================================
+  // CREATE LIVE SESSION
+  // ============================================
 
-    // ============================================
-    // CREATE LIVE SESSION
-    // ============================================
+  router.post(
+    "/",
 
-    router.post(
-        "/",
+    validate(createLiveSessionSchema),
 
-        validate(createLiveSessionSchema),
+    teacherLiveSessions.create.handle.bind(teacherLiveSessions.create),
+  );
 
-        teacherLiveSessions.create.handle.bind(
-            teacherLiveSessions.create,
-        ),
-    );
+  // ============================================
+  // GET TEACHER LIVE SESSIONS
+  // ============================================
 
-    // ============================================
-    // GET TEACHER LIVE SESSIONS
-    // ============================================
+  router.get(
+    "/",
 
-    router.get(
-        "/",
+    validate(getTeacherLiveSessionsSchema),
 
-        validate(getTeacherLiveSessionsSchema),
+    teacherLiveSessions.getMine.handle.bind(teacherLiveSessions.getMine),
+  );
 
-        teacherLiveSessions.getMine.handle.bind(
-            teacherLiveSessions.getMine,
-        ),
-    );
+  // ============================================
+  // GET LIVE SESSION DETAILS
+  // ============================================
 
-    // ============================================
-    // GET LIVE SESSION DETAILS
-    // ============================================
+  router.get(
+    "/:liveSessionId",
 
-    router.get(
-        "/:liveSessionId",
+    validate(getTeacherLiveSessionDetailsSchema),
 
-        validate(getTeacherLiveSessionDetailsSchema),
+    teacherLiveSessions.getById.handle.bind(teacherLiveSessions.getById),
+  );
 
-        teacherLiveSessions.getById.handle.bind(
-            teacherLiveSessions.getById,
-        ),
-    );
+  // ============================================
+  // UPDATE LIVE SESSION
+  // ============================================
 
-    // ============================================
-    // UPDATE LIVE SESSION
-    // ============================================
+  router.patch(
+    "/:liveSessionId",
 
-    router.patch(
-        "/:liveSessionId",
+    validate(updateLiveSessionSchema),
 
-        validate(updateLiveSessionSchema),
+    teacherLiveSessions.update.handle.bind(teacherLiveSessions.update),
+  );
 
-        teacherLiveSessions.update.handle.bind(
-            teacherLiveSessions.update,
-        ),
-    );
+  // ============================================
+  // PUBLISH LIVE SESSION
+  // ============================================
 
-    // ============================================
-    // PUBLISH LIVE SESSION
-    // ============================================
+  router.patch(
+    "/:liveSessionId/publish",
 
-    router.patch(
-        "/:liveSessionId/publish",
+    validate(publishLiveSessionSchema),
 
-        validate(publishLiveSessionSchema),
+    teacherLiveSessions.publish.handle.bind(teacherLiveSessions.publish),
+  );
 
-        teacherLiveSessions.publish.handle.bind(
-            teacherLiveSessions.publish,
-        ),
-    );
+  // ============================================
+  // CANCEL LIVE SESSION
+  // ============================================
 
-    // ============================================
-    // CANCEL LIVE SESSION
-    // ============================================
+  router.patch(
+    "/:liveSessionId/cancel",
 
-    router.patch(
-        "/:liveSessionId/cancel",
+    validate(cancelLiveSessionSchema),
 
-        validate(cancelLiveSessionSchema),
+    teacherLiveSessions.cancel.handle.bind(teacherLiveSessions.cancel),
+  );
 
-        teacherLiveSessions.cancel.handle.bind(
-            teacherLiveSessions.cancel,
-        ),
-    );
-
-    return router;
+  return router;
 };

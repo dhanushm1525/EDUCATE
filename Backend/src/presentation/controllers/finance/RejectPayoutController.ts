@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IRejectPayoutUseCase } from "../../../application/interfaces/finance/IRejectPayoutUseCase";
 
 import {
-    payoutParamsSchema,
-    rejectPayoutSchema,
+  payoutParamsSchema,
+  rejectPayoutSchema,
 } from "../../../shared/schema/finance/payoutSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -18,66 +14,33 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class RejectPayoutController {
+  constructor(private readonly _rejectPayoutUseCase: IRejectPayoutUseCase) {}
 
-    constructor(
-        private readonly _rejectPayoutUseCase:
-            IRejectPayoutUseCase,
-    ) { }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const { payoutId } = payoutParamsSchema.parse(req.params);
 
-        try {
+      const input = rejectPayoutSchema.parse(req.body);
 
-            if (!req.user?.userId) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const result = await this._rejectPayoutUseCase.execute(req.user.userId, payoutId, input);
 
-            const { payoutId } =
-                payoutParamsSchema.parse(
-                    req.params,
-                );
+      res.setHeader("Cache-Control", "private, no-store");
 
-            const input =
-                rejectPayoutSchema.parse(
-                    req.body,
-                );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            const result =
-                await this._rejectPayoutUseCase
-                    .execute(
-                        req.user.userId,
-                        payoutId,
-                        input,
-                    );
+        message: result.alreadyCompleted
+          ? "Payout is already rejected"
+          : "Payout rejected successfully",
 
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
-
-            res.status(
-                HttpStatusCode.OK,
-            ).json({
-
-                success: true,
-
-                message: result.alreadyCompleted
-                    ? "Payout is already rejected"
-                    : "Payout rejected successfully",
-
-                data: result,
-            });
-
-        } catch (error) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

@@ -10,59 +10,42 @@ import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { PayoutPolicy } from "../../../domain/policies/PayoutPolicy";
 
-export class RejectPayoutUseCase
-    implements IRejectPayoutUseCase {
+export class RejectPayoutUseCase implements IRejectPayoutUseCase {
+  constructor(private readonly _rejectPayoutTransaction: IRejectPayoutTransaction) {}
 
-    constructor(
-        private readonly _rejectPayoutTransaction:
-            IRejectPayoutTransaction,
-    ) { }
+  async execute(
+    adminId: string,
+    payoutId: string,
+    input: RejectPayoutInput,
+  ): Promise<PayoutOperationResponseDTO> {
+    // ============================================
+    // VALIDATE REJECTION REASON
+    // ============================================
 
-    async execute(
-        adminId: string,
-        payoutId: string,
-        input: RejectPayoutInput,
-    ): Promise<PayoutOperationResponseDTO> {
+    const rejectionReason = PayoutPolicy.validateRejectionReason(input.rejectionReason);
 
-        // ============================================
-        // VALIDATE REJECTION REASON
-        // ============================================
+    // ============================================
+    // REJECT PAYOUT AND RELEASE FUNDS
+    // ============================================
 
-        const rejectionReason =
-            PayoutPolicy.validateRejectionReason(
-                input.rejectionReason,
-            );
+    const result = await this._rejectPayoutTransaction.execute({
+      adminId,
 
-        // ============================================
-        // REJECT PAYOUT AND RELEASE FUNDS
-        // ============================================
+      payoutId,
 
-        const result =
-            await this._rejectPayoutTransaction.execute({
-                adminId,
+      rejectionReason,
+    });
 
-                payoutId,
+    // ============================================
+    // MAP RESPONSE
+    // ============================================
 
-                rejectionReason,
-            });
+    return {
+      payout: FinanceResponseMapper.toPayoutDTO(result.payout),
 
-        // ============================================
-        // MAP RESPONSE
-        // ============================================
+      wallet: FinanceResponseMapper.toWalletDTO(result.wallet),
 
-        return {
-            payout:
-                FinanceResponseMapper.toPayoutDTO(
-                    result.payout,
-                ),
-
-            wallet:
-                FinanceResponseMapper.toWalletDTO(
-                    result.wallet,
-                ),
-
-            alreadyCompleted:
-                result.alreadyCompleted,
-        };
-    }
+      alreadyCompleted: result.alreadyCompleted,
+    };
+  }
 }

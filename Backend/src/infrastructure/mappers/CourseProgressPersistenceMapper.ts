@@ -1,4 +1,3 @@
-
 import { CourseProgress } from "../../domain/entities/CourseProgress";
 import { CourseProgressDocument } from "../database/models/CourseProgressModel";
 
@@ -23,9 +22,7 @@ export class CourseProgressPersistenceMapper {
         completedAt: assignment.completedAt,
       })),
 
-      completedWrittenAssignments: (
-        document.completedWrittenAssignments ?? []
-      ).map((item) => ({
+      completedWrittenAssignments: (document.completedWrittenAssignments ?? []).map((item) => ({
         writtenAssignmentId: item.writtenAssignmentId.toString(),
         submissionId: item.submissionId.toString(),
         completedAt: item.completedAt,

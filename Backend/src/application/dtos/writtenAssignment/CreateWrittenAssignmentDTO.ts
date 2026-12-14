@@ -1,4 +1,3 @@
-
 export interface CreateWrittenAssignmentDTO {
   lessonId: string;
   title: string;

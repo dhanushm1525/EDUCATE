@@ -1,19 +1,19 @@
 export interface Wallet {
-    walletId?: string;
+  walletId?: string;
 
-    userId: string;
+  userId: string;
 
-    // All monetary values are stored in paise.
-    availableBalance: number;
-    pendingBalance: number;
-    reservedBalance: number;
+  // All monetary values are stored in paise.
+  availableBalance: number;
+  pendingBalance: number;
+  reservedBalance: number;
 
-    totalEarned: number;
-    totalReversed: number;
-    totalWithdrawn: number;
+  totalEarned: number;
+  totalReversed: number;
+  totalWithdrawn: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

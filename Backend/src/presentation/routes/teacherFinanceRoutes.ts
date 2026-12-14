@@ -7,93 +7,69 @@ import { roleMiddleware } from "../middlewares/roleMiddleware";
 import { UserRole } from "../../shared/enums/UserRole";
 
 export const createTeacherFinanceRoutes = (
-
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "teacherFinance"
-    >,
-
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "teacherFinance">,
 ) => {
+  const router = Router();
 
-    const router = Router();
+  const { authenticateUser, teacherFinance } = dependencies;
 
-    const {
-        authenticateUser,
-        teacherFinance,
-    } = dependencies;
+  // ============================================
+  // AUTHENTICATION AND AUTHORIZATION
+  // ============================================
 
-    // ============================================
-    // AUTHENTICATION AND AUTHORIZATION
-    // ============================================
+  router.use(authenticateUser, roleMiddleware(UserRole.TEACHER));
 
-    router.use(
-        authenticateUser,
-        roleMiddleware(UserRole.TEACHER),
-    );
+  // ============================================
+  // FINANCIAL SUMMARY
+  // ============================================
 
-    // ============================================
-    // FINANCIAL SUMMARY
-    // ============================================
+  router.get(
+    "/summary",
 
-    router.get(
-        "/summary",
+    teacherFinance.getSummary.handle.bind(teacherFinance.getSummary),
+  );
 
-        teacherFinance.getSummary.handle.bind(
-            teacherFinance.getSummary,
-        ),
-    );
+  // ============================================
+  // EARNINGS
+  // ============================================
 
-    // ============================================
-    // EARNINGS
-    // ============================================
+  router.get(
+    "/earnings",
 
-    router.get(
-        "/earnings",
+    teacherFinance.getEarnings.handle.bind(teacherFinance.getEarnings),
+  );
 
-        teacherFinance.getEarnings.handle.bind(
-            teacherFinance.getEarnings,
-        ),
-    );
+  // ============================================
+  // WALLET
+  // ============================================
 
-    // ============================================
-    // WALLET
-    // ============================================
+  router.get(
+    "/wallet",
 
-    router.get(
-        "/wallet",
+    teacherFinance.getWallet.handle.bind(teacherFinance.getWallet),
+  );
 
-        teacherFinance.getWallet.handle.bind(
-            teacherFinance.getWallet,
-        ),
-    );
+  router.get(
+    "/wallet/transactions",
 
-    router.get(
-        "/wallet/transactions",
+    teacherFinance.getWalletTransactions.handle.bind(teacherFinance.getWalletTransactions),
+  );
 
-        teacherFinance.getWalletTransactions.handle.bind(
-            teacherFinance.getWalletTransactions,
-        ),
-    );
+  // ============================================
+  // PAYOUT REQUESTS
+  // ============================================
 
-    // ============================================
-    // PAYOUT REQUESTS
-    // ============================================
+  router.get(
+    "/payouts",
 
-    router.get(
-        "/payouts",
+    teacherFinance.getPayouts.handle.bind(teacherFinance.getPayouts),
+  );
 
-        teacherFinance.getPayouts.handle.bind(
-            teacherFinance.getPayouts,
-        ),
-    );
+  router.post(
+    "/payouts",
 
-    router.post(
-        "/payouts",
+    teacherFinance.createPayout.handle.bind(teacherFinance.createPayout),
+  );
 
-        teacherFinance.createPayout.handle.bind(
-            teacherFinance.createPayout,
-        ),
-    );
-
-    return router;
+  return router;
 };

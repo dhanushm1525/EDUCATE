@@ -1,27 +1,27 @@
 import { CouponRedemptionStatus } from "../../../shared/enums/CouponRedemptionStatus";
 
 export interface CouponRedemptionResponseDTO {
-    redemptionId: string;
+  redemptionId: string;
 
-    couponId: string;
-    userId: string;
-    courseId: string;
+  couponId: string;
+  userId: string;
+  courseId: string;
 
-    paymentId?: string;
+  paymentId?: string;
 
-    couponCode: string;
+  couponCode: string;
 
-    originalAmount: number;
-    discountAmount: number;
-    finalAmount: number;
+  originalAmount: number;
+  discountAmount: number;
+  finalAmount: number;
 
-    status: CouponRedemptionStatus;
+  status: CouponRedemptionStatus;
 
-    expiresAt: string;
+  expiresAt: string;
 
-    redeemedAt?: string;
-    releasedAt?: string;
+  redeemedAt?: string;
+  releasedAt?: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }

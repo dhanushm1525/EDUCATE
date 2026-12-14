@@ -1,22 +1,17 @@
 import { LiveSessionBooking } from "../../../domain/entities/LiveSessionBooking";
 
 export interface ReserveLiveSessionInput {
+  liveSessionId: string;
 
-    liveSessionId: string;
-
-    userId: string;
+  userId: string;
 }
 
 export interface ReserveLiveSessionResult {
+  booking: LiveSessionBooking;
 
-    booking: LiveSessionBooking;
-
-    alreadyReserved: boolean;
+  alreadyReserved: boolean;
 }
 
 export interface ILiveSessionReservationTransaction {
-
-    execute(
-        input: ReserveLiveSessionInput,
-    ): Promise<ReserveLiveSessionResult>;
+  execute(input: ReserveLiveSessionInput): Promise<ReserveLiveSessionResult>;
 }

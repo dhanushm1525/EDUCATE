@@ -1,4 +1,3 @@
-
 export interface CourseProgressDTO {
   enrollmentId: string;
   courseId: string;

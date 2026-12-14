@@ -1,53 +1,46 @@
 export interface ConfirmLiveSessionPaymentInput {
+  paymentRecordId: string;
 
-    paymentRecordId: string;
+  userId: string;
 
-    userId: string;
+  razorpayOrderId: string;
 
-    razorpayOrderId: string;
+  razorpayPaymentId: string;
 
-    razorpayPaymentId: string;
+  amount: number;
 
-    amount: number;
-
-    currency: "INR";
+  currency: "INR";
 }
 
 export interface ConfirmedLiveSessionPaymentResult {
+  outcome: "confirmed";
 
-    outcome: "confirmed";
+  paymentId: string;
 
-    paymentId: string;
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
-
-    alreadyProcessed: boolean;
+  alreadyProcessed: boolean;
 }
 
 export interface RefundRequiredLiveSessionPaymentResult {
+  outcome: "refund_pending";
 
-    outcome: "refund_pending";
+  paymentId: string;
 
-    paymentId: string;
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  refundId: string;
 
-    refundId: string;
-
-    alreadyProcessed: boolean;
+  alreadyProcessed: boolean;
 }
 
 export type ConfirmLiveSessionPaymentResult =
-    | ConfirmedLiveSessionPaymentResult
-    | RefundRequiredLiveSessionPaymentResult;
+  ConfirmedLiveSessionPaymentResult | RefundRequiredLiveSessionPaymentResult;
 
 export interface ILiveSessionPaymentConfirmationTransaction {
-
-    execute(
-        input: ConfirmLiveSessionPaymentInput,
-    ): Promise<ConfirmLiveSessionPaymentResult>;
+  execute(input: ConfirmLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult>;
 }

@@ -1,39 +1,29 @@
-export type GatewayRefundStatus =
-    | "pending"
-    | "processed"
-    | "failed";
+export type GatewayRefundStatus = "pending" | "processed" | "failed";
 
 export interface CreateGatewayRefundInput {
+  refundId: string;
 
-    refundId: string;
+  razorpayPaymentId: string;
 
-    razorpayPaymentId: string;
-
-    amount: number;
+  amount: number;
 }
 
 export interface GatewayRefund {
+  id: string;
 
-    id: string;
+  paymentId: string;
 
-    paymentId: string;
+  amount: number;
 
-    amount: number;
+  currency: "INR";
 
-    currency: "INR";
+  receipt: string | null;
 
-    receipt: string | null;
-
-    status: GatewayRefundStatus;
+  status: GatewayRefundStatus;
 }
 
 export interface IPaymentRefundGateway {
+  createRefund(input: CreateGatewayRefundInput): Promise<GatewayRefund>;
 
-    createRefund(
-        input: CreateGatewayRefundInput,
-    ): Promise<GatewayRefund>;
-
-    fetchRefund(
-        razorpayRefundId: string,
-    ): Promise<GatewayRefund>;
+  fetchRefund(razorpayRefundId: string): Promise<GatewayRefund>;
 }

@@ -1,31 +1,31 @@
 import { RefundStatus } from "../../shared/enums/RefundStatus";
 
 export interface Refund {
-    refundId?: string;
+  refundId?: string;
 
-    paymentId: string;
-    userId: string;
+  paymentId: string;
+  userId: string;
 
-    // Unique internal refund request identity.
-    requestId: string;
+  // Unique internal refund request identity.
+  requestId: string;
 
-    razorpayRefundId?: string;
+  razorpayRefundId?: string;
 
-    // Monetary values are stored in paise.
-    amount: number;
-    currency: "INR";
+  // Monetary values are stored in paise.
+  amount: number;
+  currency: "INR";
 
-    reason: string;
+  reason: string;
 
-    status: RefundStatus;
+  status: RefundStatus;
 
-    requestedBy: string;
-    requestedAt: Date;
+  requestedBy: string;
+  requestedAt: Date;
 
-    processedAt?: Date;
+  processedAt?: Date;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

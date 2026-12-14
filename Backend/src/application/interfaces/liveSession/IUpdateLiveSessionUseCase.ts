@@ -3,9 +3,9 @@ import { UpdateLiveSessionDTO } from "../../dtos/liveSessions/UpdateLiveSessionD
 import { LiveSessionResponseDTO } from "../../dtos/liveSessions/LiveSessionResponseDTO";
 
 export interface IUpdateLiveSessionUseCase {
-    execute(
-        liveSessionId: string,
-        teacherId: string,
-        dto: UpdateLiveSessionDTO,
-    ): Promise<LiveSessionResponseDTO>;
+  execute(
+    liveSessionId: string,
+    teacherId: string,
+    dto: UpdateLiveSessionDTO,
+  ): Promise<LiveSessionResponseDTO>;
 }

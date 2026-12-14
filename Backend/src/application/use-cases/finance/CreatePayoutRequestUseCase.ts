@@ -10,61 +10,43 @@ import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { PayoutPolicy } from "../../../domain/policies/PayoutPolicy";
 
-export class CreatePayoutRequestUseCase
-    implements ICreatePayoutRequestUseCase {
+export class CreatePayoutRequestUseCase implements ICreatePayoutRequestUseCase {
+  constructor(private readonly _reservePayoutTransaction: IReservePayoutTransaction) {}
 
-    constructor(
-        private readonly _reservePayoutTransaction:
-            IReservePayoutTransaction,
-    ) { }
+  async execute(
+    teacherId: string,
+    input: CreatePayoutRequestInput,
+  ): Promise<PayoutOperationResponseDTO> {
+    // ============================================
+    // VALIDATE PAYOUT INPUT
+    // ============================================
 
-    async execute(
-        teacherId: string,
-        input: CreatePayoutRequestInput,
-    ): Promise<PayoutOperationResponseDTO> {
+    PayoutPolicy.validateAmount(input.amount);
 
-        // ============================================
-        // VALIDATE PAYOUT INPUT
-        // ============================================
+    PayoutPolicy.validateRequestId(input.requestId);
 
-        PayoutPolicy.validateAmount(
-            input.amount,
-        );
+    // ============================================
+    // RESERVE WITHDRAWAL AMOUNT
+    // ============================================
 
-        PayoutPolicy.validateRequestId(
-            input.requestId,
-        );
+    const result = await this._reservePayoutTransaction.execute({
+      teacherId,
 
-        // ============================================
-        // RESERVE WITHDRAWAL AMOUNT
-        // ============================================
+      amount: input.amount,
 
-        const result =
-            await this._reservePayoutTransaction.execute({
-                teacherId,
+      requestId: input.requestId,
+    });
 
-                amount: input.amount,
+    // ============================================
+    // MAP RESPONSE
+    // ============================================
 
-                requestId: input.requestId,
-            });
+    return {
+      payout: FinanceResponseMapper.toPayoutDTO(result.payout),
 
-        // ============================================
-        // MAP RESPONSE
-        // ============================================
+      wallet: FinanceResponseMapper.toWalletDTO(result.wallet),
 
-        return {
-            payout:
-                FinanceResponseMapper.toPayoutDTO(
-                    result.payout,
-                ),
-
-            wallet:
-                FinanceResponseMapper.toWalletDTO(
-                    result.wallet,
-                ),
-
-            alreadyCompleted:
-                result.alreadyCompleted,
-        };
-    }
+      alreadyCompleted: result.alreadyCompleted,
+    };
+  }
 }

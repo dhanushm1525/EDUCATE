@@ -3,8 +3,5 @@ import { CancelLiveSessionDTO } from "../../dtos/liveSessions/CancelLiveSessionD
 import { CancelLiveSessionInput } from "../services/ILiveSessionCancellationTransaction";
 
 export interface ICancelLiveSessionUseCase {
-
-    execute(
-        input: CancelLiveSessionInput,
-    ): Promise<CancelLiveSessionDTO>;
+  execute(input: CancelLiveSessionInput): Promise<CancelLiveSessionDTO>;
 }

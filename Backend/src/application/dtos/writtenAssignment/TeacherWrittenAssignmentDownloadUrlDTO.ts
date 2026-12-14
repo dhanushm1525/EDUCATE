@@ -1,4 +1,4 @@
 export interface TeacherWrittenAssignmentDownloadUrlDTO {
-    downloadUrl: string;
-    expiresIn: number;
+  downloadUrl: string;
+  expiresIn: number;
 }

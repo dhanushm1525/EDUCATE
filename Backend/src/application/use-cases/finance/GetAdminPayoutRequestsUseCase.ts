@@ -3,59 +3,33 @@ import { IPayoutRequestRepository } from "../../../domain/repositories/earningRe
 import { IGetAdminPayoutRequestsUseCase } from "../../interfaces/finance/IGetAdminPayoutRequestsUseCase";
 
 import {
-    AdminPayoutRequestsInput,
-    PayoutRequestsResponseDTO,
+  AdminPayoutRequestsInput,
+  PayoutRequestsResponseDTO,
 } from "../../dtos/finance/PayoutRequestsResponseDTO";
 
 import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { validateFinancePagination } from "../../utils/validateFinancePagination";
 
-export class GetAdminPayoutRequestsUseCase
-    implements IGetAdminPayoutRequestsUseCase {
+export class GetAdminPayoutRequestsUseCase implements IGetAdminPayoutRequestsUseCase {
+  constructor(private readonly _payoutRequestRepository: IPayoutRequestRepository) {}
 
-    constructor(
-        private readonly _payoutRequestRepository:
-            IPayoutRequestRepository,
-    ) { }
+  async execute(input: AdminPayoutRequestsInput): Promise<PayoutRequestsResponseDTO> {
+    const { teacherId, status, page, limit } = input;
 
-    async execute(
-        input: AdminPayoutRequestsInput,
-    ): Promise<PayoutRequestsResponseDTO> {
+    validateFinancePagination(page, limit);
 
-        const {
-            teacherId,
-            status,
-            page,
-            limit,
-        } = input;
+    const { payouts, total } = await this._payoutRequestRepository.findAll({
+      teacherId,
+      status,
+      page,
+      limit,
+    });
 
-        validateFinancePagination(
-            page,
-            limit,
-        );
+    return {
+      payouts: FinanceResponseMapper.toPayoutDTOList(payouts),
 
-        const { payouts, total } =
-            await this._payoutRequestRepository
-                .findAll({
-                    teacherId,
-                    status,
-                    page,
-                    limit,
-                });
-
-        return {
-            payouts:
-                FinanceResponseMapper.toPayoutDTOList(
-                    payouts,
-                ),
-
-            pagination:
-                FinanceResponseMapper.toPagination(
-                    page,
-                    limit,
-                    total,
-                ),
-        };
-    }
+      pagination: FinanceResponseMapper.toPagination(page, limit, total),
+    };
+  }
 }

@@ -3,8 +3,5 @@ import { CancelLiveSessionBookingDTO } from "../../dtos/liveSessions/CancelLiveS
 import { CancelLiveSessionBookingInput } from "../services/ILiveSessionBookingCancellationTransaction";
 
 export interface ICancelLiveSessionBookingUseCase {
-
-    execute(
-        input: CancelLiveSessionBookingInput,
-    ): Promise<CancelLiveSessionBookingDTO>;
+  execute(input: CancelLiveSessionBookingInput): Promise<CancelLiveSessionBookingDTO>;
 }

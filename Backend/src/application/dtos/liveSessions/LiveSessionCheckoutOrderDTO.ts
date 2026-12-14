@@ -1,24 +1,23 @@
 export interface LiveSessionCheckoutOrderDTO {
+  checkoutIntentId: string;
 
-    checkoutIntentId: string;
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  reservationAttemptId: string;
 
-    reservationAttemptId: string;
+  paymentId: string;
 
-    paymentId: string;
+  razorpayOrderId: string;
 
-    razorpayOrderId: string;
+  razorpayKeyId: string;
 
-    razorpayKeyId: string;
+  amount: number;
 
-    amount: number;
+  currency: "INR";
 
-    currency: "INR";
+  reservationExpiresAt: string;
 
-    reservationExpiresAt: string;
-
-    alreadyCreated: boolean;
+  alreadyCreated: boolean;
 }

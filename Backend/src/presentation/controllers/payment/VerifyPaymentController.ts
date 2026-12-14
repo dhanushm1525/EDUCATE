@@ -11,61 +11,41 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class VerifyPaymentController {
-    constructor(
-        private readonly _verifyPaymentUseCase:
-            IVerifyPaymentUseCase,
-    ) { }
+  constructor(private readonly _verifyPaymentUseCase: IVerifyPaymentUseCase) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-        try {
+      // ============================================
+      // VALIDATE REQUEST
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const input = verifyPaymentBodySchema.parse(req.body);
 
-            // ============================================
-            // VALIDATE REQUEST
-            // ============================================
+      // ============================================
+      // VERIFY PAYMENT
+      // ============================================
 
-            const input =
-                verifyPaymentBodySchema.parse(
-                    req.body,
-                );
+      const result = await this._verifyPaymentUseCase.execute(req.user.userId, input);
 
-            // ============================================
-            // VERIFY PAYMENT
-            // ============================================
+      // ============================================
+      // RETURN RESPONSE
+      // ============================================
 
-            const result =
-                await this._verifyPaymentUseCase.execute(
-                    req.user.userId,
-                    input,
-                );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            // ============================================
-            // RETURN RESPONSE
-            // ============================================
+        message: result.alreadyCompleted
+          ? "Payment was already verified"
+          : "Payment verified and enrollment activated successfully",
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
-
-                message: result.alreadyCompleted
-                    ? "Payment was already verified"
-                    : "Payment verified and enrollment activated successfully",
-
-                data: result,
-            });
-
-        } catch (error) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

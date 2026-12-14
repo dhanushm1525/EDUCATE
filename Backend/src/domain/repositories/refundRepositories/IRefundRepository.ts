@@ -3,45 +3,33 @@ import { Refund } from "../../entities/Refund";
 import { RefundStatus } from "../../../shared/enums/RefundStatus";
 
 export interface RefundListQuery {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    status?: RefundStatus;
+  status?: RefundStatus;
 
-    userId?: string;
+  userId?: string;
 
-    paymentId?: string;
+  paymentId?: string;
 }
 
 export interface RefundListResult {
-    refunds: Refund[];
+  refunds: Refund[];
 
-    total: number;
+  total: number;
 }
 
 export interface IRefundRepository {
-    findById(
-        refundId: string,
-    ): Promise<Refund | null>;
+  findById(refundId: string): Promise<Refund | null>;
 
-    findByRequestId(
-        requestId: string,
-    ): Promise<Refund | null>;
+  findByRequestId(requestId: string): Promise<Refund | null>;
 
-    findByRazorpayRefundId(
-        razorpayRefundId: string,
-    ): Promise<Refund | null>;
+  findByRazorpayRefundId(razorpayRefundId: string): Promise<Refund | null>;
 
-    findByPaymentId(
-        paymentId: string,
-    ): Promise<Refund[]>;
+  findByPaymentId(paymentId: string): Promise<Refund[]>;
 
-    findAll(
-        query: RefundListQuery,
-    ): Promise<RefundListResult>;
+  findAll(query: RefundListQuery): Promise<RefundListResult>;
 
-    findPendingReconciliation(
-        limit: number,
-    ): Promise<Refund[]>;
+  findPendingReconciliation(limit: number): Promise<Refund[]>;
 }

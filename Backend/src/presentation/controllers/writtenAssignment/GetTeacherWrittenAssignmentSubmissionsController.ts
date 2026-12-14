@@ -7,48 +7,38 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetTeacherWrittenAssignmentSubmissionsController {
-    constructor(
-        private readonly _getSubmissionsUseCase: IGetTeacherWrittenAssignmentSubmissionsUseCase,
-        private readonly _identifierValidator: IIdentifierValidator,
-    ) { }
+  constructor(
+    private readonly _getSubmissionsUseCase: IGetTeacherWrittenAssignmentSubmissionsUseCase,
+    private readonly _identifierValidator: IIdentifierValidator,
+  ) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            if (!req.user?.userId) {
-                throw new AppError(
-                    "Authentication required",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError("Authentication required", HttpStatusCode.UNAUTHORIZED);
+      }
 
-            const { writtenAssignmentId } = req.params;
+      const { writtenAssignmentId } = req.params;
 
-            if (
-                typeof writtenAssignmentId !== "string" ||
-                !this._identifierValidator.isValid(writtenAssignmentId)
-            ) {
-                throw new AppError(
-                    "Invalid written assignment ID",
-                    HttpStatusCode.BAD_REQUEST,
-                );
-            }
+      if (
+        typeof writtenAssignmentId !== "string" ||
+        !this._identifierValidator.isValid(writtenAssignmentId)
+      ) {
+        throw new AppError("Invalid written assignment ID", HttpStatusCode.BAD_REQUEST);
+      }
 
-            const result = await this._getSubmissionsUseCase.execute(
-                writtenAssignmentId,
-                req.user.userId,
-            );
+      const result = await this._getSubmissionsUseCase.execute(
+        writtenAssignmentId,
+        req.user.userId,
+      );
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
-                message: "Written assignment submissions retrieved successfully",
-                data: result,
-            });
-        } catch (error) {
-            next(error);
-        }
+      res.status(HttpStatusCode.OK).json({
+        success: true,
+        message: "Written assignment submissions retrieved successfully",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

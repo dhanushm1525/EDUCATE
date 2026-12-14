@@ -3,10 +3,10 @@
 // ============================================
 
 import {
-    teacherEarningRepository,
-    walletRepository,
-    walletTransactionRepository,
-    payoutRequestRepository,
+  teacherEarningRepository,
+  walletRepository,
+  walletTransactionRepository,
+  payoutRequestRepository,
 } from "./repositoryDependencies";
 
 // ============================================
@@ -99,194 +99,120 @@ import { SettlePayoutController } from "../../presentation/controllers/finance/S
 // TRANSACTION SERVICE INSTANCES
 // ============================================
 
-const payoutWalletService =
-    new MongoPayoutWalletService();
+const payoutWalletService = new MongoPayoutWalletService();
 
-const reservePayoutTransaction =
-    new MongoReservePayoutTransaction(
-        payoutWalletService,
-    );
+const reservePayoutTransaction = new MongoReservePayoutTransaction(payoutWalletService);
 
-const approvePayoutTransaction =
-    new MongoApprovePayoutTransaction();
+const approvePayoutTransaction = new MongoApprovePayoutTransaction();
 
-const rejectPayoutTransaction =
-    new MongoRejectPayoutTransaction(
-        payoutWalletService,
-    );
+const rejectPayoutTransaction = new MongoRejectPayoutTransaction(payoutWalletService);
 
-const settlePayoutTransaction =
-    new MongoSettlePayoutTransaction(
-        payoutWalletService,
-    );
+const settlePayoutTransaction = new MongoSettlePayoutTransaction(payoutWalletService);
 
 // ============================================
 // TEACHER FINANCE USE CASE INSTANCES
 // ============================================
 
-const getTeacherFinanceSummaryUseCase =
-    new GetTeacherFinanceSummaryUseCase(
-        teacherEarningRepository,
-    );
+const getTeacherFinanceSummaryUseCase = new GetTeacherFinanceSummaryUseCase(
+  teacherEarningRepository,
+);
 
-const getTeacherEarningsUseCase =
-    new GetTeacherEarningsUseCase(
-        teacherEarningRepository,
-    );
+const getTeacherEarningsUseCase = new GetTeacherEarningsUseCase(teacherEarningRepository);
 
-const getTeacherWalletUseCase =
-    new GetTeacherWalletUseCase(
-        walletRepository,
-    );
+const getTeacherWalletUseCase = new GetTeacherWalletUseCase(walletRepository);
 
-const getTeacherWalletTransactionsUseCase =
-    new GetTeacherWalletTransactionsUseCase(
-        walletTransactionRepository,
-    );
+const getTeacherWalletTransactionsUseCase = new GetTeacherWalletTransactionsUseCase(
+  walletTransactionRepository,
+);
 
-const getTeacherPayoutRequestsUseCase =
-    new GetTeacherPayoutRequestsUseCase(
-        payoutRequestRepository,
-    );
+const getTeacherPayoutRequestsUseCase = new GetTeacherPayoutRequestsUseCase(
+  payoutRequestRepository,
+);
 
 // ============================================
 // ADMIN FINANCE USE CASE INSTANCES
 // ============================================
 
-const getAdminFinanceSummaryUseCase =
-    new GetAdminFinanceSummaryUseCase(
-        teacherEarningRepository,
-    );
+const getAdminFinanceSummaryUseCase = new GetAdminFinanceSummaryUseCase(teacherEarningRepository);
 
-const getAdminEarningsUseCase =
-    new GetAdminEarningsUseCase(
-        teacherEarningRepository,
-    );
+const getAdminEarningsUseCase = new GetAdminEarningsUseCase(teacherEarningRepository);
 
-const getAdminPayoutRequestsUseCase =
-    new GetAdminPayoutRequestsUseCase(
-        payoutRequestRepository,
-    );
+const getAdminPayoutRequestsUseCase = new GetAdminPayoutRequestsUseCase(payoutRequestRepository);
 
 // ============================================
 // PAYOUT USE CASE INSTANCES
 // ============================================
 
-const createPayoutRequestUseCase =
-    new CreatePayoutRequestUseCase(
-        reservePayoutTransaction,
-    );
+const createPayoutRequestUseCase = new CreatePayoutRequestUseCase(reservePayoutTransaction);
 
-const approvePayoutUseCase =
-    new ApprovePayoutUseCase(
-        approvePayoutTransaction,
-    );
+const approvePayoutUseCase = new ApprovePayoutUseCase(approvePayoutTransaction);
 
-const rejectPayoutUseCase =
-    new RejectPayoutUseCase(
-        rejectPayoutTransaction,
-    );
+const rejectPayoutUseCase = new RejectPayoutUseCase(rejectPayoutTransaction);
 
-const settlePayoutUseCase =
-    new SettlePayoutUseCase(
-        settlePayoutTransaction,
-    );
+const settlePayoutUseCase = new SettlePayoutUseCase(settlePayoutTransaction);
 
 // ============================================
 // TEACHER FINANCE CONTROLLER INSTANCES
 // ============================================
 
-const getTeacherFinanceSummaryController =
-    new GetTeacherFinanceSummaryController(
-        getTeacherFinanceSummaryUseCase,
-    );
+const getTeacherFinanceSummaryController = new GetTeacherFinanceSummaryController(
+  getTeacherFinanceSummaryUseCase,
+);
 
-const getTeacherEarningsController =
-    new GetTeacherEarningsController(
-        getTeacherEarningsUseCase,
-    );
+const getTeacherEarningsController = new GetTeacherEarningsController(getTeacherEarningsUseCase);
 
-const getTeacherWalletController =
-    new GetTeacherWalletController(
-        getTeacherWalletUseCase,
-    );
+const getTeacherWalletController = new GetTeacherWalletController(getTeacherWalletUseCase);
 
-const getTeacherWalletTransactionsController =
-    new GetTeacherWalletTransactionsController(
-        getTeacherWalletTransactionsUseCase,
-    );
+const getTeacherWalletTransactionsController = new GetTeacherWalletTransactionsController(
+  getTeacherWalletTransactionsUseCase,
+);
 
-const getTeacherPayoutRequestsController =
-    new GetTeacherPayoutRequestsController(
-        getTeacherPayoutRequestsUseCase,
-    );
+const getTeacherPayoutRequestsController = new GetTeacherPayoutRequestsController(
+  getTeacherPayoutRequestsUseCase,
+);
 
 // ============================================
 // ADMIN FINANCE CONTROLLER INSTANCES
 // ============================================
 
-const getAdminFinanceSummaryController =
-    new GetAdminFinanceSummaryController(
-        getAdminFinanceSummaryUseCase,
-    );
+const getAdminFinanceSummaryController = new GetAdminFinanceSummaryController(
+  getAdminFinanceSummaryUseCase,
+);
 
-const getAdminEarningsController =
-    new GetAdminEarningsController(
-        getAdminEarningsUseCase,
-    );
+const getAdminEarningsController = new GetAdminEarningsController(getAdminEarningsUseCase);
 
-const getAdminPayoutRequestsController =
-    new GetAdminPayoutRequestsController(
-        getAdminPayoutRequestsUseCase,
-    );
+const getAdminPayoutRequestsController = new GetAdminPayoutRequestsController(
+  getAdminPayoutRequestsUseCase,
+);
 
 // ============================================
 // PAYOUT CONTROLLER INSTANCES
 // ============================================
 
-const createPayoutRequestController =
-    new CreatePayoutRequestController(
-        createPayoutRequestUseCase,
-    );
+const createPayoutRequestController = new CreatePayoutRequestController(createPayoutRequestUseCase);
 
-const approvePayoutController =
-    new ApprovePayoutController(
-        approvePayoutUseCase,
-    );
+const approvePayoutController = new ApprovePayoutController(approvePayoutUseCase);
 
-const rejectPayoutController =
-    new RejectPayoutController(
-        rejectPayoutUseCase,
-    );
+const rejectPayoutController = new RejectPayoutController(rejectPayoutUseCase);
 
-const settlePayoutController =
-    new SettlePayoutController(
-        settlePayoutUseCase,
-    );
+const settlePayoutController = new SettlePayoutController(settlePayoutUseCase);
 
 // ============================================
 // TEACHER FINANCE CONTROLLER GROUP
 // ============================================
 
 export const teacherFinanceControllers = {
+  getSummary: getTeacherFinanceSummaryController,
 
-    getSummary:
-        getTeacherFinanceSummaryController,
+  getEarnings: getTeacherEarningsController,
 
-    getEarnings:
-        getTeacherEarningsController,
+  getWallet: getTeacherWalletController,
 
-    getWallet:
-        getTeacherWalletController,
+  getWalletTransactions: getTeacherWalletTransactionsController,
 
-    getWalletTransactions:
-        getTeacherWalletTransactionsController,
+  getPayouts: getTeacherPayoutRequestsController,
 
-    getPayouts:
-        getTeacherPayoutRequestsController,
-
-    createPayout:
-        createPayoutRequestController,
+  createPayout: createPayoutRequestController,
 };
 
 // ============================================
@@ -294,22 +220,15 @@ export const teacherFinanceControllers = {
 // ============================================
 
 export const adminFinanceControllers = {
+  getSummary: getAdminFinanceSummaryController,
 
-    getSummary:
-        getAdminFinanceSummaryController,
+  getEarnings: getAdminEarningsController,
 
-    getEarnings:
-        getAdminEarningsController,
+  getPayouts: getAdminPayoutRequestsController,
 
-    getPayouts:
-        getAdminPayoutRequestsController,
+  approvePayout: approvePayoutController,
 
-    approvePayout:
-        approvePayoutController,
+  rejectPayout: rejectPayoutController,
 
-    rejectPayout:
-        rejectPayoutController,
-
-    settlePayout:
-        settlePayoutController,
+  settlePayout: settlePayoutController,
 };

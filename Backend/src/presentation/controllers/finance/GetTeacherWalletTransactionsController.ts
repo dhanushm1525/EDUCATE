@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetTeacherWalletTransactionsUseCase } from "../../../application/interfaces/finance/IGetTeacherWalletTransactionsUseCase";
 
@@ -13,50 +9,32 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class GetTeacherWalletTransactionsController {
+  constructor(
+    private readonly _getTeacherWalletTransactionsUseCase: IGetTeacherWalletTransactionsUseCase,
+  ) {}
 
-    constructor(
-        private readonly _getTeacherWalletTransactionsUseCase: IGetTeacherWalletTransactionsUseCase,
-    ) { }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const input = walletTransactionsQuerySchema.parse(req.query);
 
-        try {
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const result = await this._getTeacherWalletTransactionsUseCase.execute(
+        req.user.userId,
+        input,
+      );
 
-            const input =
-                walletTransactionsQuerySchema.parse(
-                    req.query,
-                );
+      res.setHeader("Cache-Control", "private, no-store");
 
-            const result =
-                await this._getTeacherWalletTransactionsUseCase
-                    .execute(
-                        req.user.userId,
-                        input,
-                    );
-
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-                success: true,
-                message: "Wallet transactions fetched successfully",
-                data: result,
-            });
-
-        } catch (error) {
-            next(error);
-        }
+      res.status(HttpStatusCode.OK).json({
+        success: true,
+        message: "Wallet transactions fetched successfully",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

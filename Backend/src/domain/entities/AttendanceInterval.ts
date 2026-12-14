@@ -1,15 +1,15 @@
 export interface AttendanceInterval {
-    intervalId?: string;
+  intervalId?: string;
 
-    attendanceId: string;
+  attendanceId: string;
 
-    connectionId: string;
+  connectionId: string;
 
-    joinedAt: Date;
-    leftAt?: Date;
+  joinedAt: Date;
+  leftAt?: Date;
 
-    durationSeconds?: number;
+  durationSeconds?: number;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

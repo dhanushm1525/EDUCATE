@@ -1,4 +1,4 @@
 export interface ValidateCouponDTO {
-    courseId: string;
-    couponCode: string;
+  courseId: string;
+  couponCode: string;
 }

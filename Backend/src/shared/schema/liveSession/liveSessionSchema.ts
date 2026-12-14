@@ -13,248 +13,166 @@ import { LiveSessionPolicy } from "../../../domain/policies/LiveSessionPolicy";
 // ============================================
 
 const dateTimeSchema = z.iso.datetime({
-    offset: true,
+  offset: true,
 });
 
-const positiveIntegerSchema = z
-    .number()
-    .int()
-    .positive()
-    .max(Number.MAX_SAFE_INTEGER);
+const positiveIntegerSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 
 const sessionPriceSchema = z
-    .number()
-    .int()
-    .min(
-        LiveSessionPolicy.MIN_PRICE,
-        "Live session price must be at least 100 paise",
-    )
-    .max(Number.MAX_SAFE_INTEGER);
+  .number()
+  .int()
+  .min(LiveSessionPolicy.MIN_PRICE, "Live session price must be at least 100 paise")
+  .max(Number.MAX_SAFE_INTEGER);
 
 const participantCapacitySchema = z
-    .number()
-    .int()
-    .min(1)
-    .max(
-        LiveSessionPolicy.MAX_PARTICIPANTS,
-        "A maximum of 25 learners is permitted",
-    );
+  .number()
+  .int()
+  .min(1)
+  .max(LiveSessionPolicy.MAX_PARTICIPANTS, "A maximum of 25 learners is permitted");
 
-const sessionTextListSchema = z
-    .array(
-        z.string()
-            .trim()
-            .min(1)
-            .max(500),
-    )
-    .max(30);
+const sessionTextListSchema = z.array(z.string().trim().min(1).max(500)).max(30);
 
 // ============================================
 // CREATE SESSION BODY
 // ============================================
 
-export const createLiveSessionBodySchema =
-    z.object({
-        categoryId: mongoIdSchema,
+export const createLiveSessionBodySchema = z
+  .object({
+    categoryId: mongoIdSchema,
 
-        title: z
-            .string()
-            .trim()
-            .min(3)
-            .max(150),
+    title: z.string().trim().min(3).max(150),
 
-        description: z
-            .string()
-            .trim()
-            .min(10)
-            .max(5000),
+    description: z.string().trim().min(10).max(5000),
 
-        language: z
-            .string()
-            .trim()
-            .min(2)
-            .max(50),
+    language: z.string().trim().min(2).max(50),
 
-        objectives:
-            sessionTextListSchema.optional(),
+    objectives: sessionTextListSchema.optional(),
 
-        requirements:
-            sessionTextListSchema.optional(),
+    requirements: sessionTextListSchema.optional(),
 
-        price: sessionPriceSchema,
+    price: sessionPriceSchema,
 
-        scheduledStartAt: dateTimeSchema,
+    scheduledStartAt: dateTimeSchema,
 
-        durationMinutes:
-            positiveIntegerSchema,
+    durationMinutes: positiveIntegerSchema,
 
-        maxParticipants:
-            participantCapacitySchema,
-    }).strict();
+    maxParticipants: participantCapacitySchema,
+  })
+  .strict();
 
 // ============================================
 // UPDATE SESSION BODY
 // ============================================
 
-export const updateLiveSessionBodySchema =
-    createLiveSessionBodySchema
-        .partial()
-        .refine(
-            (data) =>
-                Object.values(data).some(
-                    (value) => value !== undefined,
-                ),
-            {
-                message:
-                    "At least one live session field must be provided",
-            },
-        );
+export const updateLiveSessionBodySchema = createLiveSessionBodySchema
+  .partial()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "At least one live session field must be provided",
+  });
 
 // ============================================
 // SESSION ID PARAMS
 // ============================================
 
-export const liveSessionIdParamsSchema =
-    z.object({
-        liveSessionId: mongoIdSchema,
-    }).strict();
+export const liveSessionIdParamsSchema = z
+  .object({
+    liveSessionId: mongoIdSchema,
+  })
+  .strict();
 
 // ============================================
 // PAGINATION
 // ============================================
 
 const paginationSchema = z.object({
-    page: z
-        .string()
-        .regex(/^[1-9]\d*$/, "Invalid page")
-        .transform(Number)
-        .pipe(
-            z.number()
-                .int()
-                .min(1)
-                .max(100000),
-        )
-        .default(1),
+  page: z
+    .string()
+    .regex(/^[1-9]\d*$/, "Invalid page")
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(100000))
+    .default(1),
 
-    limit: z
-        .string()
-        .regex(/^[1-9]\d*$/, "Invalid limit")
-        .transform(Number)
-        .pipe(
-            z.number()
-                .int()
-                .min(1)
-                .max(50),
-        )
-        .default(10),
+  limit: z
+    .string()
+    .regex(/^[1-9]\d*$/, "Invalid limit")
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(50))
+    .default(10),
 });
 
 // ============================================
 // TEACHER SESSION LIST QUERY
 // ============================================
 
-export const getTeacherLiveSessionsQuerySchema =
-    paginationSchema
-        .extend({
-            search: z
-                .string()
-                .trim()
-                .max(150)
-                .optional(),
+export const getTeacherLiveSessionsQuerySchema = paginationSchema
+  .extend({
+    search: z.string().trim().max(150).optional(),
 
-            categoryId:
-                mongoIdSchema.optional(),
+    categoryId: mongoIdSchema.optional(),
 
-            status: z
-                .enum(LiveSessionStatus)
-                .optional(),
+    status: z.enum(LiveSessionStatus).optional(),
 
-            completionStatus: z
-                .enum(LiveSessionCompletionStatus)
-                .optional(),
+    completionStatus: z.enum(LiveSessionCompletionStatus).optional(),
 
-            scheduledFrom:
-                dateTimeSchema.optional(),
+    scheduledFrom: dateTimeSchema.optional(),
 
-            scheduledTo:
-                dateTimeSchema.optional(),
-        })
-        .strict()
-        .refine(
-            (query) =>
-                query.scheduledFrom === undefined ||
-                query.scheduledTo === undefined ||
-                new Date(query.scheduledFrom).getTime() <=
-                new Date(query.scheduledTo).getTime(),
-            {
-                message:
-                    "Scheduled from date cannot exceed scheduled to date",
+    scheduledTo: dateTimeSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (query) =>
+      query.scheduledFrom === undefined ||
+      query.scheduledTo === undefined ||
+      new Date(query.scheduledFrom).getTime() <= new Date(query.scheduledTo).getTime(),
+    {
+      message: "Scheduled from date cannot exceed scheduled to date",
 
-                path: ["scheduledFrom"],
-            },
-        );
+      path: ["scheduledFrom"],
+    },
+  );
 
 // ============================================
 // COMBINED REQUEST SCHEMAS
 // ============================================
 
-export const createLiveSessionSchema =
-    z.object({
-        body: createLiveSessionBodySchema,
-    });
+export const createLiveSessionSchema = z.object({
+  body: createLiveSessionBodySchema,
+});
 
-export const updateLiveSessionSchema =
-    z.object({
-        params: liveSessionIdParamsSchema,
+export const updateLiveSessionSchema = z.object({
+  params: liveSessionIdParamsSchema,
 
-        body: updateLiveSessionBodySchema,
-    });
+  body: updateLiveSessionBodySchema,
+});
 
-export const publishLiveSessionSchema =
-    z.object({
-        params: liveSessionIdParamsSchema,
+export const publishLiveSessionSchema = z.object({
+  params: liveSessionIdParamsSchema,
 
-        body: z.object({})
-            .strict()
-            .optional(),
-    });
+  body: z.object({}).strict().optional(),
+});
 
-export const getTeacherLiveSessionDetailsSchema =
-    z.object({
-        params: liveSessionIdParamsSchema,
-    });
+export const getTeacherLiveSessionDetailsSchema = z.object({
+  params: liveSessionIdParamsSchema,
+});
 
-export const getTeacherLiveSessionsSchema =
-    z.object({
-        query: getTeacherLiveSessionsQuerySchema,
-    });
+export const getTeacherLiveSessionsSchema = z.object({
+  query: getTeacherLiveSessionsQuerySchema,
+});
 
 // ============================================
 // CANCEL LIVE SESSION
 // ============================================
 
-export const cancelLiveSessionBodySchema =
-    z.strictObject({
+export const cancelLiveSessionBodySchema = z.strictObject({
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Cancellation reason is required")
+    .max(500, "Cancellation reason cannot exceed 500 characters"),
+});
 
-        reason:
-            z.string()
-                .trim()
-                .min(
-                    1,
-                    "Cancellation reason is required",
-                )
-                .max(
-                    500,
-                    "Cancellation reason cannot exceed 500 characters",
-                ),
-    });
+export const cancelLiveSessionSchema = z.object({
+  params: liveSessionIdParamsSchema,
 
-export const cancelLiveSessionSchema =
-    z.object({
-
-        params:
-            liveSessionIdParamsSchema,
-
-        body:
-            cancelLiveSessionBodySchema,
-    });
+  body: cancelLiveSessionBodySchema,
+});

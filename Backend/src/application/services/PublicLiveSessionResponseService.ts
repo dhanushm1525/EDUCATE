@@ -16,197 +16,114 @@ import { PublicLiveSessionResponseDTO } from "../dtos/liveSessions/PublicLiveSes
 
 import { PublicLiveSessionResponseMapper } from "../mappers/PublicLiveSessionResponseMapper";
 
-export class PublicLiveSessionResponseService
-    implements IPublicLiveSessionResponseService {
+export class PublicLiveSessionResponseService implements IPublicLiveSessionResponseService {
+  constructor(
+    private readonly _userRepository: IUserRepository,
 
-    constructor(
+    private readonly _categoryRepository: ICategoryRepository,
 
-        private readonly _userRepository:
-            IUserRepository,
+    private readonly _storageService: IStorageService,
+  ) {}
 
-        private readonly _categoryRepository:
-            ICategoryRepository,
+  async toDTO(session: LiveSession): Promise<PublicLiveSessionResponseDTO> {
+    const responses = await this.toDTOList([session]);
 
-        private readonly _storageService:
-            IStorageService,
+    return responses[0];
+  }
 
-    ) { }
-
-    async toDTO(
-        session: LiveSession,
-    ): Promise<PublicLiveSessionResponseDTO> {
-
-        const responses =
-            await this.toDTOList([session]);
-
-        return responses[0];
+  async toDTOList(sessions: LiveSession[]): Promise<PublicLiveSessionResponseDTO[]> {
+    if (sessions.length === 0) {
+      return [];
     }
 
-    async toDTOList(
-        sessions: LiveSession[],
-    ): Promise<PublicLiveSessionResponseDTO[]> {
+    const teacherIds = [...new Set(sessions.map((session) => session.teacherId))];
 
-        if (sessions.length === 0) {
-            return [];
-        }
+    const categoryIds = [...new Set(sessions.map((session) => session.categoryId))];
 
-        const teacherIds = [
-            ...new Set(
-                sessions.map(
-                    (session) => session.teacherId,
-                ),
-            ),
-        ];
+    const [teachers, categories] = await Promise.all([
+      this._userRepository.findByIds(teacherIds),
 
-        const categoryIds = [
-            ...new Set(
-                sessions.map(
-                    (session) => session.categoryId,
-                ),
-            ),
-        ];
+      this._categoryRepository.findByIds(categoryIds),
+    ]);
 
-        const [teachers, categories] =
-            await Promise.all([
+    const teacherMap = this.createTeacherMap(teachers);
 
-                this._userRepository.findByIds(
-                    teacherIds,
-                ),
+    const categoryMap = this.createCategoryMap(categories);
 
-                this._categoryRepository.findByIds(
-                    categoryIds,
-                ),
+    const mediaUrlCache = new Map<string, Promise<string | null>>();
 
-            ]);
+    return Promise.all(
+      sessions.map(async (session) => {
+        const teacher = teacherMap.get(session.teacherId);
 
-        const teacherMap =
-            this.createTeacherMap(teachers);
+        const category = categoryMap.get(session.categoryId);
 
-        const categoryMap =
-            this.createCategoryMap(categories);
+        const [thumbnailUrl, teacherProfileImageUrl] = await Promise.all([
+          this.resolveMediaUrl(session.thumbnailKey, mediaUrlCache),
 
-        const mediaUrlCache =
-            new Map<string, Promise<string | null>>();
+          this.resolveMediaUrl(teacher?.avatar, mediaUrlCache),
+        ]);
 
-        return Promise.all(
+        return PublicLiveSessionResponseMapper.toDTO(session, {
+          teacher,
+          category,
+          thumbnailUrl,
+          teacherProfileImageUrl,
+        });
+      }),
+    );
+  }
 
-            sessions.map(async (session) => {
+  private createTeacherMap(teachers: User[]): Map<string, User> {
+    const teacherMap = new Map<string, User>();
 
-                const teacher =
-                    teacherMap.get(
-                        session.teacherId,
-                    );
-
-                const category =
-                    categoryMap.get(
-                        session.categoryId,
-                    );
-
-                const [
-                    thumbnailUrl,
-                    teacherProfileImageUrl,
-                ] = await Promise.all([
-
-                    this.resolveMediaUrl(
-                        session.thumbnailKey,
-                        mediaUrlCache,
-                    ),
-
-                    this.resolveMediaUrl(
-                        teacher?.avatar,
-                        mediaUrlCache,
-                    ),
-
-                ]);
-
-                return PublicLiveSessionResponseMapper
-                    .toDTO(session, {
-                        teacher,
-                        category,
-                        thumbnailUrl,
-                        teacherProfileImageUrl,
-                    });
-
-            }),
-
-        );
+    for (const teacher of teachers) {
+      if (teacher.id) {
+        teacherMap.set(teacher.id, teacher);
+      }
     }
 
-    private createTeacherMap(
-        teachers: User[],
-    ): Map<string, User> {
+    return teacherMap;
+  }
 
-        const teacherMap =
-            new Map<string, User>();
+  private createCategoryMap(categories: Category[]): Map<string, Category> {
+    const categoryMap = new Map<string, Category>();
 
-        for (const teacher of teachers) {
-
-            if (teacher.id) {
-
-                teacherMap.set(
-                    teacher.id,
-                    teacher,
-                );
-            }
-        }
-
-        return teacherMap;
+    for (const category of categories) {
+      if (category.categoryId) {
+        categoryMap.set(category.categoryId, category);
+      }
     }
 
-    private createCategoryMap(
-        categories: Category[],
-    ): Map<string, Category> {
+    return categoryMap;
+  }
 
-        const categoryMap =
-            new Map<string, Category>();
+  private resolveMediaUrl(
+    key: string | undefined,
 
-        for (const category of categories) {
-
-            if (category.categoryId) {
-
-                categoryMap.set(
-                    category.categoryId,
-                    category,
-                );
-            }
-        }
-
-        return categoryMap;
+    cache: Map<string, Promise<string | null>>,
+  ): Promise<string | null> {
+    if (!key) {
+      return Promise.resolve(null);
     }
 
-    private resolveMediaUrl(
-        key: string | undefined,
+    // Existing externally hosted avatars,
+    // such as Google profile images.
 
-        cache: Map<
-            string,
-            Promise<string | null>
-        >,
-
-    ): Promise<string | null> {
-
-        if (!key) {
-            return Promise.resolve(null);
-        }
-
-        // Existing externally hosted avatars,
-        // such as Google profile images.
-
-        if (key.startsWith("https://")) {
-            return Promise.resolve(key);
-        }
-
-        const cachedUrl = cache.get(key);
-
-        if (cachedUrl) {
-            return cachedUrl;
-        }
-
-        const urlPromise =
-            this._storageService
-                .generateDownloadUrl(key);
-
-        cache.set(key, urlPromise);
-
-        return urlPromise;
+    if (key.startsWith("https://")) {
+      return Promise.resolve(key);
     }
+
+    const cachedUrl = cache.get(key);
+
+    if (cachedUrl) {
+      return cachedUrl;
+    }
+
+    const urlPromise = this._storageService.generateDownloadUrl(key);
+
+    cache.set(key, urlPromise);
+
+    return urlPromise;
+  }
 }

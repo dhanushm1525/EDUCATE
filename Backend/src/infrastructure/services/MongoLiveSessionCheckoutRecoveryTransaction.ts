@@ -1,10 +1,10 @@
 import mongoose, { ClientSession } from "mongoose";
 
 import {
-    CheckoutRecoveryResult,
-    FailExpiredCheckoutInput,
-    ILiveSessionCheckoutRecoveryTransaction,
-    MarkCheckoutForReconciliationInput,
+  CheckoutRecoveryResult,
+  FailExpiredCheckoutInput,
+  ILiveSessionCheckoutRecoveryTransaction,
+  MarkCheckoutForReconciliationInput,
 } from "../../application/interfaces/services/ILiveSessionCheckoutRecoveryTransaction";
 
 import type { RazorpayOrder } from "../../application/interfaces/services/IPaymentGateway";
@@ -27,419 +27,316 @@ import { AppError } from "../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
-export class MongoLiveSessionCheckoutRecoveryTransaction
-    implements ILiveSessionCheckoutRecoveryTransaction {
+export class MongoLiveSessionCheckoutRecoveryTransaction implements ILiveSessionCheckoutRecoveryTransaction {
+  // ============================================
+  // SAFELY FAIL EXPIRED UNUSED CHECKOUT
+  // ============================================
 
-    // ============================================
-    // SAFELY FAIL EXPIRED UNUSED CHECKOUT
-    // ============================================
+  async failExpiredClaim(input: FailExpiredCheckoutInput): Promise<CheckoutRecoveryResult> {
+    this.validateId(input.checkoutIntentId);
 
-    async failExpiredClaim(
-        input: FailExpiredCheckoutInput,
-    ): Promise<CheckoutRecoveryResult> {
+    return this.runTransaction(async (session) => {
+      const now = new Date();
 
-        this.validateId(input.checkoutIntentId);
+      const document = await LiveSessionCheckoutIntentModel.findById(
+        input.checkoutIntentId,
+      ).session(session);
 
-        return this.runTransaction(
-            async (session) => {
+      if (!document) {
+        return { changed: false };
+      }
 
-                const now = new Date();
+      const intent = LiveSessionCheckoutIntentPersistenceMapper.toDomain(document);
 
-                const document =
-                    await LiveSessionCheckoutIntentModel
-                        .findById(input.checkoutIntentId)
-                        .session(session);
+      // ============================================
+      // VERIFY SAFE FAILURE ELIGIBILITY
+      // ============================================
 
-                if (!document) {
-                    return { changed: false };
-                }
+      if (
+        !LiveSessionCheckoutIntentPolicy.canFailBeforeGatewayRequest(intent) ||
+        !LiveSessionCheckoutIntentPolicy.isReservationExpired(intent, now)
+      ) {
+        return { changed: false };
+      }
 
-                const intent =
-                    LiveSessionCheckoutIntentPersistenceMapper
-                        .toDomain(document);
+      // ============================================
+      // DETACH CHECKOUT FROM EXPIRED BOOKING
+      // ============================================
 
-                // ============================================
-                // VERIFY SAFE FAILURE ELIGIBILITY
-                // ============================================
+      const detachedBooking = await LiveSessionBookingModel.findOneAndUpdate(
+        {
+          _id: document.bookingId,
 
-                if (
-                    !LiveSessionCheckoutIntentPolicy
-                        .canFailBeforeGatewayRequest(intent) ||
+          userId: document.userId,
 
-                    !LiveSessionCheckoutIntentPolicy
-                        .isReservationExpired(intent, now)
-                ) {
+          liveSessionId: document.liveSessionId,
 
-                    return { changed: false };
-                }
+          reservationAttemptId: document.reservationAttemptId,
 
-                // ============================================
-                // DETACH CHECKOUT FROM EXPIRED BOOKING
-                // ============================================
+          checkoutIntentId: document._id,
 
-                const detachedBooking =
-                    await LiveSessionBookingModel.findOneAndUpdate(
-                        {
-                            _id: document.bookingId,
+          status: LiveSessionBookingStatus.EXPIRED,
 
-                            userId: document.userId,
+          amount: document.amount,
 
-                            liveSessionId: document.liveSessionId,
+          currency: document.currency,
 
-                            reservationAttemptId:
-                                document.reservationAttemptId,
+          reservationExpiresAt: {
+            $eq: document.reservationExpiresAt,
+            $lte: now,
+          },
 
-                            checkoutIntentId: document._id,
+          paymentId: {
+            $exists: false,
+          },
 
-                            status:
-                                LiveSessionBookingStatus.EXPIRED,
+          bookedAt: {
+            $exists: false,
+          },
 
-                            amount: document.amount,
+          refundedAt: {
+            $exists: false,
+          },
+        },
+        {
+          $unset: {
+            checkoutIntentId: "",
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
 
-                            currency: document.currency,
+      if (!detachedBooking) {
+        return { changed: false };
+      }
 
-                            reservationExpiresAt: {
-                                $eq: document.reservationExpiresAt,
-                                $lte: now,
-                            },
+      // ============================================
+      // MARK CHECKOUT AS FAILED
+      // ============================================
 
-                            paymentId: {
-                                $exists: false,
-                            },
+      const failedIntent = await LiveSessionCheckoutIntentModel.findOneAndUpdate(
+        {
+          _id: document._id,
 
-                            bookedAt: {
-                                $exists: false,
-                            },
+          status: LiveSessionCheckoutIntentStatus.CLAIMED,
 
-                            refundedAt: {
-                                $exists: false,
-                            },
-                        },
-                        {
-                            $unset: {
-                                checkoutIntentId: "",
-                            },
-                        },
-                        {
-                            new: true,
-                            runValidators: true,
-                            session,
-                        },
-                    );
+          gatewayRequestStartedAt: {
+            $exists: false,
+          },
 
-                if (!detachedBooking) {
+          razorpayOrderId: {
+            $exists: false,
+          },
 
-                    return { changed: false };
-                }
+          paymentId: {
+            $exists: false,
+          },
 
-                // ============================================
-                // MARK CHECKOUT AS FAILED
-                // ============================================
+          reservationExpiresAt: {
+            $lte: now,
+          },
+        },
+        {
+          $set: {
+            status: LiveSessionCheckoutIntentStatus.FAILED,
 
-                const failedIntent =
-                    await LiveSessionCheckoutIntentModel
-                        .findOneAndUpdate(
-                            {
-                                _id: document._id,
+            failedAt: now,
 
-                                status:
-                                    LiveSessionCheckoutIntentStatus.CLAIMED,
+            failureReason: "Reservation expired before gateway authorization",
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
 
-                                gatewayRequestStartedAt: {
-                                    $exists: false,
-                                },
+      if (!failedIntent) {
+        throw new AppError("Unable to safely fail expired checkout", HttpStatusCode.CONFLICT);
+      }
 
-                                razorpayOrderId: {
-                                    $exists: false,
-                                },
+      return { changed: true };
+    });
+  }
 
-                                paymentId: {
-                                    $exists: false,
-                                },
+  // ============================================
+  // MARK UNCERTAIN CHECKOUT FOR RECONCILIATION
+  // ============================================
 
-                                reservationExpiresAt: {
-                                    $lte: now,
-                                },
-                            },
-                            {
-                                $set: {
-                                    status:
-                                        LiveSessionCheckoutIntentStatus.FAILED,
+  async markForReconciliation(
+    input: MarkCheckoutForReconciliationInput,
+  ): Promise<CheckoutRecoveryResult> {
+    this.validateId(input.checkoutIntentId);
 
-                                    failedAt: now,
+    const reason = input.reason.trim().slice(0, 1000);
 
-                                    failureReason:
-                                        "Reservation expired before gateway authorization",
-                                },
-                            },
-                            {
-                                new: true,
-                                runValidators: true,
-                                session,
-                            },
-                        );
+    if (!reason) {
+      throw new AppError("Checkout recovery reason is required", HttpStatusCode.BAD_REQUEST);
+    }
 
-                if (!failedIntent) {
+    return this.runTransaction(async (session) => {
+      const document = await LiveSessionCheckoutIntentModel.findById(
+        input.checkoutIntentId,
+      ).session(session);
 
-                    throw new AppError(
-                        "Unable to safely fail expired checkout",
-                        HttpStatusCode.CONFLICT,
-                    );
-                }
+      if (!document) {
+        return { changed: false };
+      }
 
-                return { changed: true };
-            },
+      const intent = LiveSessionCheckoutIntentPersistenceMapper.toDomain(document);
+
+      // ============================================
+      // PROTECT RESOLVED CHECKOUT STATES
+      // ============================================
+
+      if (!LiveSessionCheckoutIntentPolicy.requiresReconciliation(intent)) {
+        return { changed: false };
+      }
+
+      if (!intent.gatewayRequestStartedAt || intent.paymentId !== undefined) {
+        throw new AppError(
+          "Invalid checkout reconciliation state",
+          HttpStatusCode.INTERNAL_SERVER_ERROR,
         );
-    }
+      }
 
-    // ============================================
-    // MARK UNCERTAIN CHECKOUT FOR RECONCILIATION
-    // ============================================
+      // ============================================
+      // VALIDATE KNOWN GATEWAY ORDER
+      // ============================================
 
-    async markForReconciliation(
-        input: MarkCheckoutForReconciliationInput,
-    ): Promise<CheckoutRecoveryResult> {
+      const knownOrderId = this.resolveKnownOrderId(intent, input.razorpayOrder);
 
-        this.validateId(input.checkoutIntentId);
+      // ============================================
+      // HANDLE REPEATED RECOVERY REQUEST
+      // ============================================
 
-        const reason = input.reason.trim().slice(0, 1000);
+      if (
+        intent.status === LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED &&
+        intent.razorpayOrderId === knownOrderId &&
+        intent.reconciliationRequiredAt
+      ) {
+        return { changed: false };
+      }
 
-        if (!reason) {
+      const now = new Date();
 
-            throw new AppError(
-                "Checkout recovery reason is required",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+      // ============================================
+      // UPDATE CHECKOUT STATE
+      // ============================================
 
-        return this.runTransaction(
-            async (session) => {
+      const updatedIntent = await LiveSessionCheckoutIntentModel.findOneAndUpdate(
+        {
+          _id: document._id,
 
-                const document =
-                    await LiveSessionCheckoutIntentModel
-                        .findById(input.checkoutIntentId)
-                        .session(session);
+          status: intent.status,
 
-                if (!document) {
-                    return { changed: false };
+          gatewayRequestStartedAt: intent.gatewayRequestStartedAt,
+
+          paymentId: {
+            $exists: false,
+          },
+
+          razorpayOrderId:
+            intent.razorpayOrderId === undefined ? { $exists: false } : intent.razorpayOrderId,
+        },
+        {
+          $set: {
+            status: LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED,
+
+            reconciliationRequiredAt: intent.reconciliationRequiredAt ?? now,
+
+            failureReason: reason,
+
+            ...(knownOrderId !== undefined
+              ? {
+                  razorpayOrderId: knownOrderId,
                 }
+              : {}),
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
 
-                const intent =
-                    LiveSessionCheckoutIntentPersistenceMapper
-                        .toDomain(document);
-
-                // ============================================
-                // PROTECT RESOLVED CHECKOUT STATES
-                // ============================================
-
-                if (
-                    !LiveSessionCheckoutIntentPolicy
-                        .requiresReconciliation(intent)
-                ) {
-
-                    return { changed: false };
-                }
-
-                if (
-                    !intent.gatewayRequestStartedAt ||
-
-                    intent.paymentId !== undefined
-                ) {
-
-                    throw new AppError(
-                        "Invalid checkout reconciliation state",
-                        HttpStatusCode.INTERNAL_SERVER_ERROR,
-                    );
-                }
-
-                // ============================================
-                // VALIDATE KNOWN GATEWAY ORDER
-                // ============================================
-
-                const knownOrderId =
-                    this.resolveKnownOrderId(
-                        intent,
-                        input.razorpayOrder,
-                    );
-
-                // ============================================
-                // HANDLE REPEATED RECOVERY REQUEST
-                // ============================================
-
-                if (
-                    intent.status ===
-                        LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED &&
-
-                    intent.razorpayOrderId === knownOrderId &&
-
-                    intent.reconciliationRequiredAt
-                ) {
-
-                    return { changed: false };
-                }
-
-                const now = new Date();
-
-                // ============================================
-                // UPDATE CHECKOUT STATE
-                // ============================================
-
-                const updatedIntent =
-                    await LiveSessionCheckoutIntentModel
-                        .findOneAndUpdate(
-                            {
-                                _id: document._id,
-
-                                status: intent.status,
-
-                                gatewayRequestStartedAt:
-                                    intent.gatewayRequestStartedAt,
-
-                                paymentId: {
-                                    $exists: false,
-                                },
-
-                                razorpayOrderId:
-                                    intent.razorpayOrderId === undefined
-                                        ? { $exists: false }
-                                        : intent.razorpayOrderId,
-                            },
-                            {
-                                $set: {
-                                    status:
-                                        LiveSessionCheckoutIntentStatus.RECONCILIATION_REQUIRED,
-
-                                    reconciliationRequiredAt:
-                                        intent.reconciliationRequiredAt ?? now,
-
-                                    failureReason: reason,
-
-                                    ...(knownOrderId !== undefined
-                                        ? {
-                                            razorpayOrderId: knownOrderId,
-                                        }
-                                        : {}),
-                                },
-                            },
-                            {
-                                new: true,
-                                runValidators: true,
-                                session,
-                            },
-                        );
-
-                if (!updatedIntent) {
-
-                    throw new AppError(
-                        "Unable to update checkout reconciliation state",
-                        HttpStatusCode.CONFLICT,
-                    );
-                }
-
-                return { changed: true };
-            },
+      if (!updatedIntent) {
+        throw new AppError(
+          "Unable to update checkout reconciliation state",
+          HttpStatusCode.CONFLICT,
         );
+      }
+
+      return { changed: true };
+    });
+  }
+
+  // ============================================
+  // VALIDATE AND RESOLVE GATEWAY ORDER IDENTITY
+  // ============================================
+
+  private resolveKnownOrderId(
+    intent: LiveSessionCheckoutIntent,
+    razorpayOrder?: RazorpayOrder,
+  ): string | undefined {
+    if (!razorpayOrder) {
+      return intent.razorpayOrderId;
     }
 
-    // ============================================
-    // VALIDATE AND RESOLVE GATEWAY ORDER IDENTITY
-    // ============================================
-
-    private resolveKnownOrderId(
-        intent: LiveSessionCheckoutIntent,
-        razorpayOrder?: RazorpayOrder,
-    ): string | undefined {
-
-        if (!razorpayOrder) {
-
-            return intent.razorpayOrderId;
-        }
-
-        if (
-            typeof razorpayOrder.id !== "string" ||
-
-            !/^order_[a-zA-Z0-9]+$/.test(razorpayOrder.id) ||
-
-            razorpayOrder.amount !== intent.amount ||
-
-            razorpayOrder.currency !== intent.currency ||
-
-            razorpayOrder.receipt !== intent.receipt
-        ) {
-
-            throw new AppError(
-                "Gateway order does not match checkout intent",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-
-        if (
-            intent.razorpayOrderId !== undefined &&
-
-            intent.razorpayOrderId !== razorpayOrder.id
-        ) {
-
-            throw new AppError(
-                "Conflicting gateway order identity",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-
-        return razorpayOrder.id;
+    if (
+      typeof razorpayOrder.id !== "string" ||
+      !/^order_[a-zA-Z0-9]+$/.test(razorpayOrder.id) ||
+      razorpayOrder.amount !== intent.amount ||
+      razorpayOrder.currency !== intent.currency ||
+      razorpayOrder.receipt !== intent.receipt
+    ) {
+      throw new AppError("Gateway order does not match checkout intent", HttpStatusCode.CONFLICT);
     }
 
-    // ============================================
-    // VALIDATE CHECKOUT ID
-    // ============================================
-
-    private validateId(id: string): void {
-
-        if (
-            typeof id !== "string" ||
-
-            !/^[a-fA-F0-9]{24}$/.test(id)
-        ) {
-
-            throw new AppError(
-                "Invalid checkout intent identity",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+    if (intent.razorpayOrderId !== undefined && intent.razorpayOrderId !== razorpayOrder.id) {
+      throw new AppError("Conflicting gateway order identity", HttpStatusCode.CONFLICT);
     }
 
-    // ============================================
-    // SHARED TRANSACTION EXECUTION
-    // ============================================
+    return razorpayOrder.id;
+  }
 
-    private async runTransaction<T>(
-        operation: (
-            session: ClientSession,
-        ) => Promise<T>,
-    ): Promise<T> {
+  // ============================================
+  // VALIDATE CHECKOUT ID
+  // ============================================
 
-        const session =
-            await mongoose.startSession();
-
-        try {
-
-            return await session.withTransaction(
-                async () => operation(session),
-                {
-                    readConcern: {
-                        level: "snapshot",
-                    },
-
-                    writeConcern: {
-                        w: "majority",
-                    },
-
-                    readPreference: "primary",
-                },
-            );
-
-        } finally {
-
-            await session.endSession();
-        }
+  private validateId(id: string): void {
+    if (typeof id !== "string" || !/^[a-fA-F0-9]{24}$/.test(id)) {
+      throw new AppError("Invalid checkout intent identity", HttpStatusCode.BAD_REQUEST);
     }
+  }
+
+  // ============================================
+  // SHARED TRANSACTION EXECUTION
+  // ============================================
+
+  private async runTransaction<T>(operation: (session: ClientSession) => Promise<T>): Promise<T> {
+    const session = await mongoose.startSession();
+
+    try {
+      return await session.withTransaction(async () => operation(session), {
+        readConcern: {
+          level: "snapshot",
+        },
+
+        writeConcern: {
+          w: "majority",
+        },
+
+        readPreference: "primary",
+      });
+    } finally {
+      await session.endSession();
+    }
+  }
 }

@@ -7,73 +7,60 @@ import { roleMiddleware } from "../middlewares/roleMiddleware";
 import { validate } from "../middlewares/validationMiddleware";
 
 import {
-    createPaymentOrderSchema,
-    verifyPaymentSchema,
+  createPaymentOrderSchema,
+  verifyPaymentSchema,
 } from "../../shared/schema/payment/paymentSchema";
 
 import type { RouteDependencies } from "./routeDependencies";
 
 export const createPaymentRoutes = (
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "payments"
-    >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "payments">,
 ) => {
+  const router = Router();
 
-    const router = Router();
+  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
 
-    const learnerRoles = [
-        UserRole.STUDENT,
-        UserRole.TEACHER,
-    ];
+  // ============================================
+  // RAZORPAY WEBHOOK
+  // ============================================
 
-    // ============================================
-    // RAZORPAY WEBHOOK
-    // ============================================
+  router.post(
+    "/webhook",
 
-    router.post(
-        "/webhook",
+    dependencies.payments.webhook.handle.bind(dependencies.payments.webhook),
+  );
 
-        dependencies.payments.webhook.handle.bind(
-            dependencies.payments.webhook,
-        ),
-    );
+  // ============================================
+  // CREATE PAYMENT ORDER
+  // ============================================
 
-    // ============================================
-    // CREATE PAYMENT ORDER
-    // ============================================
+  router.post(
+    "/courses/:courseId/order",
 
-    router.post(
-        "/courses/:courseId/order",
+    dependencies.authenticateUser,
 
-        dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
 
-        roleMiddleware(learnerRoles),
+    validate(createPaymentOrderSchema),
 
-        validate(createPaymentOrderSchema),
+    dependencies.payments.createOrder.handle.bind(dependencies.payments.createOrder),
+  );
 
-        dependencies.payments.createOrder.handle.bind(
-            dependencies.payments.createOrder,
-        ),
-    );
+  // ============================================
+  // VERIFY PAYMENT
+  // ============================================
 
-    // ============================================
-    // VERIFY PAYMENT
-    // ============================================
+  router.post(
+    "/verify",
 
-    router.post(
-        "/verify",
+    dependencies.authenticateUser,
 
-        dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
 
-        roleMiddleware(learnerRoles),
+    validate(verifyPaymentSchema),
 
-        validate(verifyPaymentSchema),
+    dependencies.payments.verify.handle.bind(dependencies.payments.verify),
+  );
 
-        dependencies.payments.verify.handle.bind(
-            dependencies.payments.verify,
-        ),
-    );
-
-    return router;
+  return router;
 };

@@ -1,8 +1,7 @@
 import { LiveSessionBookingResponseDTO } from "./LiveSessionBookingResponseDTO";
 
 export interface CancelLiveSessionReservationDTO {
+  booking: LiveSessionBookingResponseDTO;
 
-    booking: LiveSessionBookingResponseDTO;
-
-    alreadyReleased: boolean;
+  alreadyReleased: boolean;
 }

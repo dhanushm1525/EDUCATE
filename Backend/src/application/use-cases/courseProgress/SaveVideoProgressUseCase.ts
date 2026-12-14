@@ -1,4 +1,3 @@
-
 import { ICourseProgressRepository } from "../../../domain/repositories/courseRepositories/ICourseProgressRepository";
 import { IEnrollmentRepository } from "../../../domain/repositories/courseRepositories/IEnrollmentRepository";
 import { IChapterRepository } from "../../../domain/repositories/courseRepositories/IChapterRepository";

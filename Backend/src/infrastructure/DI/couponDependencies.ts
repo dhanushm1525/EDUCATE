@@ -1,8 +1,8 @@
 import {
-    couponRepository,
-    couponRedemptionRepository,
-    courseRepository,
-    enrollmentRepository,
+  couponRepository,
+  couponRedemptionRepository,
+  courseRepository,
+  enrollmentRepository,
 } from "./repositoryDependencies";
 
 // Services
@@ -49,103 +49,63 @@ import { GetAvailableCouponsController } from "../../presentation/controllers/co
 
 // ==================== SERVICES ====================
 
-export const paidCourseEligibilityService =
-    new PaidCourseEligibilityService(
-        courseRepository,
-        enrollmentRepository,
-    );
+export const paidCourseEligibilityService = new PaidCourseEligibilityService(
+  courseRepository,
+  enrollmentRepository,
+);
 
-export const couponEligibilityService =
-    new CouponEligibilityService(
-        couponRepository,
-        couponRedemptionRepository,
-    );
+export const couponEligibilityService = new CouponEligibilityService(
+  couponRepository,
+  couponRedemptionRepository,
+);
 
 // ==================== USE CASES ====================
 
-const createCouponUseCase =
-    new CreateCouponUseCase(
-        couponRepository,
-        courseRepository,
-    );
+const createCouponUseCase = new CreateCouponUseCase(couponRepository, courseRepository);
 
-const getCouponsUseCase =
-    new GetCouponsUseCase(
-        couponRepository,
-    );
+const getCouponsUseCase = new GetCouponsUseCase(couponRepository);
 
-const getCouponDetailsUseCase =
-    new GetCouponDetailsUseCase(
-        couponRepository,
-    );
+const getCouponDetailsUseCase = new GetCouponDetailsUseCase(couponRepository);
 
-const updateCouponUseCase =
-    new UpdateCouponUseCase(
-        couponRepository,
-        courseRepository,
-    );
+const updateCouponUseCase = new UpdateCouponUseCase(couponRepository, courseRepository);
 
-const updateCouponStatusUseCase =
-    new UpdateCouponStatusUseCase(
-        couponRepository,
-    );
+const updateCouponStatusUseCase = new UpdateCouponStatusUseCase(couponRepository);
 
-const getCouponRedemptionsUseCase =
-    new GetCouponRedemptionsUseCase(
-        couponRepository,
-        couponRedemptionRepository,
-    );
+const getCouponRedemptionsUseCase = new GetCouponRedemptionsUseCase(
+  couponRepository,
+  couponRedemptionRepository,
+);
 
-const validateCouponUseCase =
-    new ValidateCouponUseCase(
-        paidCourseEligibilityService,
-        couponEligibilityService,
-    );
+const validateCouponUseCase = new ValidateCouponUseCase(
+  paidCourseEligibilityService,
+  couponEligibilityService,
+);
 
-const getAvailableCouponsUseCase =
-    new GetAvailableCouponsUseCase(
-        paidCourseEligibilityService,
-        couponEligibilityService,
-    );
+const getAvailableCouponsUseCase = new GetAvailableCouponsUseCase(
+  paidCourseEligibilityService,
+  couponEligibilityService,
+);
 
 // ==================== CONTROLLERS ====================
 
-export const createCouponController =
-    new CreateCouponController(
-        createCouponUseCase,
-    );
+export const createCouponController = new CreateCouponController(createCouponUseCase);
 
-export const getCouponsController =
-    new GetCouponsController(
-        getCouponsUseCase,
-    );
+export const getCouponsController = new GetCouponsController(getCouponsUseCase);
 
-export const getCouponDetailsController =
-    new GetCouponDetailsController(
-        getCouponDetailsUseCase,
-    );
+export const getCouponDetailsController = new GetCouponDetailsController(getCouponDetailsUseCase);
 
-export const updateCouponController =
-    new UpdateCouponController(
-        updateCouponUseCase,
-    );
+export const updateCouponController = new UpdateCouponController(updateCouponUseCase);
 
-export const updateCouponStatusController =
-    new UpdateCouponStatusController(
-        updateCouponStatusUseCase,
-    );
+export const updateCouponStatusController = new UpdateCouponStatusController(
+  updateCouponStatusUseCase,
+);
 
-export const getCouponRedemptionsController =
-    new GetCouponRedemptionsController(
-        getCouponRedemptionsUseCase,
-    );
+export const getCouponRedemptionsController = new GetCouponRedemptionsController(
+  getCouponRedemptionsUseCase,
+);
 
-export const validateCouponController =
-    new ValidateCouponController(
-        validateCouponUseCase,
-    );
+export const validateCouponController = new ValidateCouponController(validateCouponUseCase);
 
-export const getAvailableCouponsController =
-    new GetAvailableCouponsController(
-        getAvailableCouponsUseCase,
-    );
+export const getAvailableCouponsController = new GetAvailableCouponsController(
+  getAvailableCouponsUseCase,
+);

@@ -1,4 +1,3 @@
-
 export interface ConfirmWrittenAssignmentSubmissionDTO {
-    fileKey: string;
+  fileKey: string;
 }

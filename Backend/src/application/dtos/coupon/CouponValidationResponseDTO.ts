@@ -1,16 +1,16 @@
 import { CouponDiscountType } from "../../../shared/enums/CouponDiscountType";
 
 export interface CouponValidationResponseDTO {
-    couponId: string;
-    couponCode: string;
-    courseId: string;
+  couponId: string;
+  couponCode: string;
+  courseId: string;
 
-    discountType: CouponDiscountType;
-    discountValue: number;
+  discountType: CouponDiscountType;
+  discountValue: number;
 
-    originalAmount: number;
-    discountAmount: number;
-    finalAmount: number;
+  originalAmount: number;
+  discountAmount: number;
+  finalAmount: number;
 
-    currency: "INR";
+  currency: "INR";
 }

@@ -5,91 +5,87 @@ import { LiveSessionCheckoutIntent } from "../../domain/entities/LiveSessionChec
 import { LiveSessionCheckoutIntentDocument } from "../database/models/LiveSessionCheckoutIntentModel";
 
 export class LiveSessionCheckoutIntentPersistenceMapper {
-    static toDomain(
-        document: LiveSessionCheckoutIntentDocument,
-    ): LiveSessionCheckoutIntent {
-        return {
-            checkoutIntentId: document._id.toString(),
+  static toDomain(document: LiveSessionCheckoutIntentDocument): LiveSessionCheckoutIntent {
+    return {
+      checkoutIntentId: document._id.toString(),
 
-            bookingId: document.bookingId.toString(),
+      bookingId: document.bookingId.toString(),
 
-            liveSessionId: document.liveSessionId.toString(),
+      liveSessionId: document.liveSessionId.toString(),
 
-            userId: document.userId.toString(),
+      userId: document.userId.toString(),
 
-            reservationAttemptId: document.reservationAttemptId,
+      reservationAttemptId: document.reservationAttemptId,
 
-            amount: document.amount,
+      amount: document.amount,
 
-            currency: document.currency,
+      currency: document.currency,
 
-            reservationExpiresAt: document.reservationExpiresAt,
+      reservationExpiresAt: document.reservationExpiresAt,
 
-            receipt: document.receipt,
+      receipt: document.receipt,
 
-            razorpayOrderId: document.razorpayOrderId,
+      razorpayOrderId: document.razorpayOrderId,
 
-            paymentId: document.paymentId?.toString(),
+      paymentId: document.paymentId?.toString(),
 
-            status: document.status,
+      status: document.status,
 
-            gatewayRequestStartedAt: document.gatewayRequestStartedAt,
+      gatewayRequestStartedAt: document.gatewayRequestStartedAt,
 
-            orderCreatedAt: document.orderCreatedAt,
+      orderCreatedAt: document.orderCreatedAt,
 
-            completedAt: document.completedAt,
+      completedAt: document.completedAt,
 
-            failedAt: document.failedAt,
+      failedAt: document.failedAt,
 
-            reconciliationRequiredAt: document.reconciliationRequiredAt,
+      reconciliationRequiredAt: document.reconciliationRequiredAt,
 
-            failureReason: document.failureReason,
+      failureReason: document.failureReason,
 
-            createdAt: document.createdAt,
+      createdAt: document.createdAt,
 
-            updatedAt: document.updatedAt,
-        };
-    }
+      updatedAt: document.updatedAt,
+    };
+  }
 
-    static toPersistence(
-        intent: LiveSessionCheckoutIntent,
-    ): Partial<LiveSessionCheckoutIntentDocument> {
-        return {
-            bookingId: new Types.ObjectId(intent.bookingId),
+  static toPersistence(
+    intent: LiveSessionCheckoutIntent,
+  ): Partial<LiveSessionCheckoutIntentDocument> {
+    return {
+      bookingId: new Types.ObjectId(intent.bookingId),
 
-            liveSessionId: new Types.ObjectId(intent.liveSessionId),
+      liveSessionId: new Types.ObjectId(intent.liveSessionId),
 
-            userId: new Types.ObjectId(intent.userId),
+      userId: new Types.ObjectId(intent.userId),
 
-            reservationAttemptId: intent.reservationAttemptId,
+      reservationAttemptId: intent.reservationAttemptId,
 
-            amount: intent.amount,
+      amount: intent.amount,
 
-            currency: intent.currency,
+      currency: intent.currency,
 
-            reservationExpiresAt: intent.reservationExpiresAt,
+      reservationExpiresAt: intent.reservationExpiresAt,
 
-            receipt: intent.receipt,
+      receipt: intent.receipt,
 
-            razorpayOrderId: intent.razorpayOrderId,
+      razorpayOrderId: intent.razorpayOrderId,
 
-            paymentId: intent.paymentId
-                ? new Types.ObjectId(intent.paymentId)
-                : undefined,
+      paymentId: intent.paymentId ? new Types.ObjectId(intent.paymentId) : undefined,
 
-            status: intent.status,
+      status: intent.status,
 
-            gatewayRequestStartedAt: intent.gatewayRequestStartedAt,
+      gatewayRequestStartedAt: intent.gatewayRequestStartedAt,
 
-            orderCreatedAt: intent.orderCreatedAt,
+      orderCreatedAt: intent.orderCreatedAt,
 
-            completedAt: intent.completedAt,
+      completedAt: intent.completedAt,
 
-            failedAt: intent.failedAt,
+      failedAt: intent.failedAt,
 
-            reconciliationRequiredAt: intent.reconciliationRequiredAt,
+      reconciliationRequiredAt: intent.reconciliationRequiredAt,
 
-            failureReason: intent.failureReason,
-        };
-    }
+      failureReason: intent.failureReason,
+    };
+  }
 }

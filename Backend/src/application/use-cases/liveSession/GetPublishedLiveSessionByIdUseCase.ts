@@ -14,88 +14,54 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class GetPublishedLiveSessionByIdUseCase
-    implements IGetPublishedLiveSessionByIdUseCase {
+export class GetPublishedLiveSessionByIdUseCase implements IGetPublishedLiveSessionByIdUseCase {
+  constructor(
+    private readonly _liveSessionRepository: ILiveSessionRepository,
 
-    constructor(
+    private readonly _responseService: IPublicLiveSessionResponseService,
 
-        private readonly _liveSessionRepository:
-            ILiveSessionRepository,
+    private readonly _validationService: LiveSessionValidationService,
+  ) {}
 
-        private readonly _responseService:
-            IPublicLiveSessionResponseService,
+  async execute(liveSessionId: string): Promise<PublicLiveSessionResponseDTO> {
+    // ============================================
+    // VALIDATE SESSION ID
+    // ============================================
 
-        private readonly _validationService:
-            LiveSessionValidationService,
+    this._validationService.validateId(liveSessionId);
 
-    ) { }
+    // ============================================
+    // FIND LIVE SESSION
+    // ============================================
 
-    async execute(
-        liveSessionId: string,
-    ): Promise<PublicLiveSessionResponseDTO> {
+    const session = await this._liveSessionRepository.findById(liveSessionId.toLowerCase());
 
-        // ============================================
-        // VALIDATE SESSION ID
-        // ============================================
+    // ============================================
+    // VALIDATE PUBLIC VISIBILITY
+    // ============================================
 
-        this._validationService.validateId(
-            liveSessionId,
-        );
-
-        // ============================================
-        // FIND LIVE SESSION
-        // ============================================
-
-        const session =
-            await this._liveSessionRepository
-                .findById(
-                    liveSessionId.toLowerCase(),
-                );
-
-        // ============================================
-        // VALIDATE PUBLIC VISIBILITY
-        // ============================================
-
-        if (
-            !session ||
-
-            session.status !==
-                LiveSessionStatus.SCHEDULED ||
-
-            session.scheduledStartAt.getTime() <=
-                Date.now()
-        ) {
-
-            throw new AppError(
-                "Live session not found",
-                HttpStatusCode.NOT_FOUND,
-            );
-        }
-
-        // ============================================
-        // VALIDATE CATEGORY ELIGIBILITY
-        // ============================================
-
-        const isCategoryActive =
-            await this._validationService
-                .isCategoryActive(
-                    session.categoryId,
-                );
-
-        if (!isCategoryActive) {
-
-            throw new AppError(
-                "Live session not found",
-                HttpStatusCode.NOT_FOUND,
-            );
-        }
-
-        // ============================================
-        // BUILD PUBLIC RESPONSE
-        // ============================================
-
-        return this._responseService.toDTO(
-            session,
-        );
+    if (
+      !session ||
+      session.status !== LiveSessionStatus.SCHEDULED ||
+      session.scheduledStartAt.getTime() <= Date.now()
+    ) {
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
     }
+
+    // ============================================
+    // VALIDATE CATEGORY ELIGIBILITY
+    // ============================================
+
+    const isCategoryActive = await this._validationService.isCategoryActive(session.categoryId);
+
+    if (!isCategoryActive) {
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
+    }
+
+    // ============================================
+    // BUILD PUBLIC RESPONSE
+    // ============================================
+
+    return this._responseService.toDTO(session);
+  }
 }

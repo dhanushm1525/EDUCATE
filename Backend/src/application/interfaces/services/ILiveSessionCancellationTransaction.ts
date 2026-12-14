@@ -1,24 +1,19 @@
 export interface CancelLiveSessionInput {
+  liveSessionId: string;
 
-    liveSessionId: string;
+  teacherId: string;
 
-    teacherId: string;
-
-    reason: string;
+  reason: string;
 }
 
 export interface CancelLiveSessionResult {
+  liveSessionId: string;
 
-    liveSessionId: string;
+  refundIds: string[];
 
-    refundIds: string[];
-
-    alreadyCancelled: boolean;
+  alreadyCancelled: boolean;
 }
 
 export interface ILiveSessionCancellationTransaction {
-
-    execute(
-        input: CancelLiveSessionInput,
-    ): Promise<CancelLiveSessionResult>;
+  execute(input: CancelLiveSessionInput): Promise<CancelLiveSessionResult>;
 }

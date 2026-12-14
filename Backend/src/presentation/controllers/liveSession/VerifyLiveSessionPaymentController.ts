@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IVerifyLiveSessionPaymentUseCase } from "../../../application/interfaces/liveSession/IVerifyLiveSessionPaymentUseCase";
 
 import {
-    liveSessionBookingIdParamsSchema,
-    verifyLiveSessionPaymentBodySchema,
+  liveSessionBookingIdParamsSchema,
+  verifyLiveSessionPaymentBodySchema,
 } from "../../../shared/schema/liveSession/liveSessionBookingSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -16,71 +12,40 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class VerifyLiveSessionPaymentController {
+  constructor(private readonly _verifyPaymentUseCase: IVerifyLiveSessionPaymentUseCase) {}
 
-    constructor(
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-        private readonly _verifyPaymentUseCase:
-            IVerifyLiveSessionPaymentUseCase,
+      const { bookingId } = liveSessionBookingIdParamsSchema.parse(req.params);
 
-    ) { }
+      const paymentDetails = verifyLiveSessionPaymentBodySchema.parse(req.body);
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const result = await this._verifyPaymentUseCase.execute({
+        bookingId,
 
-        try {
+        userId: req.user.userId,
 
-            if (!req.user) {
+        ...paymentDetails,
+      });
 
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      res.setHeader("Cache-Control", "no-store");
 
-            const { bookingId } =
-                liveSessionBookingIdParamsSchema.parse(
-                    req.params,
-                );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            const paymentDetails =
-                verifyLiveSessionPaymentBodySchema.parse(
-                    req.body,
-                );
+        message:
+          result.outcome === "confirmed"
+            ? "Live session booking confirmed successfully"
+            : "Payment received but booking could not be confirmed. Refund requested.",
 
-            const result =
-                await this._verifyPaymentUseCase.execute({
-
-                    bookingId,
-
-                    userId:
-                        req.user.userId,
-
-                    ...paymentDetails,
-                });
-
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-
-                success: true,
-
-                message:
-                    result.outcome === "confirmed"
-                        ? "Live session booking confirmed successfully"
-                        : "Payment received but booking could not be confirmed. Refund requested.",
-
-                data: result,
-            });
-
-        } catch (error: unknown) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

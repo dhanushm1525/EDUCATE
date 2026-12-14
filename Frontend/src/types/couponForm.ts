@@ -1,55 +1,44 @@
-import type {
-    CouponDiscountType,
-    CouponVisibility,
-} from "./coupon";
+import type { CouponDiscountType, CouponVisibility } from "./coupon";
 
-export type CouponFormMode =
-    | "create"
-    | "edit";
+export type CouponFormMode = "create" | "edit";
 
-export type CouponScope =
-    | "all"
-    | "specific";
+export type CouponScope = "all" | "specific";
 
 export interface CouponFormValues {
-    code: string;
+  code: string;
 
-    description: string;
+  description: string;
 
-    visibility: CouponVisibility;
+  visibility: CouponVisibility;
 
-    discountType: CouponDiscountType;
+  discountType: CouponDiscountType;
 
-    discountValue: string;
+  discountValue: string;
 
-    minPurchaseAmount: string;
+  minPurchaseAmount: string;
 
-    maxDiscountAmount: string;
+  maxDiscountAmount: string;
 
-    unlimitedUsage: boolean;
+  unlimitedUsage: boolean;
 
-    usageLimit: string;
+  usageLimit: string;
 
-    perUserLimit: string;
+  perUserLimit: string;
 
-    scope: CouponScope;
+  scope: CouponScope;
 
-    applicableCourseIds: string[];
+  applicableCourseIds: string[];
 
-    startsAt: string;
+  startsAt: string;
 
-    expiresAt: string;
+  expiresAt: string;
 
-    isActive: boolean;
+  isActive: boolean;
 }
 
-export type CouponFormErrors = Partial<
-    Record<keyof CouponFormValues, string>
->;
+export type CouponFormErrors = Partial<Record<keyof CouponFormValues, string>>;
 
-export type CouponFormFieldChange = <
-    K extends keyof CouponFormValues,
->(
-    field: K,
-    value: CouponFormValues[K],
+export type CouponFormFieldChange = <K extends keyof CouponFormValues>(
+  field: K,
+  value: CouponFormValues[K],
 ) => void;

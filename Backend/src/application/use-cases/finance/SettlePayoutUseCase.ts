@@ -10,59 +10,42 @@ import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { PayoutPolicy } from "../../../domain/policies/PayoutPolicy";
 
-export class SettlePayoutUseCase
-    implements ISettlePayoutUseCase {
+export class SettlePayoutUseCase implements ISettlePayoutUseCase {
+  constructor(private readonly _settlePayoutTransaction: ISettlePayoutTransaction) {}
 
-    constructor(
-        private readonly _settlePayoutTransaction:
-            ISettlePayoutTransaction,
-    ) { }
+  async execute(
+    adminId: string,
+    payoutId: string,
+    input: SettlePayoutInput,
+  ): Promise<PayoutOperationResponseDTO> {
+    // ============================================
+    // VALIDATE SETTLEMENT REFERENCE
+    // ============================================
 
-    async execute(
-        adminId: string,
-        payoutId: string,
-        input: SettlePayoutInput,
-    ): Promise<PayoutOperationResponseDTO> {
+    const settlementReference = PayoutPolicy.validateSettlementReference(input.settlementReference);
 
-        // ============================================
-        // VALIDATE SETTLEMENT REFERENCE
-        // ============================================
+    // ============================================
+    // SETTLE APPROVED PAYOUT
+    // ============================================
 
-        const settlementReference =
-            PayoutPolicy.validateSettlementReference(
-                input.settlementReference,
-            );
+    const result = await this._settlePayoutTransaction.execute({
+      adminId,
 
-        // ============================================
-        // SETTLE APPROVED PAYOUT
-        // ============================================
+      payoutId,
 
-        const result =
-            await this._settlePayoutTransaction.execute({
-                adminId,
+      settlementReference,
+    });
 
-                payoutId,
+    // ============================================
+    // MAP RESPONSE
+    // ============================================
 
-                settlementReference,
-            });
+    return {
+      payout: FinanceResponseMapper.toPayoutDTO(result.payout),
 
-        // ============================================
-        // MAP RESPONSE
-        // ============================================
+      wallet: FinanceResponseMapper.toWalletDTO(result.wallet),
 
-        return {
-            payout:
-                FinanceResponseMapper.toPayoutDTO(
-                    result.payout,
-                ),
-
-            wallet:
-                FinanceResponseMapper.toWalletDTO(
-                    result.wallet,
-                ),
-
-            alreadyCompleted:
-                result.alreadyCompleted,
-        };
-    }
+      alreadyCompleted: result.alreadyCompleted,
+    };
+  }
 }

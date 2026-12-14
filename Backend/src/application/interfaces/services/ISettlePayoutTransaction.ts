@@ -3,8 +3,5 @@ import { SettlePayoutTransactionInput } from "../../dtos/finance/PayoutTransacti
 import { PayoutTransactionResult } from "../../dtos/finance/PayoutTransactionResultDTO";
 
 export interface ISettlePayoutTransaction {
-
-    execute(
-        input: SettlePayoutTransactionInput,
-    ): Promise<PayoutTransactionResult>;
+  execute(input: SettlePayoutTransactionInput): Promise<PayoutTransactionResult>;
 }

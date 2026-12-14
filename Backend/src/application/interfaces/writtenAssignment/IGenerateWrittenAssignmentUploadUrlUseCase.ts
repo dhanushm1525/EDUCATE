@@ -3,9 +3,9 @@ import { GenerateWrittenAssignmentUploadUrlDTO } from "../../dtos/writtenAssignm
 import { GenerateWrittenAssignmentUploadUrlResponseDTO } from "../../dtos/writtenAssignment/GenerateWrittenAssignmentUploadUrlResponseDTO";
 
 export interface IGenerateWrittenAssignmentUploadUrlUseCase {
-    execute(
-        writtenAssignmentId: string,
-        userId: string,
-        dto: GenerateWrittenAssignmentUploadUrlDTO,
-    ): Promise<GenerateWrittenAssignmentUploadUrlResponseDTO>;
+  execute(
+    writtenAssignmentId: string,
+    userId: string,
+    dto: GenerateWrittenAssignmentUploadUrlDTO,
+  ): Promise<GenerateWrittenAssignmentUploadUrlResponseDTO>;
 }

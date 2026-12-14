@@ -3,10 +3,9 @@ import { PayoutRequest } from "../../../domain/entities/PayoutRequest";
 import { Wallet } from "../../../domain/entities/Wallet";
 
 export interface PayoutTransactionResult {
+  payout: PayoutRequest;
 
-    payout: PayoutRequest;
+  wallet: Wallet;
 
-    wallet: Wallet;
-
-    alreadyCompleted: boolean;
+  alreadyCompleted: boolean;
 }

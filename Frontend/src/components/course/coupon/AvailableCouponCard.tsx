@@ -70,7 +70,9 @@ export default function AvailableCouponCard({
       </p>
 
       {coupon.description && (
-        <p className="wrap-break-word text-xs leading-relaxed text-slate-600">{coupon.description}</p>
+        <p className="wrap-break-word text-xs leading-relaxed text-slate-600">
+          {coupon.description}
+        </p>
       )}
 
       <div className="space-y-1 border-t border-slate-200 pt-3">

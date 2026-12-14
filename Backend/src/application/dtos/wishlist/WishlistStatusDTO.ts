@@ -1,4 +1,4 @@
 export interface WishlistStatusDTO {
-    courseId: string;
-    isWishlisted: boolean;
+  courseId: string;
+  isWishlisted: boolean;
 }

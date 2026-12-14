@@ -1,15 +1,13 @@
 import type { RazorpayOrder } from "./IPaymentGateway";
 
 export interface RecoverLiveSessionCheckoutInput {
-    checkoutIntentId: string;
+  checkoutIntentId: string;
 
-    reason: string;
+  reason: string;
 
-    razorpayOrder?: RazorpayOrder;
+  razorpayOrder?: RazorpayOrder;
 }
 
 export interface ILiveSessionCheckoutRecoveryService {
-    recover(
-        input: RecoverLiveSessionCheckoutInput,
-    ): Promise<void>;
+  recover(input: RecoverLiveSessionCheckoutInput): Promise<void>;
 }

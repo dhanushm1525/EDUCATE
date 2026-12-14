@@ -5,48 +5,41 @@ import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 import { CreateCouponDTO } from "../dtos/coupon/CreateCouponDTO";
 
 export class CouponCreationMapper {
-    static toEntity(
-        adminId: string,
-        data: CreateCouponDTO,
-    ): Coupon {
-        const now = new Date();
+  static toEntity(adminId: string, data: CreateCouponDTO): Coupon {
+    const now = new Date();
 
-        return {
-            code: CouponPolicy.normalizeCode(data.code),
+    return {
+      code: CouponPolicy.normalizeCode(data.code),
 
-            description: data.description?.trim(),
+      description: data.description?.trim(),
 
-            visibility:
-                data.visibility ?? CouponVisibility.PRIVATE,
+      visibility: data.visibility ?? CouponVisibility.PRIVATE,
 
-            discountType: data.discountType,
-            discountValue: data.discountValue,
+      discountType: data.discountType,
+      discountValue: data.discountValue,
 
-            minPurchaseAmount: data.minPurchaseAmount ?? 0,
-            maxDiscountAmount: data.maxDiscountAmount,
+      minPurchaseAmount: data.minPurchaseAmount ?? 0,
+      maxDiscountAmount: data.maxDiscountAmount,
 
-            usageLimit: data.usageLimit,
-            perUserLimit: data.perUserLimit ?? 1,
+      usageLimit: data.usageLimit,
+      perUserLimit: data.perUserLimit ?? 1,
 
-            usedCount: 0,
-            reservedCount: 0,
+      usedCount: 0,
+      reservedCount: 0,
 
-            version: 0,
+      version: 0,
 
-            applicableCourseIds:
-                data.applicableCourseIds?.map(
-                    (id) => id.toLowerCase(),
-                ) ?? [],
+      applicableCourseIds: data.applicableCourseIds?.map((id) => id.toLowerCase()) ?? [],
 
-            startsAt: data.startsAt,
-            expiresAt: data.expiresAt,
+      startsAt: data.startsAt,
+      expiresAt: data.expiresAt,
 
-            isActive: data.isActive ?? true,
+      isActive: data.isActive ?? true,
 
-            createdBy: adminId,
+      createdBy: adminId,
 
-            createdAt: now,
-            updatedAt: now,
-        };
-    }
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
 }

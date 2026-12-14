@@ -12,8 +12,5 @@ export interface IS3Client {
 
   deleteFile(bucketName: string, key: string): Promise<void>;
 
-  getObjectMetadata(
-    bucketName: string,
-    key: string,
-  ): Promise<IStorageObjectMetadata | null>;
+  getObjectMetadata(bucketName: string, key: string): Promise<IStorageObjectMetadata | null>;
 }

@@ -3,44 +3,29 @@ import { GetPublishedLiveSessionsDTO } from "../dtos/liveSessions/GetPublishedLi
 import { PublicLiveSessionQuery } from "../../domain/repositories/liveSessionRepositories/ILiveSessionRepository";
 
 export class GetPublishedLiveSessionsMapper {
+  static toQuery(dto: GetPublishedLiveSessionsDTO): PublicLiveSessionQuery {
+    return {
+      page: dto.page,
 
-    static toQuery(
-        dto: GetPublishedLiveSessionsDTO,
-    ): PublicLiveSessionQuery {
+      limit: dto.limit,
 
-        return {
-            page: dto.page,
+      search: dto.search?.trim() || undefined,
 
-            limit: dto.limit,
+      categoryId: dto.categoryId?.toLowerCase(),
 
-            search:
-                dto.search?.trim() || undefined,
+      language: dto.language?.trim() || undefined,
 
-            categoryId:
-                dto.categoryId?.toLowerCase(),
+      minPrice: dto.minPrice,
 
-            language:
-                dto.language?.trim() || undefined,
+      maxPrice: dto.maxPrice,
 
-            minPrice: dto.minPrice,
+      scheduledFrom: dto.scheduledFrom ? new Date(dto.scheduledFrom) : undefined,
 
-            maxPrice: dto.maxPrice,
+      scheduledTo: dto.scheduledTo ? new Date(dto.scheduledTo) : undefined,
 
-            scheduledFrom:
-                dto.scheduledFrom
-                    ? new Date(dto.scheduledFrom)
-                    : undefined,
+      availableSeatsOnly: dto.availableSeatsOnly ?? false,
 
-            scheduledTo:
-                dto.scheduledTo
-                    ? new Date(dto.scheduledTo)
-                    : undefined,
-
-            availableSeatsOnly:
-                dto.availableSeatsOnly ?? false,
-
-            sortBy:
-                dto.sortBy ?? "upcoming",
-        };
-    }
+      sortBy: dto.sortBy ?? "upcoming",
+    };
+  }
 }

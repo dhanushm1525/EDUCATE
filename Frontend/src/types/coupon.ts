@@ -2,55 +2,48 @@
 // COUPON TYPES
 // ============================================
 
-export type CouponDiscountType =
-    | "percentage"
-    | "fixed";
+export type CouponDiscountType = "percentage" | "fixed";
 
-export type CouponVisibility =
-    | "public"
-    | "private";
+export type CouponVisibility = "public" | "private";
 
-export type CouponRedemptionStatus =
-    | "reserved"
-    | "redeemed"
-    | "released";
+export type CouponRedemptionStatus = "reserved" | "redeemed" | "released";
 
 // ============================================
 // COUPON RECORD
 // ============================================
 
 export interface CouponRecord {
-    couponId: string;
+  couponId: string;
 
-    code: string;
-    description?: string;
+  code: string;
+  description?: string;
 
-    visibility: CouponVisibility;
+  visibility: CouponVisibility;
 
-    discountType: CouponDiscountType;
-    discountValue: number;
+  discountType: CouponDiscountType;
+  discountValue: number;
 
-    minPurchaseAmount: number;
-    maxDiscountAmount?: number;
+  minPurchaseAmount: number;
+  maxDiscountAmount?: number;
 
-    usageLimit?: number;
-    perUserLimit: number;
+  usageLimit?: number;
+  perUserLimit: number;
 
-    usedCount: number;
-    reservedCount: number;
-    remainingUsage: number | null;
+  usedCount: number;
+  reservedCount: number;
+  remainingUsage: number | null;
 
-    applicableCourseIds: string[];
+  applicableCourseIds: string[];
 
-    startsAt: string;
-    expiresAt: string;
+  startsAt: string;
+  expiresAt: string;
 
-    isActive: boolean;
+  isActive: boolean;
 
-    createdBy: string;
+  createdBy: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -58,26 +51,26 @@ export interface CouponRecord {
 // ============================================
 
 export interface CreateCouponInput {
-    code: string;
-    description?: string;
+  code: string;
+  description?: string;
 
-    visibility?: CouponVisibility;
+  visibility?: CouponVisibility;
 
-    discountType: CouponDiscountType;
-    discountValue: number;
+  discountType: CouponDiscountType;
+  discountValue: number;
 
-    minPurchaseAmount?: number;
-    maxDiscountAmount?: number;
+  minPurchaseAmount?: number;
+  maxDiscountAmount?: number;
 
-    usageLimit?: number;
-    perUserLimit?: number;
+  usageLimit?: number;
+  perUserLimit?: number;
 
-    applicableCourseIds?: string[];
+  applicableCourseIds?: string[];
 
-    startsAt: string;
-    expiresAt: string;
+  startsAt: string;
+  expiresAt: string;
 
-    isActive?: boolean;
+  isActive?: boolean;
 }
 
 // ============================================
@@ -85,23 +78,23 @@ export interface CreateCouponInput {
 // ============================================
 
 export interface UpdateCouponInput {
-    description?: string;
+  description?: string;
 
-    visibility?: CouponVisibility;
+  visibility?: CouponVisibility;
 
-    discountType?: CouponDiscountType;
-    discountValue?: number;
+  discountType?: CouponDiscountType;
+  discountValue?: number;
 
-    minPurchaseAmount?: number;
-    maxDiscountAmount?: number | null;
+  minPurchaseAmount?: number;
+  maxDiscountAmount?: number | null;
 
-    usageLimit?: number | null;
-    perUserLimit?: number;
+  usageLimit?: number | null;
+  perUserLimit?: number;
 
-    applicableCourseIds?: string[];
+  applicableCourseIds?: string[];
 
-    startsAt?: string;
-    expiresAt?: string;
+  startsAt?: string;
+  expiresAt?: string;
 }
 
 // ============================================
@@ -109,7 +102,7 @@ export interface UpdateCouponInput {
 // ============================================
 
 export interface UpdateCouponStatusInput {
-    isActive: boolean;
+  isActive: boolean;
 }
 
 // ============================================
@@ -117,14 +110,14 @@ export interface UpdateCouponStatusInput {
 // ============================================
 
 export interface CouponListQuery {
-    search?: string;
+  search?: string;
 
-    isActive?: boolean;
+  isActive?: boolean;
 
-    discountType?: CouponDiscountType;
+  discountType?: CouponDiscountType;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
 // ============================================
@@ -132,16 +125,16 @@ export interface CouponListQuery {
 // ============================================
 
 export interface CouponPagination {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface PaginatedCouponsResult {
-    coupons: CouponRecord[];
+  coupons: CouponRecord[];
 
-    pagination: CouponPagination;
+  pagination: CouponPagination;
 }
 
 // ============================================
@@ -149,44 +142,44 @@ export interface PaginatedCouponsResult {
 // ============================================
 
 export interface CouponRedemptionRecord {
-    redemptionId: string;
+  redemptionId: string;
 
-    couponId: string;
-    userId: string;
-    courseId: string;
+  couponId: string;
+  userId: string;
+  courseId: string;
 
-    paymentId?: string;
+  paymentId?: string;
 
-    couponCode: string;
+  couponCode: string;
 
-    originalAmount: number;
-    discountAmount: number;
-    finalAmount: number;
+  originalAmount: number;
+  discountAmount: number;
+  finalAmount: number;
 
-    status: CouponRedemptionStatus;
+  status: CouponRedemptionStatus;
 
-    expiresAt: string;
+  expiresAt: string;
 
-    redeemedAt?: string;
-    releasedAt?: string;
+  redeemedAt?: string;
+  releasedAt?: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CouponRedemptionListQuery {
-    userId?: string;
+  userId?: string;
 
-    status?: CouponRedemptionStatus;
+  status?: CouponRedemptionStatus;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
 export interface PaginatedCouponRedemptionsResult {
-    redemptions: CouponRedemptionRecord[];
+  redemptions: CouponRedemptionRecord[];
 
-    pagination: CouponPagination;
+  pagination: CouponPagination;
 }
 
 // ============================================
@@ -194,34 +187,33 @@ export interface PaginatedCouponRedemptionsResult {
 // ============================================
 
 export interface ValidateCouponInput {
-    courseId: string;
-    couponCode: string;
+  courseId: string;
+  couponCode: string;
 }
 
 export interface CouponValidationResult {
-    couponId: string;
-    couponCode: string;
-    courseId: string;
+  couponId: string;
+  couponCode: string;
+  courseId: string;
 
-    discountType: CouponDiscountType;
-    discountValue: number;
+  discountType: CouponDiscountType;
+  discountValue: number;
 
-    originalAmount: number;
-    discountAmount: number;
-    finalAmount: number;
+  originalAmount: number;
+  discountAmount: number;
+  finalAmount: number;
 
-    currency: "INR";
+  currency: "INR";
 }
 
 // ============================================
 // AVAILABLE COUPONS
 // ============================================
 
-export interface AvailableCoupon
-    extends CouponValidationResult {
-    description?: string;
+export interface AvailableCoupon extends CouponValidationResult {
+  description?: string;
 
-    expiresAt: string;
+  expiresAt: string;
 }
 
 // ============================================
@@ -229,7 +221,7 @@ export interface AvailableCoupon
 // ============================================
 
 export interface CouponApiResponse<T> {
-    success: boolean;
-    message?: string;
-    data: T;
+  success: boolean;
+  message?: string;
+  data: T;
 }

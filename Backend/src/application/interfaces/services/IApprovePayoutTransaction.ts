@@ -3,8 +3,5 @@ import { ApprovePayoutTransactionInput } from "../../dtos/finance/PayoutTransact
 import { PayoutTransactionResult } from "../../dtos/finance/PayoutTransactionResultDTO";
 
 export interface IApprovePayoutTransaction {
-
-    execute(
-        input: ApprovePayoutTransactionInput,
-    ): Promise<PayoutTransactionResult>;
+  execute(input: ApprovePayoutTransactionInput): Promise<PayoutTransactionResult>;
 }

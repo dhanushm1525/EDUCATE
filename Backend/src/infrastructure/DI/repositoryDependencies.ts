@@ -32,100 +32,71 @@ import { MongoLiveSessionScheduleGuard } from "../services/MongoLiveSessionSched
 // USER & COURSE REPOSITORIES
 // ============================================
 
-export const userRepository =
-    new MongoUserRepository();
+export const userRepository = new MongoUserRepository();
 
-export const courseRepository =
-    new MongoCourseRepository();
+export const courseRepository = new MongoCourseRepository();
 
-export const categoryRepository =
-    new MongoCategoryRepository();
+export const categoryRepository = new MongoCategoryRepository();
 
-export const chapterRepository =
-    new MongoChapterRepository();
+export const chapterRepository = new MongoChapterRepository();
 
-export const lessonRepository =
-    new MongoLessonRepository();
+export const lessonRepository = new MongoLessonRepository();
 
-export const teacherApplicationRepository =
-    new MongoTeacherApplicationRepository();
+export const teacherApplicationRepository = new MongoTeacherApplicationRepository();
 
-export const enrollmentRepository =
-    new MongoEnrollmentRepository();
+export const enrollmentRepository = new MongoEnrollmentRepository();
 
-export const paymentRepository =
-    new MongoPaymentRepository();
+export const paymentRepository = new MongoPaymentRepository();
 
-export const assignmentSubmissionRepository =
-    new MongoAssignmentSubmissionRepository();
+export const assignmentSubmissionRepository = new MongoAssignmentSubmissionRepository();
 
-export const courseProgressRepository =
-    new MongoCourseProgressRepository();
+export const courseProgressRepository = new MongoCourseProgressRepository();
 
-export const assignmentRepository =
-    new MongoAssignmentRepository();
+export const assignmentRepository = new MongoAssignmentRepository();
 
-export const writtenAssignmentRepository =
-    new MongoWrittenAssignmentRepository();
+export const writtenAssignmentRepository = new MongoWrittenAssignmentRepository();
 
 export const writtenAssignmentSubmissionRepository =
-    new MongoWrittenAssignmentSubmissionRepository();
+  new MongoWrittenAssignmentSubmissionRepository();
 
-export const reviewRepository =
-    new MongoReviewRepository();
+export const reviewRepository = new MongoReviewRepository();
 
-export const wishlistRepository =
-    new MongoWishlistRepository();
+export const wishlistRepository = new MongoWishlistRepository();
 
-export const couponRepository =
-    new MongoCouponRepository();
+export const couponRepository = new MongoCouponRepository();
 
-export const couponRedemptionRepository =
-    new MongoCouponRedemptionRepository();
+export const couponRedemptionRepository = new MongoCouponRedemptionRepository();
 
 // ============================================
 // FINANCIAL REPOSITORIES
 // ============================================
 
-export const teacherEarningRepository =
-    new MongoTeacherEarningRepository();
+export const teacherEarningRepository = new MongoTeacherEarningRepository();
 
-export const walletRepository =
-    new MongoWalletRepository();
+export const walletRepository = new MongoWalletRepository();
 
-export const walletTransactionRepository =
-    new MongoWalletTransactionRepository();
+export const walletTransactionRepository = new MongoWalletTransactionRepository();
 
-export const payoutRequestRepository =
-    new MongoPayoutRequestRepository();
+export const payoutRequestRepository = new MongoPayoutRequestRepository();
 
 // ============================================
 // LIVE SESSION REPOSITORIES
 // ============================================
 
-const liveSessionScheduleGuard =
-    new MongoLiveSessionScheduleGuard();
+const liveSessionScheduleGuard = new MongoLiveSessionScheduleGuard();
 
-export const liveSessionRepository =
-    new MongoLiveSessionRepository(
-        liveSessionScheduleGuard,
-    );
+export const liveSessionRepository = new MongoLiveSessionRepository(liveSessionScheduleGuard);
 
-export const liveSessionBookingRepository =
-    new MongoLiveSessionBookingRepository();
+export const liveSessionBookingRepository = new MongoLiveSessionBookingRepository();
 
-export const liveSessionAttendanceRepository =
-    new MongoLiveSessionAttendanceRepository();
+export const liveSessionAttendanceRepository = new MongoLiveSessionAttendanceRepository();
 
-export const attendanceIntervalRepository =
-    new MongoAttendanceIntervalRepository();
+export const attendanceIntervalRepository = new MongoAttendanceIntervalRepository();
 
-export const liveSessionCheckoutIntentRepository =
-    new MongoLiveSessionCheckoutIntentRepository();
+export const liveSessionCheckoutIntentRepository = new MongoLiveSessionCheckoutIntentRepository();
 
 // ============================================
 // REFUND REPOSITORY
 // ============================================
 
-export const refundRepository =
-    new MongoRefundRepository();
+export const refundRepository = new MongoRefundRepository();

@@ -1,12 +1,12 @@
 import { CouponDiscountType } from "../../../shared/enums/CouponDiscountType";
 
 export interface CouponListQueryDTO {
-    search?: string;
+  search?: string;
 
-    isActive?: boolean;
+  isActive?: boolean;
 
-    discountType?: CouponDiscountType;
+  discountType?: CouponDiscountType;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }

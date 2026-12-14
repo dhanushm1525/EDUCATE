@@ -1,18 +1,13 @@
 export interface ExpireLiveSessionReservationInput {
+  bookingId: string;
 
-    bookingId: string;
-
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 }
 
 export interface ExpireLiveSessionReservationResult {
-
-    expired: boolean;
+  expired: boolean;
 }
 
 export interface ILiveSessionReservationExpirationTransaction {
-
-    execute(
-        input: ExpireLiveSessionReservationInput,
-    ): Promise<ExpireLiveSessionReservationResult>;
+  execute(input: ExpireLiveSessionReservationInput): Promise<ExpireLiveSessionReservationResult>;
 }

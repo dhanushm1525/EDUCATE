@@ -1,8 +1,8 @@
 import { ICancelLiveSessionBookingUseCase } from "../../interfaces/liveSession/ICancelLiveSessionBookingUseCase";
 
 import {
-    CancelLiveSessionBookingInput,
-    ILiveSessionBookingCancellationTransaction,
+  CancelLiveSessionBookingInput,
+  ILiveSessionBookingCancellationTransaction,
 } from "../../interfaces/services/ILiveSessionBookingCancellationTransaction";
 
 import { ILiveSessionRefundProcessingService } from "../../interfaces/services/ILiveSessionRefundProcessingService";
@@ -13,74 +13,51 @@ import { RefundStatus } from "../../../shared/enums/RefundStatus";
 
 import { LiveSessionBookingStatus } from "../../../shared/enums/LiveSessionBookingStatus";
 
-export class CancelLiveSessionBookingUseCase
-    implements ICancelLiveSessionBookingUseCase {
+export class CancelLiveSessionBookingUseCase implements ICancelLiveSessionBookingUseCase {
+  constructor(
+    private readonly _cancellationTransaction: ILiveSessionBookingCancellationTransaction,
 
-    constructor(
+    private readonly _refundProcessingService: ILiveSessionRefundProcessingService,
+  ) {}
 
-        private readonly _cancellationTransaction:
-            ILiveSessionBookingCancellationTransaction,
+  async execute(input: CancelLiveSessionBookingInput): Promise<CancelLiveSessionBookingDTO> {
+    // ============================================
+    // CANCEL BOOKING ATOMICALLY
+    // ============================================
 
-        private readonly _refundProcessingService:
-            ILiveSessionRefundProcessingService,
+    const cancellation = await this._cancellationTransaction.execute(input);
 
-    ) { }
+    // ============================================
+    // PROCESS ASSOCIATED REFUND
+    // ============================================
 
-    async execute(
-        input: CancelLiveSessionBookingInput,
-    ): Promise<CancelLiveSessionBookingDTO> {
+    const refund = await this._refundProcessingService.process(cancellation.refundId);
 
-        // ============================================
-        // CANCEL BOOKING ATOMICALLY
-        // ============================================
+    // ============================================
+    // DETERMINE CURRENT BOOKING STATUS
+    // ============================================
 
-        const cancellation =
-            await this._cancellationTransaction.execute(
-                input,
-            );
+    const bookingStatus =
+      refund.status === RefundStatus.PROCESSED
+        ? LiveSessionBookingStatus.REFUNDED
+        : LiveSessionBookingStatus.REFUND_PENDING;
 
-        // ============================================
-        // PROCESS ASSOCIATED REFUND
-        // ============================================
+    // ============================================
+    // RETURN CANCELLATION RESPONSE
+    // ============================================
 
-        const refund =
-            await this._refundProcessingService.process(
-                cancellation.refundId,
-            );
+    return {
+      bookingId: cancellation.bookingId,
 
-        // ============================================
-        // DETERMINE CURRENT BOOKING STATUS
-        // ============================================
+      liveSessionId: cancellation.liveSessionId,
 
-        const bookingStatus =
-            refund.status === RefundStatus.PROCESSED
+      refundId: cancellation.refundId,
 
-                ? LiveSessionBookingStatus.REFUNDED
+      bookingStatus,
 
-                : LiveSessionBookingStatus.REFUND_PENDING;
+      refundStatus: refund.status,
 
-        // ============================================
-        // RETURN CANCELLATION RESPONSE
-        // ============================================
-
-        return {
-
-            bookingId:
-                cancellation.bookingId,
-
-            liveSessionId:
-                cancellation.liveSessionId,
-
-            refundId:
-                cancellation.refundId,
-
-            bookingStatus,
-
-            refundStatus:
-                refund.status,
-
-            alreadyCancelled:
-                cancellation.alreadyCancelled,
-        };
-    }
+      alreadyCancelled: cancellation.alreadyCancelled,
+    };
+  }
 }

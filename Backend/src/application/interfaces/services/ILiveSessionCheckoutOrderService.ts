@@ -1,38 +1,35 @@
 export interface CreateLiveSessionCheckoutOrderInput {
+  bookingId: string;
 
-    bookingId: string;
+  userId: string;
 
-    userId: string;
-
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 }
 
 export interface CreateLiveSessionCheckoutOrderResult {
+  checkoutIntentId: string;
 
-    checkoutIntentId: string;
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  reservationAttemptId: string;
 
-    reservationAttemptId: string;
+  paymentId: string;
 
-    paymentId: string;
+  razorpayOrderId: string;
 
-    razorpayOrderId: string;
+  amount: number;
 
-    amount: number;
+  currency: "INR";
 
-    currency: "INR";
+  reservationExpiresAt: Date;
 
-    reservationExpiresAt: Date;
-
-    alreadyCreated: boolean;
+  alreadyCreated: boolean;
 }
 
 export interface ILiveSessionCheckoutOrderService {
-
-    execute(
-        input: CreateLiveSessionCheckoutOrderInput,
-    ): Promise<CreateLiveSessionCheckoutOrderResult>;
+  execute(
+    input: CreateLiveSessionCheckoutOrderInput,
+  ): Promise<CreateLiveSessionCheckoutOrderResult>;
 }

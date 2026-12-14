@@ -11,51 +11,39 @@ import { CouponRedemptionResponseMapper } from "../../mappers/CouponRedemptionRe
 import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class GetCouponRedemptionsUseCase
-    implements IGetCouponRedemptionsUseCase {
-    constructor(
-        private readonly _couponRepository: ICouponRepository,
-        private readonly _couponRedemptionRepository:
-            ICouponRedemptionRepository,
-    ) { }
+export class GetCouponRedemptionsUseCase implements IGetCouponRedemptionsUseCase {
+  constructor(
+    private readonly _couponRepository: ICouponRepository,
+    private readonly _couponRedemptionRepository: ICouponRedemptionRepository,
+  ) {}
 
-    async execute(
-        couponId: string,
-        query: CouponRedemptionListQueryDTO,
-    ): Promise<PaginatedCouponRedemptionsDTO> {
-        const coupon =
-            await this._couponRepository.findById(couponId);
+  async execute(
+    couponId: string,
+    query: CouponRedemptionListQueryDTO,
+  ): Promise<PaginatedCouponRedemptionsDTO> {
+    const coupon = await this._couponRepository.findById(couponId);
 
-        if (!coupon) {
-            throw new AppError(
-                "Coupon not found",
-                HttpStatusCode.NOT_FOUND,
-            );
-        }
-
-        const { redemptions, total } =
-            await this._couponRedemptionRepository.findAll({
-                couponId,
-                userId: query.userId,
-                status: query.status,
-                page: query.page,
-                limit: query.limit,
-            });
-
-        return {
-            redemptions:
-                CouponRedemptionResponseMapper.toDTOList(
-                    redemptions,
-                ),
-
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                total,
-                totalPages: Math.ceil(
-                    total / query.limit,
-                ),
-            },
-        };
+    if (!coupon) {
+      throw new AppError("Coupon not found", HttpStatusCode.NOT_FOUND);
     }
+
+    const { redemptions, total } = await this._couponRedemptionRepository.findAll({
+      couponId,
+      userId: query.userId,
+      status: query.status,
+      page: query.page,
+      limit: query.limit,
+    });
+
+    return {
+      redemptions: CouponRedemptionResponseMapper.toDTOList(redemptions),
+
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
+  }
 }

@@ -11,10 +11,7 @@ export interface ICategoryRepository {
 
   findAll(): Promise<Category[]>;
 
-  update(
-    categoryId: string,
-    category: Partial<Category>,
-  ): Promise<Category | null>;
+  update(categoryId: string, category: Partial<Category>): Promise<Category | null>;
 
   delete(categoryId: string): Promise<boolean>;
 }

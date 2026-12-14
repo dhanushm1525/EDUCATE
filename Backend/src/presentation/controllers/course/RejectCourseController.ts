@@ -10,7 +10,7 @@ export class RejectCourseController {
   constructor(
     private readonly _rejectCourseUseCase: IRejectCourseUseCase,
     private readonly _courseResponseService: ICourseResponseService,
-  ) { } 
+  ) {}
   async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { courseId } = req.params;

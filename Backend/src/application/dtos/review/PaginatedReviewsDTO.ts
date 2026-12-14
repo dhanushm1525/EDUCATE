@@ -1,15 +1,15 @@
 import { ReviewResponseDTO } from "./ReviewResponseDTO";
 
 export interface PaginatedReviewsDTO {
-    reviews: ReviewResponseDTO[];
+  reviews: ReviewResponseDTO[];
 
-    averageRating: number;
-    totalReviews: number;
+  averageRating: number;
+  totalReviews: number;
 
-    pagination: {
-        page: number;
-        limit: number;
-        total: number;
-        totalPages: number;
-    };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }

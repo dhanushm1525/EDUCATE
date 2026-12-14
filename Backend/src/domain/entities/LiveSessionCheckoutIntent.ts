@@ -1,63 +1,63 @@
 import { LiveSessionCheckoutIntentStatus } from "../../shared/enums/LiveSessionCheckoutIntentStatus";
 
 export interface LiveSessionCheckoutIntent {
-    checkoutIntentId?: string;
+  checkoutIntentId?: string;
 
-    // ============================================
-    // CHECKOUT IDENTITY
-    // ============================================
+  // ============================================
+  // CHECKOUT IDENTITY
+  // ============================================
 
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    userId: string;
+  userId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    // ============================================
-    // PRICING SNAPSHOT
-    // ============================================
+  // ============================================
+  // PRICING SNAPSHOT
+  // ============================================
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    reservationExpiresAt: Date;
+  reservationExpiresAt: Date;
 
-    // ============================================
-    // GATEWAY IDENTITY
-    // ============================================
+  // ============================================
+  // GATEWAY IDENTITY
+  // ============================================
 
-    receipt: string;
+  receipt: string;
 
-    razorpayOrderId?: string;
+  razorpayOrderId?: string;
 
-    paymentId?: string;
+  paymentId?: string;
 
-    // ============================================
-    // CHECKOUT LIFECYCLE
-    // ============================================
+  // ============================================
+  // CHECKOUT LIFECYCLE
+  // ============================================
 
-    status: LiveSessionCheckoutIntentStatus;
+  status: LiveSessionCheckoutIntentStatus;
 
-    gatewayRequestStartedAt?: Date;
+  gatewayRequestStartedAt?: Date;
 
-    orderCreatedAt?: Date;
+  orderCreatedAt?: Date;
 
-    completedAt?: Date;
+  completedAt?: Date;
 
-    failedAt?: Date;
+  failedAt?: Date;
 
-    reconciliationRequiredAt?: Date;
+  reconciliationRequiredAt?: Date;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    // ============================================
-    // AUDIT INFORMATION
-    // ============================================
+  // ============================================
+  // AUDIT INFORMATION
+  // ============================================
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }

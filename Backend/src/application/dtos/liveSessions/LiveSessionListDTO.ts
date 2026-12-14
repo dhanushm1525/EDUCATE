@@ -5,35 +5,35 @@ import { LiveSessionCompletionStatus } from "../../../shared/enums/LiveSessionCo
 import { LiveSessionResponseDTO } from "./LiveSessionResponseDTO";
 
 export interface GetTeacherLiveSessionsDTO {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    search?: string;
+  search?: string;
 
-    categoryId?: string;
+  categoryId?: string;
 
-    status?: LiveSessionStatus;
+  status?: LiveSessionStatus;
 
-    completionStatus?: LiveSessionCompletionStatus;
+  completionStatus?: LiveSessionCompletionStatus;
 
-    scheduledFrom?: string;
+  scheduledFrom?: string;
 
-    scheduledTo?: string;
+  scheduledTo?: string;
 }
 
 export interface LiveSessionPaginationDTO {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    total: number;
+  total: number;
 
-    totalPages: number;
+  totalPages: number;
 }
 
 export interface LiveSessionListResponseDTO {
-    sessions: LiveSessionResponseDTO[];
+  sessions: LiveSessionResponseDTO[];
 
-    pagination: LiveSessionPaginationDTO;
+  pagination: LiveSessionPaginationDTO;
 }

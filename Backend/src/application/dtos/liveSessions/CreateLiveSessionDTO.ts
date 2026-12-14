@@ -1,22 +1,22 @@
 export interface CreateLiveSessionDTO {
-    categoryId: string;
+  categoryId: string;
 
-    title: string;
+  title: string;
 
-    description: string;
+  description: string;
 
-    language: string;
+  language: string;
 
-    objectives?: string[];
+  objectives?: string[];
 
-    requirements?: string[];
+  requirements?: string[];
 
-    // Amount in paise.
-    price: number;
+  // Amount in paise.
+  price: number;
 
-    scheduledStartAt: string;
+  scheduledStartAt: string;
 
-    durationMinutes: number;
+  durationMinutes: number;
 
-    maxParticipants: number;
+  maxParticipants: number;
 }

@@ -1,15 +1,15 @@
 export interface WalletResponseDTO {
-    walletId: string | null;
+  walletId: string | null;
 
-    userId: string;
+  userId: string;
 
-    availableBalance: number;
-    pendingBalance: number;
-    reservedBalance: number;
+  availableBalance: number;
+  pendingBalance: number;
+  reservedBalance: number;
 
-    totalEarned: number;
-    totalReversed: number;
-    totalWithdrawn: number;
+  totalEarned: number;
+  totalReversed: number;
+  totalWithdrawn: number;
 
-    currency: "INR";
+  currency: "INR";
 }

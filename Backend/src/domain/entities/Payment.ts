@@ -1,11 +1,11 @@
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
 export enum PaymentStatus {
-    CREATED = "created",
-    PROCESSING = "processing",
-    PAID = "paid",
-    FAILED = "failed",
-    REFUNDED = "refunded",
+  CREATED = "created",
+  PROCESSING = "processing",
+  PAID = "paid",
+  FAILED = "failed",
+  REFUNDED = "refunded",
 }
 
 // ============================================
@@ -13,29 +13,29 @@ export enum PaymentStatus {
 // ============================================
 
 export interface BasePayment {
-    paymentId?: string;
+  paymentId?: string;
 
-    userId: string;
+  userId: string;
 
-    sourceId: string;
+  sourceId: string;
 
-    razorpayOrderId: string;
-    razorpayPaymentId?: string;
+  razorpayOrderId: string;
+  razorpayPaymentId?: string;
 
-    // Pricing snapshot in paise.
-    originalAmount?: number;
-    discountAmount?: number;
+  // Pricing snapshot in paise.
+  originalAmount?: number;
+  discountAmount?: number;
 
-    amount: number;
-    currency: string;
+  amount: number;
+  currency: string;
 
-    status: PaymentStatus;
+  status: PaymentStatus;
 
-    failureReason?: string;
-    paidAt?: Date;
+  failureReason?: string;
+  paidAt?: Date;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 // ============================================
@@ -43,17 +43,17 @@ export interface BasePayment {
 // ============================================
 
 export interface CoursePayment extends BasePayment {
-    sourceType: RevenueSourceType.COURSE;
+  sourceType: RevenueSourceType.COURSE;
 
-    courseId: string;
+  courseId: string;
 
-    couponId?: string;
-    couponCode?: string;
-    couponRedemptionId?: string;
+  couponId?: string;
+  couponCode?: string;
+  couponRedemptionId?: string;
 
-    liveSessionId?: never;
-    bookingId?: never;
-    reservationAttemptId?: never;
+  liveSessionId?: never;
+  bookingId?: never;
+  reservationAttemptId?: never;
 }
 
 // ============================================
@@ -61,23 +61,21 @@ export interface CoursePayment extends BasePayment {
 // ============================================
 
 export interface LiveSessionPayment extends BasePayment {
-    sourceType: RevenueSourceType.LIVE_CLASS;
+  sourceType: RevenueSourceType.LIVE_CLASS;
 
-    liveSessionId: string;
-    bookingId: string;
-    reservationAttemptId: string;
+  liveSessionId: string;
+  bookingId: string;
+  reservationAttemptId: string;
 
-    courseId?: never;
+  courseId?: never;
 
-    couponId?: never;
-    couponCode?: never;
-    couponRedemptionId?: never;
+  couponId?: never;
+  couponCode?: never;
+  couponRedemptionId?: never;
 }
 
 // ============================================
 // GENERALIZED PAYMENT ENTITY
 // ============================================
 
-export type Payment =
-    | CoursePayment
-    | LiveSessionPayment;
+export type Payment = CoursePayment | LiveSessionPayment;

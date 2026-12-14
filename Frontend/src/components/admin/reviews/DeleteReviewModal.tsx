@@ -56,7 +56,9 @@ export default function DeleteReviewModal({
           <div>
             <p className="text-xs text-slate-400">Course</p>
 
-            <p className="mt-1 wrap-break-word text-sm font-medium text-white">{review.course.title}</p>
+            <p className="mt-1 wrap-break-word text-sm font-medium text-white">
+              {review.course.title}
+            </p>
           </div>
 
           <div className="flex items-center gap-2">

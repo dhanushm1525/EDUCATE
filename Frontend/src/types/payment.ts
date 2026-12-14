@@ -1,77 +1,69 @@
-export type PaymentStatus =
-    | "created"
-    | "processing"
-    | "paid"
-    | "failed"
-    | "refunded";
+export type PaymentStatus = "created" | "processing" | "paid" | "failed" | "refunded";
 
-export type EnrollmentStatus =
-    | "active"
-    | "pending"
-    | "cancelled";
+export type EnrollmentStatus = "active" | "pending" | "cancelled";
 
 export interface PaymentRecord {
-    paymentId?: string;
+  paymentId?: string;
 
-    userId: string;
+  userId: string;
 
-    courseId: string;
+  courseId: string;
 
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayPaymentId?: string;
+  razorpayPaymentId?: string;
 
-    // ============================================
-    // PRICING SNAPSHOT - ALL AMOUNTS IN PAISE
-    // ============================================
+  // ============================================
+  // PRICING SNAPSHOT - ALL AMOUNTS IN PAISE
+  // ============================================
 
-    originalAmount?: number;
+  originalAmount?: number;
 
-    discountAmount?: number;
+  discountAmount?: number;
 
-    amount: number;
+  amount: number;
 
-    currency: string;
+  currency: string;
 
-    // ============================================
-    // COUPON INFORMATION
-    // ============================================
+  // ============================================
+  // COUPON INFORMATION
+  // ============================================
 
-    couponId?: string;
+  couponId?: string;
 
-    couponCode?: string;
+  couponCode?: string;
 
-    couponRedemptionId?: string;
+  couponRedemptionId?: string;
 
-    // ============================================
-    // PAYMENT STATUS
-    // ============================================
+  // ============================================
+  // PAYMENT STATUS
+  // ============================================
 
-    status: PaymentStatus;
+  status: PaymentStatus;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    paidAt?: string;
+  paidAt?: string;
 
-    createdAt: string;
+  createdAt: string;
 
-    updatedAt: string;
+  updatedAt: string;
 }
 
 export interface PaymentEnrollment {
-    enrollmentId?: string;
+  enrollmentId?: string;
 
-    userId: string;
+  userId: string;
 
-    courseId: string;
+  courseId: string;
 
-    status: EnrollmentStatus;
+  status: EnrollmentStatus;
 
-    enrolledAt?: string;
+  enrolledAt?: string;
 
-    createdAt: string;
+  createdAt: string;
 
-    updatedAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -79,27 +71,27 @@ export interface PaymentEnrollment {
 // ============================================
 
 export interface CreatePaymentOrderInput {
-    couponCode?: string;
+  couponCode?: string;
 }
 
 export interface CreatePaymentOrderResult {
-    payment: PaymentRecord;
+  payment: PaymentRecord;
 
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayKeyId: string;
+  razorpayKeyId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: string;
+  currency: string;
 }
 
 export interface CreatePaymentOrderResponse {
-    success: boolean;
+  success: boolean;
 
-    message: string;
+  message: string;
 
-    data: CreatePaymentOrderResult;
+  data: CreatePaymentOrderResult;
 }
 
 // ============================================
@@ -107,25 +99,25 @@ export interface CreatePaymentOrderResponse {
 // ============================================
 
 export interface VerifyPaymentInput {
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayPaymentId: string;
+  razorpayPaymentId: string;
 
-    razorpaySignature: string;
+  razorpaySignature: string;
 }
 
 export interface VerifyPaymentResult {
-    payment: PaymentRecord;
+  payment: PaymentRecord;
 
-    enrollment: PaymentEnrollment;
+  enrollment: PaymentEnrollment;
 
-    alreadyCompleted: boolean;
+  alreadyCompleted: boolean;
 }
 
 export interface VerifyPaymentResponse {
-    success: boolean;
+  success: boolean;
 
-    message: string;
+  message: string;
 
-    data: VerifyPaymentResult;
+  data: VerifyPaymentResult;
 }

@@ -3,69 +3,62 @@ import { TeacherEarning } from "../../domain/entities/TeacherEarning";
 import { TeacherEarningDocument } from "../database/models/TeacherEarningModel";
 
 export class TeacherEarningPersistenceMapper {
+  static toDomain(document: TeacherEarningDocument): TeacherEarning {
+    return {
+      earningId: document._id.toString(),
 
-    static toDomain(
-        document: TeacherEarningDocument,
-    ): TeacherEarning {
-        return {
-            earningId: document._id.toString(),
+      paymentId: document.paymentId.toString(),
 
-            paymentId: document.paymentId.toString(),
+      sourceType: document.sourceType,
+      sourceId: document.sourceId.toString(),
 
-            sourceType: document.sourceType,
-            sourceId: document.sourceId.toString(),
+      teacherId: document.teacherId.toString(),
+      learnerId: document.learnerId.toString(),
 
-            teacherId: document.teacherId.toString(),
-            learnerId: document.learnerId.toString(),
+      grossAmount: document.grossAmount,
 
-            grossAmount: document.grossAmount,
+      commissionPercentage: document.commissionPercentage,
 
-            commissionPercentage:
-                document.commissionPercentage,
+      commissionAmount: document.commissionAmount,
 
-            commissionAmount:
-                document.commissionAmount,
+      teacherAmount: document.teacherAmount,
 
-            teacherAmount: document.teacherAmount,
+      currency: document.currency,
 
-            currency: document.currency,
+      status: document.status,
 
-            status: document.status,
+      availableAt: document.availableAt,
+      reversedAt: document.reversedAt,
 
-            availableAt: document.availableAt,
-            reversedAt: document.reversedAt,
+      createdAt: document.createdAt,
+      updatedAt: document.updatedAt,
+    };
+  }
 
-            createdAt: document.createdAt,
-            updatedAt: document.updatedAt,
-        };
-    }
+  static toPersistence(earning: TeacherEarning) {
+    return {
+      paymentId: earning.paymentId,
 
-    static toPersistence(earning: TeacherEarning) {
-        return {
-            paymentId: earning.paymentId,
+      sourceType: earning.sourceType,
+      sourceId: earning.sourceId,
 
-            sourceType: earning.sourceType,
-            sourceId: earning.sourceId,
+      teacherId: earning.teacherId,
+      learnerId: earning.learnerId,
 
-            teacherId: earning.teacherId,
-            learnerId: earning.learnerId,
+      grossAmount: earning.grossAmount,
 
-            grossAmount: earning.grossAmount,
+      commissionPercentage: earning.commissionPercentage,
 
-            commissionPercentage:
-                earning.commissionPercentage,
+      commissionAmount: earning.commissionAmount,
 
-            commissionAmount:
-                earning.commissionAmount,
+      teacherAmount: earning.teacherAmount,
 
-            teacherAmount: earning.teacherAmount,
+      currency: earning.currency,
 
-            currency: earning.currency,
+      status: earning.status,
 
-            status: earning.status,
-
-            availableAt: earning.availableAt,
-            reversedAt: earning.reversedAt,
-        };
-    }
+      availableAt: earning.availableAt,
+      reversedAt: earning.reversedAt,
+    };
+  }
 }

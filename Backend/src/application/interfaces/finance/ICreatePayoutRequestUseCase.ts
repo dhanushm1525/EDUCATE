@@ -3,9 +3,5 @@ import { CreatePayoutRequestInput } from "../../dtos/finance/PayoutTransactionIn
 import { PayoutOperationResponseDTO } from "../../dtos/finance/PayoutOperationResponseDTO";
 
 export interface ICreatePayoutRequestUseCase {
-
-    execute(
-        teacherId: string,
-        input: CreatePayoutRequestInput,
-    ): Promise<PayoutOperationResponseDTO>;
+  execute(teacherId: string, input: CreatePayoutRequestInput): Promise<PayoutOperationResponseDTO>;
 }

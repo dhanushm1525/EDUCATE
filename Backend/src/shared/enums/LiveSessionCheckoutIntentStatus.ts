@@ -1,13 +1,13 @@
 export enum LiveSessionCheckoutIntentStatus {
-    CLAIMED = "claimed",
+  CLAIMED = "claimed",
 
-    CREATING = "creating",
+  CREATING = "creating",
 
-    ORDER_CREATED = "order_created",
+  ORDER_CREATED = "order_created",
 
-    RECONCILIATION_REQUIRED = "reconciliation_required",
+  RECONCILIATION_REQUIRED = "reconciliation_required",
 
-    COMPLETED = "completed",
+  COMPLETED = "completed",
 
-    FAILED = "failed",
+  FAILED = "failed",
 }

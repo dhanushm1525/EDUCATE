@@ -3,70 +3,65 @@ import { Refund } from "../../domain/entities/Refund";
 import { RefundDocument } from "../database/models/RefundModel";
 
 export class RefundPersistenceMapper {
-    static toDomain(
-        document: RefundDocument,
-    ): Refund {
-        return {
-            refundId: document._id.toString(),
+  static toDomain(document: RefundDocument): Refund {
+    return {
+      refundId: document._id.toString(),
 
-            paymentId: document.paymentId.toString(),
+      paymentId: document.paymentId.toString(),
 
-            userId: document.userId.toString(),
+      userId: document.userId.toString(),
 
-            requestId: document.requestId,
+      requestId: document.requestId,
 
-            razorpayRefundId:
-                document.razorpayRefundId,
+      razorpayRefundId: document.razorpayRefundId,
 
-            amount: document.amount,
+      amount: document.amount,
 
-            currency: document.currency,
+      currency: document.currency,
 
-            reason: document.reason,
+      reason: document.reason,
 
-            status: document.status,
+      status: document.status,
 
-            requestedBy:
-                document.requestedBy.toString(),
+      requestedBy: document.requestedBy.toString(),
 
-            requestedAt: document.requestedAt,
+      requestedAt: document.requestedAt,
 
-            processedAt: document.processedAt,
+      processedAt: document.processedAt,
 
-            failureReason: document.failureReason,
+      failureReason: document.failureReason,
 
-            createdAt: document.createdAt,
+      createdAt: document.createdAt,
 
-            updatedAt: document.updatedAt,
-        };
-    }
+      updatedAt: document.updatedAt,
+    };
+  }
 
-    static toPersistence(refund: Refund) {
-        return {
-            paymentId: refund.paymentId,
+  static toPersistence(refund: Refund) {
+    return {
+      paymentId: refund.paymentId,
 
-            userId: refund.userId,
+      userId: refund.userId,
 
-            requestId: refund.requestId,
+      requestId: refund.requestId,
 
-            razorpayRefundId:
-                refund.razorpayRefundId,
+      razorpayRefundId: refund.razorpayRefundId,
 
-            amount: refund.amount,
+      amount: refund.amount,
 
-            currency: refund.currency,
+      currency: refund.currency,
 
-            reason: refund.reason,
+      reason: refund.reason,
 
-            status: refund.status,
+      status: refund.status,
 
-            requestedBy: refund.requestedBy,
+      requestedBy: refund.requestedBy,
 
-            requestedAt: refund.requestedAt,
+      requestedAt: refund.requestedAt,
 
-            processedAt: refund.processedAt,
+      processedAt: refund.processedAt,
 
-            failureReason: refund.failureReason,
-        };
-    }
+      failureReason: refund.failureReason,
+    };
+  }
 }

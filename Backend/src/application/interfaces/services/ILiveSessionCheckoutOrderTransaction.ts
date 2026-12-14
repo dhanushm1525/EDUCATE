@@ -5,26 +5,23 @@ import { LiveSessionPayment } from "../../../domain/entities/Payment";
 import type { RazorpayOrder } from "./IPaymentGateway";
 
 export interface PersistLiveSessionCheckoutOrderInput {
+  checkoutIntentId: string;
 
-    checkoutIntentId: string;
+  userId: string;
 
-    userId: string;
-
-    razorpayOrder: RazorpayOrder;
+  razorpayOrder: RazorpayOrder;
 }
 
 export interface PersistLiveSessionCheckoutOrderResult {
+  checkoutIntent: LiveSessionCheckoutIntent;
 
-    checkoutIntent: LiveSessionCheckoutIntent;
+  payment: LiveSessionPayment;
 
-    payment: LiveSessionPayment;
-
-    alreadyPersisted: boolean;
+  alreadyPersisted: boolean;
 }
 
 export interface ILiveSessionCheckoutOrderTransaction {
-
-    execute(
-        input: PersistLiveSessionCheckoutOrderInput,
-    ): Promise<PersistLiveSessionCheckoutOrderResult>;
+  execute(
+    input: PersistLiveSessionCheckoutOrderInput,
+  ): Promise<PersistLiveSessionCheckoutOrderResult>;
 }

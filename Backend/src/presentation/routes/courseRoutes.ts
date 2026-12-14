@@ -14,7 +14,7 @@ import { generateCourseThumbnailUploadUrlSchema } from "../../shared/schema/cour
 import type { RouteDependencies } from "./routeDependencies";
 
 export const createCourseRoutes = (
-  dependencies: Pick<RouteDependencies, "authenticateUser" | "courses" |"writtenAssignments">,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "courses" | "writtenAssignments">,
 ) => {
   const router = Router();
 
@@ -120,9 +120,7 @@ export const createCourseRoutes = (
     "/:courseId/student",
     dependencies.authenticateUser,
     roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
-    dependencies.courses.getStudentById.handle.bind(
-      dependencies.courses.getStudentById,
-    ),
+    dependencies.courses.getStudentById.handle.bind(dependencies.courses.getStudentById),
   );
 
   // Student: retrieve learning content for an enrolled course.

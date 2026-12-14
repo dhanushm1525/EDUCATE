@@ -225,7 +225,6 @@ export const generateCourseThumbnailUploadUrlUseCase = new GenerateCourseThumbna
 export const generateCourseThumbnailUploadUrlController =
   new GenerateCourseThumbnailUploadUrlController(generateCourseThumbnailUploadUrlUseCase);
 
-
 // ============================================
 // STUDENT COURSE ACCESS
 // ============================================
@@ -235,24 +234,19 @@ const studentCourseAccessService = new StudentCourseAccessService(
   enrollmentRepository,
 );
 
-export const getStudentCourseUseCase = new GetStudentCourseUseCase(
-  studentCourseAccessService,
-);
+export const getStudentCourseUseCase = new GetStudentCourseUseCase(studentCourseAccessService);
 
 export const getStudentCourseController = new GetStudentCourseController(
   getStudentCourseUseCase,
   courseResponseService,
 );
 
-export const getStudentCourseLearningContentUseCase =
-  new GetStudentCourseLearningContentUseCase(
-    studentCourseAccessService,
-    chapterRepository,
-    lessonRepository,
-    s3StorageService,
-  );
+export const getStudentCourseLearningContentUseCase = new GetStudentCourseLearningContentUseCase(
+  studentCourseAccessService,
+  chapterRepository,
+  lessonRepository,
+  s3StorageService,
+);
 
 export const getStudentCourseLearningContentController =
-  new GetStudentCourseLearningContentController(
-    getStudentCourseLearningContentUseCase,
-  );
+  new GetStudentCourseLearningContentController(getStudentCourseLearningContentUseCase);

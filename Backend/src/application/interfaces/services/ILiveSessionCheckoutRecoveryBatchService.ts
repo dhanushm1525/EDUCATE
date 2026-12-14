@@ -1,41 +1,33 @@
-export type CheckoutRecoveryOperation =
-    | "fail_expired_claim"
-    | "mark_for_reconciliation";
+export type CheckoutRecoveryOperation = "fail_expired_claim" | "mark_for_reconciliation";
 
 export interface CheckoutRecoveryFailure {
+  checkoutIntentId: string;
 
-    checkoutIntentId: string;
+  operation: CheckoutRecoveryOperation;
 
-    operation: CheckoutRecoveryOperation;
-
-    message: string;
+  message: string;
 }
 
 export interface CheckoutRecoveryBatchInput {
+  limit: number;
 
-    limit: number;
-
-    staleGatewayRequestMs: number;
+  staleGatewayRequestMs: number;
 }
 
 export interface CheckoutRecoveryBatchResult {
+  scanned: number;
 
-    scanned: number;
+  expiredClaimsFailed: number;
 
-    expiredClaimsFailed: number;
+  markedForReconciliation: number;
 
-    markedForReconciliation: number;
+  skipped: number;
 
-    skipped: number;
+  failed: number;
 
-    failed: number;
-
-    failures: CheckoutRecoveryFailure[];
+  failures: CheckoutRecoveryFailure[];
 }
 
 export interface ILiveSessionCheckoutRecoveryBatchService {
-
-    processBatch(
-        input: CheckoutRecoveryBatchInput,
-    ): Promise<CheckoutRecoveryBatchResult>;
+  processBatch(input: CheckoutRecoveryBatchInput): Promise<CheckoutRecoveryBatchResult>;
 }

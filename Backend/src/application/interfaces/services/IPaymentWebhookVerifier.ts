@@ -1,6 +1,3 @@
 export interface IPaymentWebhookVerifier {
-    verifyWebhookSignature(
-        payload: string,
-        signature: string,
-    ): boolean;
+  verifyWebhookSignature(payload: string, signature: string): boolean;
 }

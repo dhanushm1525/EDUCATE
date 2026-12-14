@@ -1,17 +1,13 @@
 import { LiveSessionCheckoutOrderDTO } from "../../dtos/liveSessions/LiveSessionCheckoutOrderDTO";
 
 export interface CreateLiveSessionCheckoutInput {
+  bookingId: string;
 
-    bookingId: string;
+  userId: string;
 
-    userId: string;
-
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 }
 
 export interface ICreateLiveSessionCheckoutOrderUseCase {
-
-    execute(
-        input: CreateLiveSessionCheckoutInput,
-    ): Promise<LiveSessionCheckoutOrderDTO>;
+  execute(input: CreateLiveSessionCheckoutInput): Promise<LiveSessionCheckoutOrderDTO>;
 }

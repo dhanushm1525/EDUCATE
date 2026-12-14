@@ -1,42 +1,28 @@
 import {
-    CreateLiveSessionCheckoutInput,
-    ICreateLiveSessionCheckoutOrderUseCase,
+  CreateLiveSessionCheckoutInput,
+  ICreateLiveSessionCheckoutOrderUseCase,
 } from "../../interfaces/liveSession/ICreateLiveSessionCheckoutOrderUseCase";
 
 import { ILiveSessionCheckoutOrderService } from "../../interfaces/services/ILiveSessionCheckoutOrderService";
 
 import { LiveSessionCheckoutOrderDTO } from "../../dtos/liveSessions/LiveSessionCheckoutOrderDTO";
 
-export class CreateLiveSessionCheckoutOrderUseCase
-    implements ICreateLiveSessionCheckoutOrderUseCase {
+export class CreateLiveSessionCheckoutOrderUseCase implements ICreateLiveSessionCheckoutOrderUseCase {
+  constructor(
+    private readonly _checkoutOrderService: ILiveSessionCheckoutOrderService,
 
-    constructor(
+    private readonly _razorpayKeyId: string,
+  ) {}
 
-        private readonly _checkoutOrderService:
-            ILiveSessionCheckoutOrderService,
+  async execute(input: CreateLiveSessionCheckoutInput): Promise<LiveSessionCheckoutOrderDTO> {
+    const result = await this._checkoutOrderService.execute(input);
 
-        private readonly _razorpayKeyId: string,
+    return {
+      ...result,
 
-    ) {}
+      razorpayKeyId: this._razorpayKeyId,
 
-    async execute(
-        input: CreateLiveSessionCheckoutInput,
-    ): Promise<LiveSessionCheckoutOrderDTO> {
-
-        const result =
-            await this._checkoutOrderService.execute(
-                input,
-            );
-
-        return {
-
-            ...result,
-
-            razorpayKeyId:
-                this._razorpayKeyId,
-
-            reservationExpiresAt:
-                result.reservationExpiresAt.toISOString(),
-        };
-    }
+      reservationExpiresAt: result.reservationExpiresAt.toISOString(),
+    };
+  }
 }

@@ -1,6 +1,6 @@
 import {
-    HandlePaymentWebhookInput,
-    IHandlePaymentWebhookUseCase,
+  HandlePaymentWebhookInput,
+  IHandlePaymentWebhookUseCase,
 } from "../../interfaces/payment/IHandlePaymentWebhookUseCase";
 
 import { IPaymentRepository } from "../../../domain/repositories/paymentRepositories/IPaymentRepository";
@@ -17,222 +17,152 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class HandlePaymentWebhookUseCase
-    implements IHandlePaymentWebhookUseCase {
+export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase {
+  constructor(
+    private readonly _paymentRepository: IPaymentRepository,
 
-    constructor(
-        private readonly _paymentRepository:
-            IPaymentRepository,
+    private readonly _webhookVerifier: IPaymentWebhookVerifier,
 
-        private readonly _webhookVerifier:
-            IPaymentWebhookVerifier,
+    private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
+  ) {}
 
-        private readonly _paidEnrollmentTransaction:
-            IPaidEnrollmentTransaction,
-    ) { }
+  async execute(input: HandlePaymentWebhookInput): Promise<void> {
+    // ============================================
+    // VERIFY WEBHOOK SIGNATURE
+    // ============================================
 
-    async execute(
-        input: HandlePaymentWebhookInput,
-    ): Promise<void> {
+    const isSignatureValid = this._webhookVerifier.verifyWebhookSignature(
+      input.rawBody,
+      input.signature,
+    );
 
-        // ============================================
-        // VERIFY WEBHOOK SIGNATURE
-        // ============================================
-
-        const isSignatureValid =
-            this._webhookVerifier.verifyWebhookSignature(
-                input.rawBody,
-                input.signature,
-            );
-
-        if (!isSignatureValid) {
-
-            throw new AppError(
-                "Invalid Razorpay webhook signature",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // PARSE WEBHOOK PAYLOAD
-        // ============================================
-
-        let payload: {
-            event?: string;
-
-            payload?: {
-                payment?: {
-                    entity?: {
-                        id?: string;
-
-                        order_id?: string;
-
-                        amount?: number;
-
-                        currency?: string;
-
-                        status?: string;
-                    };
-                };
-            };
-        };
-
-        try {
-
-            payload = JSON.parse(input.rawBody);
-
-        } catch {
-
-            throw new AppError(
-                "Invalid Razorpay webhook payload",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // VALIDATE PAYLOAD STRUCTURE
-        // ============================================
-
-        if (
-            !payload ||
-
-            typeof payload !== "object" ||
-
-            Array.isArray(payload)
-        ) {
-
-            throw new AppError(
-                "Invalid Razorpay webhook payload",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // IGNORE OTHER WEBHOOK EVENTS
-        // ============================================
-
-        if (payload.event !== "payment.captured") {
-
-            return;
-        }
-
-        // ============================================
-        // VALIDATE CAPTURED PAYMENT DETAILS
-        // ============================================
-
-        const razorpayPayment =
-            payload.payload?.payment?.entity;
-
-        if (
-            !razorpayPayment ||
-
-            typeof razorpayPayment.id !== "string" ||
-
-            !razorpayPayment.id.trim() ||
-
-            typeof razorpayPayment.order_id !== "string" ||
-
-            !razorpayPayment.order_id.trim() ||
-
-            typeof razorpayPayment.amount !== "number" ||
-
-            !Number.isSafeInteger(razorpayPayment.amount) ||
-
-            razorpayPayment.amount <= 0 ||
-
-            razorpayPayment.currency !== "INR" ||
-
-            razorpayPayment.status !== "captured"
-        ) {
-
-            throw new AppError(
-                "Invalid captured payment details in webhook",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // FIND LOCAL PAYMENT RECORD
-        // ============================================
-
-        const payment =
-            await this._paymentRepository.findByRazorpayOrderId(
-                razorpayPayment.order_id,
-            );
-
-        if (!payment || !payment.paymentId) {
-
-            throw new Error(
-                "Payment record not found for webhook order",
-            );
-        }
-
-        // ============================================
-        // VALIDATE PAYMENT SOURCE
-        // ============================================
-
-        if (
-            payment.sourceType !==
-            RevenueSourceType.COURSE
-        ) {
-
-            throw new AppError(
-                "Payment source completion is not implemented",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-
-        // ============================================
-        // VALIDATE AMOUNT AND CURRENCY
-        // ============================================
-
-        if (
-            payment.amount !== razorpayPayment.amount ||
-
-            payment.currency !== razorpayPayment.currency
-        ) {
-
-            throw new AppError(
-                "Webhook payment amount or currency mismatch",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // VALIDATE PAYMENT STATUS
-        // ============================================
-
-        if (
-            payment.status !== PaymentStatus.CREATED &&
-
-            payment.status !== PaymentStatus.PROCESSING &&
-
-            payment.status !== PaymentStatus.PAID
-        ) {
-
-            throw new AppError(
-                "Payment is not eligible for webhook completion",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // COMPLETE PAID COURSE ENROLLMENT
-        // ============================================
-
-        await this._paidEnrollmentTransaction.execute({
-
-            paymentRecordId:
-                payment.paymentId,
-
-            razorpayPaymentId:
-                razorpayPayment.id,
-
-            userId:
-                payment.userId,
-
-            courseId:
-                payment.courseId,
-        });
+    if (!isSignatureValid) {
+      throw new AppError("Invalid Razorpay webhook signature", HttpStatusCode.BAD_REQUEST);
     }
+
+    // ============================================
+    // PARSE WEBHOOK PAYLOAD
+    // ============================================
+
+    let payload: {
+      event?: string;
+
+      payload?: {
+        payment?: {
+          entity?: {
+            id?: string;
+
+            order_id?: string;
+
+            amount?: number;
+
+            currency?: string;
+
+            status?: string;
+          };
+        };
+      };
+    };
+
+    try {
+      payload = JSON.parse(input.rawBody);
+    } catch {
+      throw new AppError("Invalid Razorpay webhook payload", HttpStatusCode.BAD_REQUEST);
+    }
+
+    // ============================================
+    // VALIDATE PAYLOAD STRUCTURE
+    // ============================================
+
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new AppError("Invalid Razorpay webhook payload", HttpStatusCode.BAD_REQUEST);
+    }
+
+    // ============================================
+    // IGNORE OTHER WEBHOOK EVENTS
+    // ============================================
+
+    if (payload.event !== "payment.captured") {
+      return;
+    }
+
+    // ============================================
+    // VALIDATE CAPTURED PAYMENT DETAILS
+    // ============================================
+
+    const razorpayPayment = payload.payload?.payment?.entity;
+
+    if (
+      !razorpayPayment ||
+      typeof razorpayPayment.id !== "string" ||
+      !razorpayPayment.id.trim() ||
+      typeof razorpayPayment.order_id !== "string" ||
+      !razorpayPayment.order_id.trim() ||
+      typeof razorpayPayment.amount !== "number" ||
+      !Number.isSafeInteger(razorpayPayment.amount) ||
+      razorpayPayment.amount <= 0 ||
+      razorpayPayment.currency !== "INR" ||
+      razorpayPayment.status !== "captured"
+    ) {
+      throw new AppError("Invalid captured payment details in webhook", HttpStatusCode.BAD_REQUEST);
+    }
+
+    // ============================================
+    // FIND LOCAL PAYMENT RECORD
+    // ============================================
+
+    const payment = await this._paymentRepository.findByRazorpayOrderId(razorpayPayment.order_id);
+
+    if (!payment || !payment.paymentId) {
+      throw new Error("Payment record not found for webhook order");
+    }
+
+    // ============================================
+    // VALIDATE PAYMENT SOURCE
+    // ============================================
+
+    if (payment.sourceType !== RevenueSourceType.COURSE) {
+      throw new AppError("Payment source completion is not implemented", HttpStatusCode.CONFLICT);
+    }
+
+    // ============================================
+    // VALIDATE AMOUNT AND CURRENCY
+    // ============================================
+
+    if (
+      payment.amount !== razorpayPayment.amount ||
+      payment.currency !== razorpayPayment.currency
+    ) {
+      throw new AppError("Webhook payment amount or currency mismatch", HttpStatusCode.BAD_REQUEST);
+    }
+
+    // ============================================
+    // VALIDATE PAYMENT STATUS
+    // ============================================
+
+    if (
+      payment.status !== PaymentStatus.CREATED &&
+      payment.status !== PaymentStatus.PROCESSING &&
+      payment.status !== PaymentStatus.PAID
+    ) {
+      throw new AppError(
+        "Payment is not eligible for webhook completion",
+        HttpStatusCode.BAD_REQUEST,
+      );
+    }
+
+    // ============================================
+    // COMPLETE PAID COURSE ENROLLMENT
+    // ============================================
+
+    await this._paidEnrollmentTransaction.execute({
+      paymentRecordId: payment.paymentId,
+
+      razorpayPaymentId: razorpayPayment.id,
+
+      userId: payment.userId,
+
+      courseId: payment.courseId,
+    });
+  }
 }

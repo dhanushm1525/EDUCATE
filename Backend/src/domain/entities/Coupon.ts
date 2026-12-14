@@ -2,36 +2,36 @@ import { CouponDiscountType } from "../../shared/enums/CouponDiscountType";
 import { CouponVisibility } from "../../shared/enums/CouponVisibility";
 
 export interface Coupon {
-    couponId?: string;
+  couponId?: string;
 
-    code: string;
-    description?: string;
+  code: string;
+  description?: string;
 
-    visibility: CouponVisibility;
+  visibility: CouponVisibility;
 
-    discountType: CouponDiscountType;
-    discountValue: number;
+  discountType: CouponDiscountType;
+  discountValue: number;
 
-    minPurchaseAmount: number;
-    maxDiscountAmount?: number;
+  minPurchaseAmount: number;
+  maxDiscountAmount?: number;
 
-    usageLimit?: number;
-    perUserLimit: number;
+  usageLimit?: number;
+  perUserLimit: number;
 
-    usedCount: number;
-    reservedCount: number;
+  usedCount: number;
+  reservedCount: number;
 
-    version: number;
+  version: number;
 
-    applicableCourseIds: string[];
+  applicableCourseIds: string[];
 
-    startsAt: Date;
-    expiresAt: Date;
+  startsAt: Date;
+  expiresAt: Date;
 
-    isActive: boolean;
+  isActive: boolean;
 
-    createdBy: string;
+  createdBy: string;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

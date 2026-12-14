@@ -1,16 +1,16 @@
 export interface LiveSessionAttendance {
-    attendanceId?: string;
+  attendanceId?: string;
 
-    liveSessionId: string;
-    userId: string;
+  liveSessionId: string;
+  userId: string;
 
-    isHost: boolean;
+  isHost: boolean;
 
-    firstJoinedAt?: Date;
-    lastLeftAt?: Date;
+  firstJoinedAt?: Date;
+  lastLeftAt?: Date;
 
-    totalDurationSeconds: number;
+  totalDurationSeconds: number;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

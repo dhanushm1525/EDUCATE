@@ -1,179 +1,137 @@
-import {
-    WalletBalances,
-    WalletPolicy,
-} from "./WalletPolicy";
+import { WalletBalances, WalletPolicy } from "./WalletPolicy";
 
 import { PayoutPolicy } from "./PayoutPolicy";
 
 export interface WalletPayoutBalanceChanges {
+  availableBalance: number;
 
-    availableBalance: number;
+  pendingBalance: number;
 
-    pendingBalance: number;
+  reservedBalance: number;
 
-    reservedBalance: number;
+  totalWithdrawn: number;
 
-    totalWithdrawn: number;
+  availableBalanceChange: number;
 
-    availableBalanceChange: number;
+  pendingBalanceChange: number;
 
-    pendingBalanceChange: number;
-
-    reservedBalanceChange: number;
+  reservedBalanceChange: number;
 }
 
 export class WalletPayoutPolicy {
+  // ============================================
+  // RESERVE PAYOUT AMOUNT
+  // ============================================
 
-    // ============================================
-    // RESERVE PAYOUT AMOUNT
-    // ============================================
+  static reserve(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
+    WalletPolicy.validate(wallet);
 
-    static reserve(
-        wallet: WalletBalances,
-        amount: number,
-    ): WalletPayoutBalanceChanges {
+    PayoutPolicy.validateAvailableBalance(amount, wallet.availableBalance);
 
-        WalletPolicy.validate(wallet);
+    const updatedWallet = {
+      ...wallet,
 
-        PayoutPolicy.validateAvailableBalance(
-            amount,
-            wallet.availableBalance,
-        );
+      availableBalance: wallet.availableBalance - amount,
 
-        const updatedWallet = {
-            ...wallet,
+      reservedBalance: wallet.reservedBalance + amount,
+    };
 
-            availableBalance:
-                wallet.availableBalance - amount,
+    WalletPolicy.validate(updatedWallet);
 
-            reservedBalance:
-                wallet.reservedBalance + amount,
-        };
+    return {
+      availableBalance: updatedWallet.availableBalance,
 
-        WalletPolicy.validate(updatedWallet);
+      pendingBalance: updatedWallet.pendingBalance,
 
-        return {
-            availableBalance:
-                updatedWallet.availableBalance,
+      reservedBalance: updatedWallet.reservedBalance,
 
-            pendingBalance:
-                updatedWallet.pendingBalance,
+      totalWithdrawn: updatedWallet.totalWithdrawn,
 
-            reservedBalance:
-                updatedWallet.reservedBalance,
+      availableBalanceChange: -amount,
 
-            totalWithdrawn:
-                updatedWallet.totalWithdrawn,
+      pendingBalanceChange: 0,
 
-            availableBalanceChange: -amount,
+      reservedBalanceChange: amount,
+    };
+  }
 
-            pendingBalanceChange: 0,
+  // ============================================
+  // RELEASE REJECTED PAYOUT AMOUNT
+  // ============================================
 
-            reservedBalanceChange: amount,
-        };
+  static release(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
+    WalletPolicy.validate(wallet);
+
+    PayoutPolicy.validateAmount(amount);
+
+    if (wallet.reservedBalance < amount) {
+      throw new Error("Insufficient reserved balance for payout release");
     }
 
-    // ============================================
-    // RELEASE REJECTED PAYOUT AMOUNT
-    // ============================================
+    const updatedWallet = {
+      ...wallet,
 
-    static release(
-        wallet: WalletBalances,
-        amount: number,
-    ): WalletPayoutBalanceChanges {
+      availableBalance: wallet.availableBalance + amount,
 
-        WalletPolicy.validate(wallet);
+      reservedBalance: wallet.reservedBalance - amount,
+    };
 
-        PayoutPolicy.validateAmount(amount);
+    WalletPolicy.validate(updatedWallet);
 
-        if (wallet.reservedBalance < amount) {
-            throw new Error(
-                "Insufficient reserved balance for payout release",
-            );
-        }
+    return {
+      availableBalance: updatedWallet.availableBalance,
 
-        const updatedWallet = {
-            ...wallet,
+      pendingBalance: updatedWallet.pendingBalance,
 
-            availableBalance:
-                wallet.availableBalance + amount,
+      reservedBalance: updatedWallet.reservedBalance,
 
-            reservedBalance:
-                wallet.reservedBalance - amount,
-        };
+      totalWithdrawn: updatedWallet.totalWithdrawn,
 
-        WalletPolicy.validate(updatedWallet);
+      availableBalanceChange: amount,
 
-        return {
-            availableBalance:
-                updatedWallet.availableBalance,
+      pendingBalanceChange: 0,
 
-            pendingBalance:
-                updatedWallet.pendingBalance,
+      reservedBalanceChange: -amount,
+    };
+  }
 
-            reservedBalance:
-                updatedWallet.reservedBalance,
+  // ============================================
+  // SETTLE APPROVED PAYOUT AMOUNT
+  // ============================================
 
-            totalWithdrawn:
-                updatedWallet.totalWithdrawn,
+  static settle(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
+    WalletPolicy.validate(wallet);
 
-            availableBalanceChange: amount,
+    PayoutPolicy.validateAmount(amount);
 
-            pendingBalanceChange: 0,
-
-            reservedBalanceChange: -amount,
-        };
+    if (wallet.reservedBalance < amount) {
+      throw new Error("Insufficient reserved balance for payout settlement");
     }
 
-    // ============================================
-    // SETTLE APPROVED PAYOUT AMOUNT
-    // ============================================
+    const updatedWallet = {
+      ...wallet,
 
-    static settle(
-        wallet: WalletBalances,
-        amount: number,
-    ): WalletPayoutBalanceChanges {
+      reservedBalance: wallet.reservedBalance - amount,
 
-        WalletPolicy.validate(wallet);
+      totalWithdrawn: wallet.totalWithdrawn + amount,
+    };
 
-        PayoutPolicy.validateAmount(amount);
+    WalletPolicy.validate(updatedWallet);
 
-        if (wallet.reservedBalance < amount) {
-            throw new Error(
-                "Insufficient reserved balance for payout settlement",
-            );
-        }
+    return {
+      availableBalance: updatedWallet.availableBalance,
 
-        const updatedWallet = {
-            ...wallet,
+      pendingBalance: updatedWallet.pendingBalance,
 
-            reservedBalance:
-                wallet.reservedBalance - amount,
+      reservedBalance: updatedWallet.reservedBalance,
 
-            totalWithdrawn:
-                wallet.totalWithdrawn + amount,
-        };
+      totalWithdrawn: updatedWallet.totalWithdrawn,
 
-        WalletPolicy.validate(updatedWallet);
+      availableBalanceChange: 0,
 
-        return {
-            availableBalance:
-                updatedWallet.availableBalance,
+      pendingBalanceChange: 0,
 
-            pendingBalance:
-                updatedWallet.pendingBalance,
-
-            reservedBalance:
-                updatedWallet.reservedBalance,
-
-            totalWithdrawn:
-                updatedWallet.totalWithdrawn,
-
-            availableBalanceChange: 0,
-
-            pendingBalanceChange: 0,
-
-            reservedBalanceChange: -amount,
-        };
-    }
+      reservedBalanceChange: -amount,
+    };
+  }
 }

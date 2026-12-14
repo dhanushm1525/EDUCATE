@@ -3,91 +3,73 @@ import { LiveSessionBooking } from "../../domain/entities/LiveSessionBooking";
 import { LiveSessionBookingDocument } from "../database/models/LiveSessionBookingModel";
 
 export class LiveSessionBookingPersistenceMapper {
+  static toDomain(document: LiveSessionBookingDocument): LiveSessionBooking {
+    return {
+      bookingId: document._id.toString(),
 
-    static toDomain(
-        document: LiveSessionBookingDocument,
-    ): LiveSessionBooking {
+      liveSessionId: document.liveSessionId.toString(),
 
-        return {
-            bookingId: document._id.toString(),
+      userId: document.userId.toString(),
 
-            liveSessionId:
-                document.liveSessionId.toString(),
+      reservationAttemptId: document.reservationAttemptId,
 
-            userId: document.userId.toString(),
+      checkoutIntentId: document.checkoutIntentId?.toString(),
 
-            reservationAttemptId:
-                document.reservationAttemptId,
+      paymentId: document.paymentId?.toString(),
 
-            checkoutIntentId:
-                document.checkoutIntentId?.toString(),
+      amount: document.amount,
 
-            paymentId:
-                document.paymentId?.toString(),
+      currency: document.currency,
 
-            amount: document.amount,
+      status: document.status,
 
-            currency: document.currency,
+      reservationExpiresAt: document.reservationExpiresAt,
 
-            status: document.status,
+      bookedAt: document.bookedAt,
 
-            reservationExpiresAt:
-                document.reservationExpiresAt,
+      cancelledAt: document.cancelledAt,
 
-            bookedAt: document.bookedAt,
+      cancellationReason: document.cancellationReason,
 
-            cancelledAt: document.cancelledAt,
+      cancelledBy: document.cancelledBy?.toString(),
 
-            cancellationReason:
-                document.cancellationReason,
+      refundedAt: document.refundedAt,
 
-            cancelledBy:
-                document.cancelledBy?.toString(),
+      createdAt: document.createdAt,
 
-            refundedAt: document.refundedAt,
+      updatedAt: document.updatedAt,
+    };
+  }
 
-            createdAt: document.createdAt,
+  static toPersistence(booking: LiveSessionBooking) {
+    return {
+      liveSessionId: booking.liveSessionId,
 
-            updatedAt: document.updatedAt,
-        };
-    }
+      userId: booking.userId,
 
-    static toPersistence(
-        booking: LiveSessionBooking,
-    ) {
+      reservationAttemptId: booking.reservationAttemptId,
 
-        return {
-            liveSessionId: booking.liveSessionId,
+      checkoutIntentId: booking.checkoutIntentId,
 
-            userId: booking.userId,
+      paymentId: booking.paymentId,
 
-            reservationAttemptId:
-                booking.reservationAttemptId,
+      amount: booking.amount,
 
-            checkoutIntentId:
-                booking.checkoutIntentId,
+      currency: booking.currency,
 
-            paymentId: booking.paymentId,
+      status: booking.status,
 
-            amount: booking.amount,
+      reservationExpiresAt: booking.reservationExpiresAt,
 
-            currency: booking.currency,
+      bookedAt: booking.bookedAt,
 
-            status: booking.status,
+      cancelledAt: booking.cancelledAt,
 
-            reservationExpiresAt:
-                booking.reservationExpiresAt,
+      cancellationReason: booking.cancellationReason,
 
-            bookedAt: booking.bookedAt,
+      cancelledBy: booking.cancelledBy,
 
-            cancelledAt: booking.cancelledAt,
-
-            cancellationReason:
-                booking.cancellationReason,
-
-            cancelledBy: booking.cancelledBy,
-
-            refundedAt: booking.refundedAt,
-        };
-    }
+      refundedAt: booking.refundedAt,
+    };
+  }
 }

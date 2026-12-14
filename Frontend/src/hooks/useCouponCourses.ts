@@ -1,8 +1,4 @@
-import {
-    useEffect,
-    useMemo,
-    useState,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { courseService } from "../services/course.service";
 
@@ -11,153 +7,131 @@ import { getApiErrorMessage } from "../utils/apiError";
 import type { Course } from "../types/course";
 
 interface UseCouponCoursesOptions {
-    enabled: boolean;
-    selectedCourseIds: string[];
+  enabled: boolean;
+  selectedCourseIds: string[];
 }
 
-export function useCouponCourses({
-    enabled,
-    selectedCourseIds,
-}: UseCouponCoursesOptions) {
-    const [courses, setCourses] = useState<Course[]>([]);
+export function useCouponCourses({ enabled, selectedCourseIds }: UseCouponCoursesOptions) {
+  const [courses, setCourses] = useState<Course[]>([]);
 
-    const [search, setSearch] = useState("");
+  const [search, setSearch] = useState("");
 
-    const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-    const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
-    const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-    // ============================================
-    // FETCH COURSES
-    // ============================================
+  // ============================================
+  // FETCH COURSES
+  // ============================================
 
-    useEffect(() => {
-        if (!enabled) {
-            return;
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchCourses = async () => {
+      setIsLoading(true);
+      setErrorMessage("");
+
+      try {
+        const result = await courseService.getCourses();
+
+        if (!isMounted) {
+          return;
         }
 
-        let isMounted = true;
+        setCourses(result);
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
 
-        const fetchCourses = async () => {
-            setIsLoading(true);
-            setErrorMessage("");
+        setErrorMessage(getApiErrorMessage(error) || "Unable to load courses");
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
 
-            try {
-                const result = await courseService.getCourses();
+    void fetchCourses();
 
-                if (!isMounted) {
-                    return;
-                }
+    return () => {
+      isMounted = false;
+    };
+  }, [enabled, refreshKey]);
 
-                setCourses(result);
-            } catch (error) {
-                if (!isMounted) {
-                    return;
-                }
+  // ============================================
+  // SELECTED COURSE IDS
+  // ============================================
 
-                setErrorMessage(
-                    getApiErrorMessage(error) ||
-                    "Unable to load courses",
-                );
-            } finally {
-                if (isMounted) {
-                    setIsLoading(false);
-                }
-            }
-        };
+  const selectedIds = useMemo(
+    () => new Set(selectedCourseIds.map((id) => id.toLowerCase())),
+    [selectedCourseIds],
+  );
 
-        void fetchCourses();
+  // ============================================
+  // ELIGIBLE COURSES
+  // ============================================
 
-        return () => {
-            isMounted = false;
-        };
-    }, [enabled, refreshKey]);
-
-    // ============================================
-    // SELECTED COURSE IDS
-    // ============================================
-
-    const selectedIds = useMemo(
-        () =>
-            new Set(
-                selectedCourseIds.map(
-                    (id) => id.toLowerCase(),
-                ),
-            ),
-        [selectedCourseIds],
+  const eligibleCourses = useMemo(() => {
+    return courses.filter(
+      (course) => course.finalPrice > 0 || selectedIds.has(course.courseId.toLowerCase()),
     );
+  }, [courses, selectedIds]);
 
-    // ============================================
-    // ELIGIBLE COURSES
-    // ============================================
+  // ============================================
+  // FILTER COURSES
+  // ============================================
 
-    const eligibleCourses = useMemo(() => {
-        return courses.filter(
-            (course) =>
-                course.finalPrice > 0 ||
-                selectedIds.has(
-                    course.courseId.toLowerCase(),
-                ),
-        );
-    }, [courses, selectedIds]);
+  const filteredCourses = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    // ============================================
-    // FILTER COURSES
-    // ============================================
+    if (!query) {
+      return eligibleCourses;
+    }
 
-    const filteredCourses = useMemo(() => {
-        const query = search.trim().toLowerCase();
+    return eligibleCourses.filter(
+      (course) =>
+        course.title.toLowerCase().includes(query) || course.courseId.toLowerCase().includes(query),
+    );
+  }, [eligibleCourses, search]);
 
-        if (!query) {
-            return eligibleCourses;
-        }
+  // ============================================
+  // UNAVAILABLE SELECTED COURSES
+  // ============================================
 
-        return eligibleCourses.filter(
-            (course) =>
-                course.title.toLowerCase().includes(query) ||
-                course.courseId.toLowerCase().includes(query),
-        );
-    }, [eligibleCourses, search]);
+  const unavailableSelectedCourseIds = useMemo(() => {
+    const availableIds = new Set(courses.map((course) => course.courseId.toLowerCase()));
 
-    // ============================================
-    // UNAVAILABLE SELECTED COURSES
-    // ============================================
+    return selectedCourseIds.filter((id) => !availableIds.has(id.toLowerCase()));
+  }, [courses, selectedCourseIds]);
 
-    const unavailableSelectedCourseIds = useMemo(() => {
-        const availableIds = new Set(
-            courses.map(
-                (course) => course.courseId.toLowerCase(),
-            ),
-        );
+  // ============================================
+  // RETRY
+  // ============================================
 
-        return selectedCourseIds.filter(
-            (id) => !availableIds.has(id.toLowerCase()),
-        );
-    }, [courses, selectedCourseIds]);
+  const refresh = (): void => {
+    setRefreshKey((current) => current + 1);
+  };
 
-    // ============================================
-    // RETRY
-    // ============================================
+  return {
+    courses: filteredCourses,
 
-    const refresh = (): void => {
-        setRefreshKey((current) => current + 1);
-    };
+    totalEligibleCourses: eligibleCourses.length,
 
-    return {
-        courses: filteredCourses,
+    unavailableSelectedCourseIds,
 
-        totalEligibleCourses: eligibleCourses.length,
+    search,
+    setSearch,
 
-        unavailableSelectedCourseIds,
+    isLoading,
+    errorMessage,
 
-        search,
-        setSearch,
-
-        isLoading,
-        errorMessage,
-
-        refresh,
-    };
+    refresh,
+  };
 }

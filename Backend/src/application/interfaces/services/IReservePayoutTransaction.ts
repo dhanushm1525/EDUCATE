@@ -3,8 +3,5 @@ import { ReservePayoutTransactionInput } from "../../dtos/finance/PayoutTransact
 import { PayoutTransactionResult } from "../../dtos/finance/PayoutTransactionResultDTO";
 
 export interface IReservePayoutTransaction {
-
-    execute(
-        input: ReservePayoutTransactionInput,
-    ): Promise<PayoutTransactionResult>;
+  execute(input: ReservePayoutTransactionInput): Promise<PayoutTransactionResult>;
 }

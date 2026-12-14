@@ -1,4 +1,3 @@
-
 import { RecordLessonAccessUseCase } from "../../application/use-cases/courseProgress/RecordLessonAccessUseCase";
 import { CompleteLessonUseCase } from "../../application/use-cases/courseProgress/CompleteLessonUseCase";
 import { GetMyCourseProgressUseCase } from "../../application/use-cases/courseProgress/GetMyCourseProgressUseCase";

@@ -1,12 +1,12 @@
 import { CouponResponseDTO } from "./CouponResponseDTO";
 
 export interface PaginatedCouponsDTO {
-    coupons: CouponResponseDTO[];
+  coupons: CouponResponseDTO[];
 
-    pagination: {
-        page: number;
-        limit: number;
-        total: number;
-        totalPages: number;
-    };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }

@@ -9,220 +9,114 @@ import { LiveSessionBookingStatus } from "../../shared/enums/LiveSessionBookingS
 import { LiveSessionPolicy } from "./LiveSessionPolicy";
 
 export class LiveSessionBookingPolicy {
+  static readonly RESERVATION_DURATION_MINUTES = 15;
 
-    static readonly RESERVATION_DURATION_MINUTES = 15;
-
-    static validateReservation(
-        session: LiveSession,
-        userId: string,
-        now: Date = new Date(),
-    ): void {
-        if (!userId.trim()) {
-            throw new Error("Invalid learner identity");
-        }
-
-        if (!Number.isFinite(now.getTime())) {
-            throw new Error("Invalid current time");
-        }
-
-        if (session.teacherId === userId) {
-            throw new Error(
-                "Teachers cannot book their own live sessions",
-            );
-        }
-
-        if (session.status !== LiveSessionStatus.SCHEDULED) {
-            throw new Error(
-                "Session is not available for booking",
-            );
-        }
-
-        const startTime =
-            session.scheduledStartAt.getTime();
-
-        if (
-            !Number.isFinite(startTime) ||
-            startTime <= now.getTime()
-        ) {
-            throw new Error(
-                "Session booking period has ended",
-            );
-        }
-
-        LiveSessionPolicy.validatePrice(session.price);
-
-        if (LiveSessionPolicy.getAvailableSeats(session) <= 0) {
-            throw new Error(
-                "Live session is fully booked",
-            );
-        }
+  static validateReservation(session: LiveSession, userId: string, now: Date = new Date()): void {
+    if (!userId.trim()) {
+      throw new Error("Invalid learner identity");
     }
 
-    static calculateReservationExpiry(
-        scheduledStartAt: Date,
-        now: Date = new Date(),
-    ): Date {
-
-        const currentTime = now.getTime();
-
-        const startTime =
-            scheduledStartAt.getTime();
-
-        if (
-            !Number.isFinite(currentTime) ||
-            !Number.isFinite(startTime) ||
-            startTime <= currentTime
-        ) {
-            throw new Error(
-                "Invalid reservation schedule",
-            );
-        }
-
-        const defaultExpiry =
-            currentTime +
-            this.RESERVATION_DURATION_MINUTES *
-                60 *
-                1000;
-
-        return new Date(
-            Math.min(defaultExpiry, startTime),
-        );
+    if (!Number.isFinite(now.getTime())) {
+      throw new Error("Invalid current time");
     }
 
-    static isReservationExpired(
-        booking: LiveSessionBooking,
-        now: Date = new Date(),
-    ): boolean {
-
-        if (
-            booking.status !==
-            LiveSessionBookingStatus.RESERVED
-        ) {
-            return false;
-        }
-
-        const expiresAt =
-            booking.reservationExpiresAt?.getTime();
-
-        if (
-            expiresAt === undefined ||
-            !Number.isFinite(expiresAt) ||
-            !Number.isFinite(now.getTime())
-        ) {
-            throw new Error(
-                "Invalid reservation expiration data",
-            );
-        }
-
-        return expiresAt <= now.getTime();
+    if (session.teacherId === userId) {
+      throw new Error("Teachers cannot book their own live sessions");
     }
 
-    static hasConfirmedBooking(
-        booking: LiveSessionBooking,
-    ): boolean {
-
-        return (
-            booking.status ===
-                LiveSessionBookingStatus.CONFIRMED &&
-            Boolean(booking.paymentId)
-        );
+    if (session.status !== LiveSessionStatus.SCHEDULED) {
+      throw new Error("Session is not available for booking");
     }
 
-    static blocksNewReservation(
-        booking: LiveSessionBooking,
-    ): boolean {
+    const startTime = session.scheduledStartAt.getTime();
 
-        return (
-            booking.status ===
-                LiveSessionBookingStatus.RESERVED ||
-
-            booking.status ===
-                LiveSessionBookingStatus.CONFIRMED ||
-
-            booking.status ===
-                LiveSessionBookingStatus.REFUND_PENDING ||
-
-            this.hasCheckoutIntent(booking)
-        );
+    if (!Number.isFinite(startTime) || startTime <= now.getTime()) {
+      throw new Error("Session booking period has ended");
     }
 
-    static isUnpaidBooking(
-        booking: LiveSessionBooking,
-    ): boolean {
+    LiveSessionPolicy.validatePrice(session.price);
 
-        return (
-            booking.paymentId === undefined &&
+    if (LiveSessionPolicy.getAvailableSeats(session) <= 0) {
+      throw new Error("Live session is fully booked");
+    }
+  }
 
-            booking.bookedAt === undefined &&
+  static calculateReservationExpiry(scheduledStartAt: Date, now: Date = new Date()): Date {
+    const currentTime = now.getTime();
 
-            booking.refundedAt === undefined
-        );
+    const startTime = scheduledStartAt.getTime();
+
+    if (!Number.isFinite(currentTime) || !Number.isFinite(startTime) || startTime <= currentTime) {
+      throw new Error("Invalid reservation schedule");
     }
 
-    static hasCheckoutIntent(
-        booking: LiveSessionBooking,
-    ): boolean {
+    const defaultExpiry = currentTime + this.RESERVATION_DURATION_MINUTES * 60 * 1000;
 
-        return booking.checkoutIntentId !== undefined;
+    return new Date(Math.min(defaultExpiry, startTime));
+  }
+
+  static isReservationExpired(booking: LiveSessionBooking, now: Date = new Date()): boolean {
+    if (booking.status !== LiveSessionBookingStatus.RESERVED) {
+      return false;
     }
 
-    static canClaimCheckout(
-        booking: LiveSessionBooking,
-        now: Date = new Date(),
-    ): boolean {
+    const expiresAt = booking.reservationExpiresAt?.getTime();
 
-        return (
-            booking.status ===
-                LiveSessionBookingStatus.RESERVED &&
-
-            this.isUnpaidBooking(booking) &&
-
-            !this.hasCheckoutIntent(booking) &&
-
-            !this.isReservationExpired(
-                booking,
-                now,
-            )
-        );
+    if (expiresAt === undefined || !Number.isFinite(expiresAt) || !Number.isFinite(now.getTime())) {
+      throw new Error("Invalid reservation expiration data");
     }
 
-    static canRenewReservation(
-        booking: LiveSessionBooking,
-    ): boolean {
+    return expiresAt <= now.getTime();
+  }
 
-        const eligibleStatus =
-            booking.status ===
-                LiveSessionBookingStatus.EXPIRED ||
+  static hasConfirmedBooking(booking: LiveSessionBooking): boolean {
+    return booking.status === LiveSessionBookingStatus.CONFIRMED && Boolean(booking.paymentId);
+  }
 
-            booking.status ===
-                LiveSessionBookingStatus.CANCELLED;
+  static blocksNewReservation(booking: LiveSessionBooking): boolean {
+    return (
+      booking.status === LiveSessionBookingStatus.RESERVED ||
+      booking.status === LiveSessionBookingStatus.CONFIRMED ||
+      booking.status === LiveSessionBookingStatus.REFUND_PENDING ||
+      this.hasCheckoutIntent(booking)
+    );
+  }
 
-        return (
-            eligibleStatus &&
+  static isUnpaidBooking(booking: LiveSessionBooking): boolean {
+    return (
+      booking.paymentId === undefined &&
+      booking.bookedAt === undefined &&
+      booking.refundedAt === undefined
+    );
+  }
 
-            this.isUnpaidBooking(booking) &&
+  static hasCheckoutIntent(booking: LiveSessionBooking): boolean {
+    return booking.checkoutIntentId !== undefined;
+  }
 
-            !this.hasCheckoutIntent(booking)
-        );
-    }
+  static canClaimCheckout(booking: LiveSessionBooking, now: Date = new Date()): boolean {
+    return (
+      booking.status === LiveSessionBookingStatus.RESERVED &&
+      this.isUnpaidBooking(booking) &&
+      !this.hasCheckoutIntent(booking) &&
+      !this.isReservationExpired(booking, now)
+    );
+  }
 
-    static canCancelReservation(
-        booking: LiveSessionBooking,
-        now: Date = new Date(),
-    ): boolean {
+  static canRenewReservation(booking: LiveSessionBooking): boolean {
+    const eligibleStatus =
+      booking.status === LiveSessionBookingStatus.EXPIRED ||
+      booking.status === LiveSessionBookingStatus.CANCELLED;
 
-        return (
-            booking.status ===
-                LiveSessionBookingStatus.RESERVED &&
+    return eligibleStatus && this.isUnpaidBooking(booking) && !this.hasCheckoutIntent(booking);
+  }
 
-            this.isUnpaidBooking(booking) &&
-
-            !this.hasCheckoutIntent(booking) &&
-
-            !this.isReservationExpired(
-                booking,
-                now,
-            )
-        );
-    }
+  static canCancelReservation(booking: LiveSessionBooking, now: Date = new Date()): boolean {
+    return (
+      booking.status === LiveSessionBookingStatus.RESERVED &&
+      this.isUnpaidBooking(booking) &&
+      !this.hasCheckoutIntent(booking) &&
+      !this.isReservationExpired(booking, now)
+    );
+  }
 }

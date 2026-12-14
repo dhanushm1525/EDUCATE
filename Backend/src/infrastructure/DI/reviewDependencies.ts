@@ -22,107 +22,77 @@ import { MongoReviewTransaction } from "../services/MongoReviewTransaction";
 
 // Repositories
 import {
-    reviewRepository,
-    courseRepository,
-    enrollmentRepository,
-    userRepository,
+  reviewRepository,
+  courseRepository,
+  enrollmentRepository,
+  userRepository,
 } from "./repositoryDependencies";
 
 // ============================================
 // SERVICES
 // ============================================
 
-const studentCourseAccessService =
-    new StudentCourseAccessService(
-        courseRepository,
-        enrollmentRepository,
-    );
+const studentCourseAccessService = new StudentCourseAccessService(
+  courseRepository,
+  enrollmentRepository,
+);
 
-const reviewTransaction =
-    new MongoReviewTransaction();
+const reviewTransaction = new MongoReviewTransaction();
 
 // ============================================
 // LEARNER USE CASES
 // ============================================
 
-const createReviewUseCase =
-    new CreateReviewUseCase(
-        reviewRepository,
-        studentCourseAccessService,
-        reviewTransaction,
-    );
+const createReviewUseCase = new CreateReviewUseCase(
+  reviewRepository,
+  studentCourseAccessService,
+  reviewTransaction,
+);
 
-const updateReviewUseCase =
-    new UpdateReviewUseCase(
-        reviewRepository,
-        studentCourseAccessService,
-        reviewTransaction,
-    );
+const updateReviewUseCase = new UpdateReviewUseCase(
+  reviewRepository,
+  studentCourseAccessService,
+  reviewTransaction,
+);
 
-const deleteReviewUseCase =
-    new DeleteReviewUseCase(
-        reviewRepository,
-        reviewTransaction,
-    );
+const deleteReviewUseCase = new DeleteReviewUseCase(reviewRepository, reviewTransaction);
 
-const getCourseReviewsUseCase =
-    new GetCourseReviewsUseCase(
-        reviewRepository,
-        courseRepository,
-        userRepository,
-    );
+const getCourseReviewsUseCase = new GetCourseReviewsUseCase(
+  reviewRepository,
+  courseRepository,
+  userRepository,
+);
 
-const getMyCourseReviewUseCase =
-    new GetMyCourseReviewUseCase(
-        reviewRepository,
-    );
+const getMyCourseReviewUseCase = new GetMyCourseReviewUseCase(reviewRepository);
 
 // ============================================
 // ADMIN USE CASES
 // ============================================
 
-const getAllReviewsUseCase =
-  new GetAllReviewsUseCase(
-    reviewRepository,
-    userRepository,
-    courseRepository,
-  );
+const getAllReviewsUseCase = new GetAllReviewsUseCase(
+  reviewRepository,
+  userRepository,
+  courseRepository,
+);
 
-const adminDeleteReviewUseCase =
-    new AdminDeleteReviewUseCase(
-        reviewTransaction,
-    );
+const adminDeleteReviewUseCase = new AdminDeleteReviewUseCase(reviewTransaction);
 
 // ============================================
 // CONTROLLERS
 // ============================================
 
 export const reviewControllers = {
-    create: new CreateReviewController(
-        createReviewUseCase,
-    ),
+  create: new CreateReviewController(createReviewUseCase),
 
-    update: new UpdateReviewController(
-        updateReviewUseCase,
-    ),
+  update: new UpdateReviewController(updateReviewUseCase),
 
-    delete: new DeleteReviewController(
-        deleteReviewUseCase,
-    ),
+  delete: new DeleteReviewController(deleteReviewUseCase),
 
-    getByCourse: new GetCourseReviewsController(
-        getCourseReviewsUseCase,
-    ),
+  getByCourse: new GetCourseReviewsController(getCourseReviewsUseCase),
 
-    getMine: new GetMyCourseReviewController(
-        getMyCourseReviewUseCase,
-    ),
+  getMine: new GetMyCourseReviewController(getMyCourseReviewUseCase),
 
-    getAll: new GetAllReviewsController(
-        getAllReviewsUseCase,
-    ),
+  getAll: new GetAllReviewsController(getAllReviewsUseCase),
 
-    adminDelete: new AdminDeleteReviewController(
-        adminDeleteReviewUseCase,
-    ),
+  adminDelete: new AdminDeleteReviewController(adminDeleteReviewUseCase),
 };

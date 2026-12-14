@@ -1,16 +1,16 @@
 export interface ReviewResponseDTO {
-    reviewId: string;
-    courseId: string;
+  reviewId: string;
+  courseId: string;
 
-    reviewer: {
-        userId: string;
-        firstName: string;
-        lastName: string;
-    };
+  reviewer: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+  };
 
-    rating: number;
-    comment?: string;
+  rating: number;
+  comment?: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }

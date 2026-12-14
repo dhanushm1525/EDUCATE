@@ -4,27 +4,15 @@ import { IGetWishlistStatusUseCase } from "../../interfaces/wishlist/IGetWishlis
 
 import { WishlistStatusDTO } from "../../dtos/wishlist/WishlistStatusDTO";
 
-export class GetWishlistStatusUseCase
-    implements IGetWishlistStatusUseCase {
+export class GetWishlistStatusUseCase implements IGetWishlistStatusUseCase {
+  constructor(private readonly _wishlistRepository: IWishlistRepository) {}
 
-    constructor(
-        private readonly _wishlistRepository: IWishlistRepository,
-    ) {}
+  async execute(userId: string, courseId: string): Promise<WishlistStatusDTO> {
+    const wishlist = await this._wishlistRepository.findByUserAndCourse(userId, courseId);
 
-    async execute(
-        userId: string,
-        courseId: string,
-    ): Promise<WishlistStatusDTO> {
-
-        const wishlist =
-            await this._wishlistRepository.findByUserAndCourse(
-                userId,
-                courseId,
-            );
-
-        return {
-            courseId,
-            isWishlisted: wishlist !== null,
-        };
-    }
+    return {
+      courseId,
+      isWishlisted: wishlist !== null,
+    };
+  }
 }

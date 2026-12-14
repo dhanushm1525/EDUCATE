@@ -3,48 +3,41 @@ import { LiveSessionAttendance } from "../../domain/entities/LiveSessionAttendan
 import { LiveSessionAttendanceDocument } from "../database/models/LiveSessionAttendanceModel";
 
 export class LiveSessionAttendancePersistenceMapper {
-    static toDomain(
-        document: LiveSessionAttendanceDocument,
-    ): LiveSessionAttendance {
-        return {
-            attendanceId: document._id.toString(),
+  static toDomain(document: LiveSessionAttendanceDocument): LiveSessionAttendance {
+    return {
+      attendanceId: document._id.toString(),
 
-            liveSessionId:
-                document.liveSessionId.toString(),
+      liveSessionId: document.liveSessionId.toString(),
 
-            userId: document.userId.toString(),
+      userId: document.userId.toString(),
 
-            isHost: document.isHost,
+      isHost: document.isHost,
 
-            firstJoinedAt: document.firstJoinedAt,
+      firstJoinedAt: document.firstJoinedAt,
 
-            lastLeftAt: document.lastLeftAt,
+      lastLeftAt: document.lastLeftAt,
 
-            totalDurationSeconds:
-                document.totalDurationSeconds,
+      totalDurationSeconds: document.totalDurationSeconds,
 
-            createdAt: document.createdAt,
+      createdAt: document.createdAt,
 
-            updatedAt: document.updatedAt,
-        };
-    }
+      updatedAt: document.updatedAt,
+    };
+  }
 
-    static toPersistence(
-        attendance: LiveSessionAttendance,
-    ) {
-        return {
-            liveSessionId: attendance.liveSessionId,
+  static toPersistence(attendance: LiveSessionAttendance) {
+    return {
+      liveSessionId: attendance.liveSessionId,
 
-            userId: attendance.userId,
+      userId: attendance.userId,
 
-            isHost: attendance.isHost,
+      isHost: attendance.isHost,
 
-            firstJoinedAt: attendance.firstJoinedAt,
+      firstJoinedAt: attendance.firstJoinedAt,
 
-            lastLeftAt: attendance.lastLeftAt,
+      lastLeftAt: attendance.lastLeftAt,
 
-            totalDurationSeconds:
-                attendance.totalDurationSeconds,
-        };
-    }
+      totalDurationSeconds: attendance.totalDurationSeconds,
+    };
+  }
 }

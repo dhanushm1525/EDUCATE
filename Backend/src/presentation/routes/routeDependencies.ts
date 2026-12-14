@@ -91,13 +91,11 @@ export interface RouteDependencies {
     getMine: RouteController;
   };
 
-
   payments: {
     createOrder: RouteController;
     verify: RouteController;
     webhook: RouteController;
   };
-
 
   courseProgress: {
     recordAccess: RouteController;
@@ -105,7 +103,6 @@ export interface RouteDependencies {
     getMine: RouteController;
     saveVideoProgress: RouteController;
   };
-
 
   writtenAssignments: {
     create: RouteController;
@@ -118,7 +115,6 @@ export interface RouteDependencies {
     generateTeacherDownloadUrl: RouteController;
     getTeacherAssignments: RouteController;
   };
-
 
   reviews: {
     create: RouteController;
@@ -148,7 +144,6 @@ export interface RouteDependencies {
     getAvailable: RouteController;
   };
   teacherFinance: {
-
     getSummary: RouteController;
 
     getEarnings: RouteController;
@@ -163,7 +158,6 @@ export interface RouteDependencies {
   };
 
   adminFinance: {
-
     getSummary: RouteController;
 
     getEarnings: RouteController;
@@ -178,7 +172,6 @@ export interface RouteDependencies {
   };
 
   teacherLiveSessions: {
-
     create: RouteController;
 
     update: RouteController;
@@ -193,15 +186,12 @@ export interface RouteDependencies {
   };
 
   publicLiveSessions: {
-
     getPublished: RouteController;
 
     getPublishedById: RouteController;
-
   };
 
   liveSessionBookings: {
-
     reserve: RouteController;
 
     getMine: RouteController;

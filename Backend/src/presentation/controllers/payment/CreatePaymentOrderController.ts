@@ -3,8 +3,8 @@ import { Request, Response, NextFunction } from "express";
 import { ICreatePaymentOrderUseCase } from "../../../application/interfaces/payment/ICreatePaymentOrderUseCase";
 
 import {
-    createPaymentOrderParamsSchema,
-    createPaymentOrderBodySchema,
+  createPaymentOrderParamsSchema,
+  createPaymentOrderBodySchema,
 } from "../../../shared/schema/payment/paymentSchema";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
@@ -14,63 +14,43 @@ import { AppError } from "../../../shared/errors/AppError";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class CreatePaymentOrderController {
-    constructor(
-        private readonly _createPaymentOrderUseCase:
-            ICreatePaymentOrderUseCase,
-    ) { }
+  constructor(private readonly _createPaymentOrderUseCase: ICreatePaymentOrderUseCase) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-        try {
+      // ============================================
+      // PARSE REQUEST
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const { courseId } = createPaymentOrderParamsSchema.parse(req.params);
 
-            // ============================================
-            // PARSE REQUEST
-            // ============================================
+      const { couponCode } = createPaymentOrderBodySchema.parse(req.body);
 
-            const { courseId } =
-                createPaymentOrderParamsSchema.parse(
-                    req.params,
-                );
+      // ============================================
+      // CREATE PAYMENT ORDER
+      // ============================================
 
-            const { couponCode } =
-                createPaymentOrderBodySchema.parse(
-                    req.body,
-                );
+      const result = await this._createPaymentOrderUseCase.execute(
+        req.user.userId,
+        courseId,
+        couponCode,
+      );
 
-            // ============================================
-            // CREATE PAYMENT ORDER
-            // ============================================
+      // ============================================
+      // RETURN RESPONSE
+      // ============================================
 
-            const result =
-                await this._createPaymentOrderUseCase.execute(
-                    req.user.userId,
-                    courseId,
-                    couponCode,
-                );
-
-            // ============================================
-            // RETURN RESPONSE
-            // ============================================
-
-            res.status(HttpStatusCode.CREATED).json({
-                success: true,
-                message: "Payment order created successfully",
-                data: result,
-            });
-
-        } catch (error) {
-            next(error);
-        }
+      res.status(HttpStatusCode.CREATED).json({
+        success: true,
+        message: "Payment order created successfully",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

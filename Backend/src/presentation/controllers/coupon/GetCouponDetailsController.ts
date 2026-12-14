@@ -7,30 +7,20 @@ import { couponIdParamsSchema } from "../../../shared/schema/coupon/couponSchema
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetCouponDetailsController {
-    constructor(
-        private readonly _getCouponDetailsUseCase: IGetCouponDetailsUseCase,
-    ) { }
+  constructor(private readonly _getCouponDetailsUseCase: IGetCouponDetailsUseCase) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            const { couponId } =
-                couponIdParamsSchema.parse(req.params);
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { couponId } = couponIdParamsSchema.parse(req.params);
 
-            const coupon =
-                await this._getCouponDetailsUseCase.execute(
-                    couponId,
-                );
+      const coupon = await this._getCouponDetailsUseCase.execute(couponId);
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
-                data: coupon,
-            });
-        } catch (error) {
-            next(error);
-        }
+      res.status(HttpStatusCode.OK).json({
+        success: true,
+        data: coupon,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

@@ -1,27 +1,27 @@
 import { PayoutStatus } from "../../shared/enums/PayoutStatus";
 
 export interface PayoutRequest {
-    payoutId?: string;
+  payoutId?: string;
 
-    teacherId: string;
-    walletId: string;
+  teacherId: string;
+  walletId: string;
 
-    amount: number;
-    currency: "INR";
+  amount: number;
+  currency: "INR";
 
-    status: PayoutStatus;
+  status: PayoutStatus;
 
-    // Manual settlement information.
-    settlementReference?: string;
+  // Manual settlement information.
+  settlementReference?: string;
 
-    rejectionReason?: string;
+  rejectionReason?: string;
 
-    reviewedBy?: string;
-    reviewedAt?: Date;
+  reviewedBy?: string;
+  reviewedAt?: Date;
 
-    settledBy?: string;
-    settledAt?: Date;
+  settledBy?: string;
+  settledAt?: Date;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

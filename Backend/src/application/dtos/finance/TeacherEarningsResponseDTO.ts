@@ -1,55 +1,48 @@
 import { RevenueSourceType } from "../../../shared/enums/RevenueSourceType";
 import { EarningStatus } from "../../../shared/enums/EarningStatus";
 
-import {
-    FinancePaginationDTO,
-    FinancePaginationInput,
-} from "./FinancePaginationDTO";
+import { FinancePaginationDTO, FinancePaginationInput } from "./FinancePaginationDTO";
 
-export interface TeacherEarningsInput
-    extends FinancePaginationInput {
-
-    sourceType?: RevenueSourceType;
-    status?: EarningStatus;
+export interface TeacherEarningsInput extends FinancePaginationInput {
+  sourceType?: RevenueSourceType;
+  status?: EarningStatus;
 }
 
-export interface AdminEarningsInput
-    extends TeacherEarningsInput {
-
-    teacherId?: string;
+export interface AdminEarningsInput extends TeacherEarningsInput {
+  teacherId?: string;
 }
 
 export interface TeacherEarningResponseDTO {
-    earningId: string;
+  earningId: string;
 
-    paymentId: string;
+  paymentId: string;
 
-    sourceType: RevenueSourceType;
-    sourceId: string;
+  sourceType: RevenueSourceType;
+  sourceId: string;
 
-    teacherId: string;
-    learnerId: string;
+  teacherId: string;
+  learnerId: string;
 
-    grossAmount: number;
+  grossAmount: number;
 
-    commissionPercentage: number;
-    commissionAmount: number;
+  commissionPercentage: number;
+  commissionAmount: number;
 
-    teacherAmount: number;
+  teacherAmount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: EarningStatus;
+  status: EarningStatus;
 
-    availableAt?: string;
-    reversedAt?: string;
+  availableAt?: string;
+  reversedAt?: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface TeacherEarningsResponseDTO {
-    earnings: TeacherEarningResponseDTO[];
+  earnings: TeacherEarningResponseDTO[];
 
-    pagination: FinancePaginationDTO;
+  pagination: FinancePaginationDTO;
 }

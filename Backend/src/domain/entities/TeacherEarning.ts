@@ -2,31 +2,31 @@ import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 import { EarningStatus } from "../../shared/enums/EarningStatus";
 
 export interface TeacherEarning {
-    earningId?: string;
+  earningId?: string;
 
-    paymentId: string;
+  paymentId: string;
 
-    sourceType: RevenueSourceType;
-    sourceId: string;
+  sourceType: RevenueSourceType;
+  sourceId: string;
 
-    teacherId: string;
-    learnerId: string;
+  teacherId: string;
+  learnerId: string;
 
-    // All monetary values are stored in paise.
-    grossAmount: number;
+  // All monetary values are stored in paise.
+  grossAmount: number;
 
-    commissionPercentage: number;
-    commissionAmount: number;
+  commissionPercentage: number;
+  commissionAmount: number;
 
-    teacherAmount: number;
+  teacherAmount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: EarningStatus;
+  status: EarningStatus;
 
-    availableAt?: Date;
-    reversedAt?: Date;
+  availableAt?: Date;
+  reversedAt?: Date;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }

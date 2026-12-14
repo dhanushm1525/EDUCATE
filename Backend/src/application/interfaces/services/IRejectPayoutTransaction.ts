@@ -3,8 +3,5 @@ import { RejectPayoutTransactionInput } from "../../dtos/finance/PayoutTransacti
 import { PayoutTransactionResult } from "../../dtos/finance/PayoutTransactionResultDTO";
 
 export interface IRejectPayoutTransaction {
-
-    execute(
-        input: RejectPayoutTransactionInput,
-    ): Promise<PayoutTransactionResult>;
+  execute(input: RejectPayoutTransactionInput): Promise<PayoutTransactionResult>;
 }

@@ -5,122 +5,101 @@ import { LiveSessionStatus } from "../../../shared/enums/LiveSessionStatus";
 import { LiveSessionCompletionStatus } from "../../../shared/enums/LiveSessionCompletionStatus";
 
 export interface LiveSessionPagination {
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
-export interface LiveSessionListQuery
-    extends LiveSessionPagination {
+export interface LiveSessionListQuery extends LiveSessionPagination {
+  search?: string;
 
-    search?: string;
+  categoryId?: string;
 
-    categoryId?: string;
+  status?: LiveSessionStatus;
 
-    status?: LiveSessionStatus;
+  completionStatus?: LiveSessionCompletionStatus;
 
-    completionStatus?: LiveSessionCompletionStatus;
+  scheduledFrom?: Date;
 
-    scheduledFrom?: Date;
-
-    scheduledTo?: Date;
+  scheduledTo?: Date;
 }
 
-export interface PublicLiveSessionQuery
-    extends LiveSessionPagination {
+export interface PublicLiveSessionQuery extends LiveSessionPagination {
+  search?: string;
 
-    search?: string;
+  categoryId?: string;
 
-    categoryId?: string;
+  minPrice?: number;
 
-    minPrice?: number;
+  maxPrice?: number;
 
-    maxPrice?: number;
+  language?: string;
 
-    language?: string;
+  scheduledFrom?: Date;
 
-    scheduledFrom?: Date;
+  scheduledTo?: Date;
 
-    scheduledTo?: Date;
+  availableSeatsOnly?: boolean;
 
-    availableSeatsOnly?: boolean;
-
-    sortBy?:
-    | "upcoming"
-    | "price_asc"
-    | "price_desc";
+  sortBy?: "upcoming" | "price_asc" | "price_desc";
 }
 
-export interface AdminLiveSessionQuery
-    extends LiveSessionListQuery {
-
-    teacherId?: string;
+export interface AdminLiveSessionQuery extends LiveSessionListQuery {
+  teacherId?: string;
 }
 
 export interface LiveSessionListResult {
-    sessions: LiveSession[];
+  sessions: LiveSession[];
 
-    total: number;
+  total: number;
 }
 
 export type LiveSessionEditableFields = Partial<
-    Pick<
-        LiveSession,
-        | "categoryId"
-        | "title"
-        | "description"
-        | "thumbnailKey"
-        | "language"
-        | "objectives"
-        | "requirements"
-        | "price"
-        | "scheduledStartAt"
-        | "scheduledEndAt"
-        | "durationMinutes"
-        | "maxParticipants"
-    >
+  Pick<
+    LiveSession,
+    | "categoryId"
+    | "title"
+    | "description"
+    | "thumbnailKey"
+    | "language"
+    | "objectives"
+    | "requirements"
+    | "price"
+    | "scheduledStartAt"
+    | "scheduledEndAt"
+    | "durationMinutes"
+    | "maxParticipants"
+  >
 >;
 
 export interface ILiveSessionRepository {
-    create(
-        session: LiveSession,
-    ): Promise<LiveSession>;
+  create(session: LiveSession): Promise<LiveSession>;
 
-    findById(
-        liveSessionId: string,
-    ): Promise<LiveSession | null>;
+  findById(liveSessionId: string): Promise<LiveSession | null>;
 
-    findByTeacherId(
-        teacherId: string,
-        query: LiveSessionListQuery,
-    ): Promise<LiveSessionListResult>;
+  findByTeacherId(teacherId: string, query: LiveSessionListQuery): Promise<LiveSessionListResult>;
 
-    findPublishedUpcoming(
-        query: PublicLiveSessionQuery,
-        now: Date,
-    ): Promise<LiveSessionListResult>;
+  findPublishedUpcoming(query: PublicLiveSessionQuery, now: Date): Promise<LiveSessionListResult>;
 
-    findAll(
-        query: AdminLiveSessionQuery,
-    ): Promise<LiveSessionListResult>;
+  findAll(query: AdminLiveSessionQuery): Promise<LiveSessionListResult>;
 
-    findOverlappingSession(
-        teacherId: string,
-        scheduledStartAt: Date,
-        scheduledEndAt: Date,
-        excludeSessionId?: string,
-    ): Promise<LiveSession | null>;
+  findOverlappingSession(
+    teacherId: string,
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+    excludeSessionId?: string,
+  ): Promise<LiveSession | null>;
 
-    updateEditableDetails(
-        liveSessionId: string,
-        teacherId: string,
-        updates: LiveSessionEditableFields,
-        expectedUpdatedAt: Date,
-    ): Promise<LiveSession | null>;
+  updateEditableDetails(
+    liveSessionId: string,
+    teacherId: string,
+    updates: LiveSessionEditableFields,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null>;
 
-    publish(
-        liveSessionId: string,
-        teacherId: string,
-        publishedAt: Date,
-        expectedUpdatedAt: Date,
-    ): Promise<LiveSession | null>;
+  publish(
+    liveSessionId: string,
+    teacherId: string,
+    publishedAt: Date,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null>;
 }

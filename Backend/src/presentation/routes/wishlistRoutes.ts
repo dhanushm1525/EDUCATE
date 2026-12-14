@@ -7,77 +7,61 @@ import { UserRole } from "../../shared/enums/UserRole";
 
 import type { RouteDependencies } from "./routeDependencies";
 
-import {
-    wishlistRequestSchema,
-} from "../../shared/schema/wishlist/wishlistSchema";
+import { wishlistRequestSchema } from "../../shared/schema/wishlist/wishlistSchema";
 
 export const createWishlistRoutes = (
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "wishlist"
-    >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "wishlist">,
 ) => {
-    const router = Router();
+  const router = Router();
 
-    const learnerRoles = [
-        UserRole.STUDENT,
-        UserRole.TEACHER,
-    ];
+  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
 
-    // ============================================
-    // GET MY WISHLIST
-    // ============================================
+  // ============================================
+  // GET MY WISHLIST
+  // ============================================
 
-    router.get(
-        "/",
-        dependencies.authenticateUser,
-        roleMiddleware(learnerRoles),
-        dependencies.wishlist.getMine.handle.bind(
-            dependencies.wishlist.getMine,
-        ),
-    );
+  router.get(
+    "/",
+    dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
+    dependencies.wishlist.getMine.handle.bind(dependencies.wishlist.getMine),
+  );
 
-    // ============================================
-    // ADD TO WISHLIST
-    // ============================================
+  // ============================================
+  // ADD TO WISHLIST
+  // ============================================
 
-    router.post(
-        "/:courseId",
-        dependencies.authenticateUser,
-        roleMiddleware(learnerRoles),
-        validate(wishlistRequestSchema),
-        dependencies.wishlist.add.handle.bind(
-            dependencies.wishlist.add,
-        ),
-    );
+  router.post(
+    "/:courseId",
+    dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
+    validate(wishlistRequestSchema),
+    dependencies.wishlist.add.handle.bind(dependencies.wishlist.add),
+  );
 
-    // ============================================
-    // GET WISHLIST STATUS
-    // ============================================
+  // ============================================
+  // GET WISHLIST STATUS
+  // ============================================
 
-    router.get(
-        "/:courseId/status",
-        dependencies.authenticateUser,
-        roleMiddleware(learnerRoles),
-        validate(wishlistRequestSchema),
-        dependencies.wishlist.getStatus.handle.bind(
-            dependencies.wishlist.getStatus,
-        ),
-    );
+  router.get(
+    "/:courseId/status",
+    dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
+    validate(wishlistRequestSchema),
+    dependencies.wishlist.getStatus.handle.bind(dependencies.wishlist.getStatus),
+  );
 
-    // ============================================
-    // REMOVE FROM WISHLIST
-    // ============================================
+  // ============================================
+  // REMOVE FROM WISHLIST
+  // ============================================
 
-    router.delete(
-        "/:courseId",
-        dependencies.authenticateUser,
-        roleMiddleware(learnerRoles),
-        validate(wishlistRequestSchema),
-        dependencies.wishlist.remove.handle.bind(
-            dependencies.wishlist.remove,
-        ),
-    );
+  router.delete(
+    "/:courseId",
+    dependencies.authenticateUser,
+    roleMiddleware(learnerRoles),
+    validate(wishlistRequestSchema),
+    dependencies.wishlist.remove.handle.bind(dependencies.wishlist.remove),
+  );
 
-    return router;
+  return router;
 };

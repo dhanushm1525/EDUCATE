@@ -1,11 +1,8 @@
 import {
-    AdminPayoutRequestsInput,
-    PayoutRequestsResponseDTO,
+  AdminPayoutRequestsInput,
+  PayoutRequestsResponseDTO,
 } from "../../dtos/finance/PayoutRequestsResponseDTO";
 
 export interface IGetAdminPayoutRequestsUseCase {
-
-    execute(
-        input: AdminPayoutRequestsInput,
-    ): Promise<PayoutRequestsResponseDTO>;
+  execute(input: AdminPayoutRequestsInput): Promise<PayoutRequestsResponseDTO>;
 }

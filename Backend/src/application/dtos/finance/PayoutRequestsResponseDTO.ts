@@ -1,49 +1,42 @@
 import { PayoutStatus } from "../../../shared/enums/PayoutStatus";
 
-import {
-    FinancePaginationDTO,
-    FinancePaginationInput,
-} from "./FinancePaginationDTO";
+import { FinancePaginationDTO, FinancePaginationInput } from "./FinancePaginationDTO";
 
-export interface PayoutRequestsInput
-    extends FinancePaginationInput {
-
-    status?: PayoutStatus;
+export interface PayoutRequestsInput extends FinancePaginationInput {
+  status?: PayoutStatus;
 }
 
-export interface AdminPayoutRequestsInput
-    extends PayoutRequestsInput {
-
-    teacherId?: string;
+export interface AdminPayoutRequestsInput extends PayoutRequestsInput {
+  teacherId?: string;
 }
 
 export interface PayoutRequestResponseDTO {
-    payoutId: string;
+  payoutId: string;
 
-    teacherId: string;
-    walletId: string;
+  teacherId: string;
+  walletId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: PayoutStatus;
+  status: PayoutStatus;
 
-    settlementReference?: string;
-    rejectionReason?: string;
+  settlementReference?: string;
+  rejectionReason?: string;
 
-    reviewedBy?: string;
-    reviewedAt?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
 
-    settledBy?: string;
-    settledAt?: string;
+  settledBy?: string;
+  settledAt?: string;
 
-    createdAt: string;
-    updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PayoutRequestsResponseDTO {
-    payouts: PayoutRequestResponseDTO[];
+  payouts: PayoutRequestResponseDTO[];
 
-    pagination: FinancePaginationDTO;
+  pagination: FinancePaginationDTO;
 }

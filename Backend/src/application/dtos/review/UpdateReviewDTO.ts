@@ -1,4 +1,4 @@
 export interface UpdateReviewDTO {
-    rating?: number;
-    comment?: string;
+  rating?: number;
+  comment?: string;
 }

@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetTeacherLiveSessionDetailsUseCase } from "../../../application/interfaces/liveSession/IGetTeacherLiveSessionDetailsUseCase";
 
@@ -13,53 +9,34 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetTeacherLiveSessionDetailsController {
-    constructor(
-        private readonly _getTeacherLiveSessionDetailsUseCase:
-            IGetTeacherLiveSessionDetailsUseCase,
-    ) { }
+  constructor(
+    private readonly _getTeacherLiveSessionDetailsUseCase: IGetTeacherLiveSessionDetailsUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-            const { liveSessionId } =
-                liveSessionIdParamsSchema.parse(
-                    req.params,
-                );
+      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
 
-            const session =
-                await this._getTeacherLiveSessionDetailsUseCase
-                    .execute(
-                        liveSessionId,
-                        req.user.userId,
-                    );
+      const session = await this._getTeacherLiveSessionDetailsUseCase.execute(
+        liveSessionId,
+        req.user.userId,
+      );
 
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
+      res.setHeader("Cache-Control", "no-store");
 
-            res.status(
-                HttpStatusCode.OK,
-            ).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message:
-                    "Live session retrieved successfully",
+        message: "Live session retrieved successfully",
 
-                data: session,
-            });
-        } catch (error) {
-            next(error);
-        }
+        data: session,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

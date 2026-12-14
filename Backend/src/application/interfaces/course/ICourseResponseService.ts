@@ -1,4 +1,3 @@
-
 import { Course } from "../../../domain/entities/Course";
 import { CourseResponseDTO } from "../../dtos/courses/CourseResponseDTO";
 

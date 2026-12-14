@@ -1,7 +1,4 @@
-import {
-    useRef,
-    useState,
-} from "react";
+import { useRef, useState } from "react";
 
 import { teacherFinanceService } from "../services/teacherFinance.service";
 
@@ -9,189 +6,134 @@ import { getApiErrorMessage } from "../utils/apiError";
 
 import { rupeesToPaise } from "../utils/finance";
 
-import type {
-    CreatePayoutRequestInput,
-    PayoutOperationResult,
-} from "../types/finance";
+import type { CreatePayoutRequestInput, PayoutOperationResult } from "../types/finance";
 
 export function usePayoutRequest() {
+  const [amount, setAmount] = useState("");
 
-    const [amount, setAmount] =
-        useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [isSubmitting, setIsSubmitting] =
-        useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+  const [hasUnconfirmedRequest, setHasUnconfirmedRequest] = useState(false);
 
-    const [hasUnconfirmedRequest, setHasUnconfirmedRequest] =
-        useState(false);
+  const requestRef = useRef<CreatePayoutRequestInput | null>(null);
 
-    const requestRef =
-        useRef<CreatePayoutRequestInput | null>(
-            null,
-        );
+  const submittingRef = useRef(false);
 
-    const submittingRef =
-        useRef(false);
+  // ============================================
+  // UPDATE AMOUNT
+  // ============================================
 
-    // ============================================
-    // UPDATE AMOUNT
-    // ============================================
+  const updateAmount = (value: string) => {
+    if (submittingRef.current || requestRef.current) {
+      return;
+    }
 
-    const updateAmount = (
-        value: string,
-    ) => {
+    setAmount(value);
 
-        if (
-            submittingRef.current ||
-            requestRef.current
-        ) {
+    setErrorMessage(null);
+  };
 
-            return;
-        }
+  // ============================================
+  // RESET FORM
+  // ============================================
 
-        setAmount(value);
+  const reset = () => {
+    if (submittingRef.current || requestRef.current) {
+      return;
+    }
 
-        setErrorMessage(null);
-    };
+    setAmount("");
 
-    // ============================================
-    // RESET FORM
-    // ============================================
+    setErrorMessage(null);
 
-    const reset = () => {
+    setHasUnconfirmedRequest(false);
+  };
 
-        if (
-            submittingRef.current ||
-            requestRef.current
-        ) {
+  // ============================================
+  // SUBMIT PAYOUT REQUEST
+  // ============================================
 
-            return;
-        }
+  const submit = async (availableBalance: number): Promise<PayoutOperationResult | null> => {
+    if (submittingRef.current) {
+      return null;
+    }
 
-        setAmount("");
+    let request = requestRef.current;
 
-        setErrorMessage(null);
+    if (!request) {
+      const amountInPaise = rupeesToPaise(amount);
 
-        setHasUnconfirmedRequest(false);
-    };
+      if (amountInPaise === null) {
+        setErrorMessage("Enter a valid withdrawal amount.");
 
-    // ============================================
-    // SUBMIT PAYOUT REQUEST
-    // ============================================
+        return null;
+      }
 
-    const submit = async (
-        availableBalance: number,
-    ): Promise<PayoutOperationResult | null> => {
+      if (!Number.isSafeInteger(availableBalance) || availableBalance < 0) {
+        setErrorMessage("Wallet balance is unavailable.");
 
-        if (submittingRef.current) {
+        return null;
+      }
 
-            return null;
-        }
+      if (amountInPaise > availableBalance) {
+        setErrorMessage("Insufficient available balance.");
 
-        let request = requestRef.current;
+        return null;
+      }
 
-        if (!request) {
+      request = {
+        amount: amountInPaise,
 
-            const amountInPaise =
-                rupeesToPaise(amount);
+        requestId: crypto.randomUUID(),
+      };
 
-            if (amountInPaise === null) {
+      requestRef.current = request;
+    }
 
-                setErrorMessage(
-                    "Enter a valid withdrawal amount.",
-                );
+    submittingRef.current = true;
 
-                return null;
-            }
+    setIsSubmitting(true);
 
-            if (
-                !Number.isSafeInteger(availableBalance) ||
-                availableBalance < 0
-            ) {
+    setErrorMessage(null);
 
-                setErrorMessage(
-                    "Wallet balance is unavailable.",
-                );
+    try {
+      const result = await teacherFinanceService.createPayout(request);
 
-                return null;
-            }
+      requestRef.current = null;
 
-            if (
-                amountInPaise > availableBalance
-            ) {
+      setHasUnconfirmedRequest(false);
 
-                setErrorMessage(
-                    "Insufficient available balance.",
-                );
+      setAmount("");
 
-                return null;
-            }
+      return result;
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
 
-            request = {
+      setHasUnconfirmedRequest(true);
 
-                amount: amountInPaise,
+      return null;
+    } finally {
+      submittingRef.current = false;
 
-                requestId: crypto.randomUUID(),
-            };
+      setIsSubmitting(false);
+    }
+  };
 
-            requestRef.current = request;
-        }
+  return {
+    amount,
 
-        submittingRef.current = true;
+    updateAmount,
 
-        setIsSubmitting(true);
+    isSubmitting,
 
-        setErrorMessage(null);
+    errorMessage,
 
-        try {
+    hasUnconfirmedRequest,
 
-            const result =
-                await teacherFinanceService
-                    .createPayout(request);
+    submit,
 
-            requestRef.current = null;
-
-            setHasUnconfirmedRequest(false);
-
-            setAmount("");
-
-            return result;
-
-        } catch (error) {
-
-            setErrorMessage(
-                getApiErrorMessage(error),
-            );
-
-            setHasUnconfirmedRequest(true);
-
-            return null;
-
-        } finally {
-
-            submittingRef.current = false;
-
-            setIsSubmitting(false);
-        }
-    };
-
-    return {
-
-        amount,
-
-        updateAmount,
-
-        isSubmitting,
-
-        errorMessage,
-
-        hasUnconfirmedRequest,
-
-        submit,
-
-        reset,
-    };
+    reset,
+  };
 }

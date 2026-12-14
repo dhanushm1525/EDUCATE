@@ -2,26 +2,21 @@ import { PayoutRequest } from "../../entities/PayoutRequest";
 import { PayoutStatus } from "../../../shared/enums/PayoutStatus";
 
 export interface PayoutRequestQuery {
-    teacherId?: string;
+  teacherId?: string;
 
-    status?: PayoutStatus;
+  status?: PayoutStatus;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
 export interface PaginatedPayoutRequests {
-    payouts: PayoutRequest[];
-    total: number;
+  payouts: PayoutRequest[];
+  total: number;
 }
 
 export interface IPayoutRequestRepository {
+  findById(payoutId: string): Promise<PayoutRequest | null>;
 
-    findById(
-        payoutId: string,
-    ): Promise<PayoutRequest | null>;
-
-    findAll(
-        query: PayoutRequestQuery,
-    ): Promise<PaginatedPayoutRequests>;
+  findAll(query: PayoutRequestQuery): Promise<PaginatedPayoutRequests>;
 }

@@ -1,11 +1,8 @@
-
 import { WrittenAssignment } from "../../domain/entities/WrittenAssignment";
 import { WrittenAssignmentResponseDTO } from "../dtos/writtenAssignment/WrittenAssignmentResponseDTO";
 
 export class WrittenAssignmentResponseMapper {
-  static toDTO(
-    assignment: WrittenAssignment,
-  ): WrittenAssignmentResponseDTO {
+  static toDTO(assignment: WrittenAssignment): WrittenAssignmentResponseDTO {
     if (!assignment.writtenAssignmentId) {
       throw new Error("Written assignment ID is missing");
     }

@@ -1,67 +1,63 @@
 import { LiveSessionPaginationDTO } from "./LiveSessionListDTO";
 
 export interface PublicLiveSessionTeacherDTO {
+  teacherId: string;
 
-    teacherId: string;
+  firstName: string;
 
-    firstName: string;
+  lastName: string;
 
-    lastName: string;
-
-    profileImageUrl: string | null;
+  profileImageUrl: string | null;
 }
 
 export interface PublicLiveSessionCategoryDTO {
+  categoryId: string;
 
-    categoryId: string;
-
-    name: string;
+  name: string;
 }
 
 export interface PublicLiveSessionResponseDTO {
+  liveSessionId: string;
 
-    liveSessionId: string;
+  teacherId: string;
 
-    teacherId: string;
+  categoryId: string;
 
-    categoryId: string;
+  teacher: PublicLiveSessionTeacherDTO | null;
 
-    teacher: PublicLiveSessionTeacherDTO | null;
+  category: PublicLiveSessionCategoryDTO | null;
 
-    category: PublicLiveSessionCategoryDTO | null;
+  title: string;
 
-    title: string;
+  description: string;
 
-    description: string;
+  thumbnailUrl: string | null;
 
-    thumbnailUrl: string | null;
+  language: string;
 
-    language: string;
+  objectives: string[];
 
-    objectives: string[];
+  requirements: string[];
 
-    requirements: string[];
+  price: number;
 
-    price: number;
+  currency: "INR";
 
-    currency: "INR";
+  scheduledStartAt: string;
 
-    scheduledStartAt: string;
+  scheduledEndAt: string;
 
-    scheduledEndAt: string;
+  durationMinutes: number;
 
-    durationMinutes: number;
+  maxParticipants: number;
 
-    maxParticipants: number;
+  availableSeats: number;
 
-    availableSeats: number;
-
-    isSoldOut: boolean;
+  isSoldOut: boolean;
 }
 
 export interface PublicLiveSessionListResponseDTO {
+  sessions: PublicLiveSessionResponseDTO[];
 
-    sessions: PublicLiveSessionResponseDTO[];
-
-    pagination: LiveSessionPaginationDTO;
+  pagination: LiveSessionPaginationDTO;
 }

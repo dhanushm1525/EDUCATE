@@ -1,18 +1,17 @@
-
 import { CreateWrittenAssignmentUseCase } from "../../application/use-cases/writtenAssignment/CreateWrittenAssignmentUseCase";
 import { CreateWrittenAssignmentController } from "../../presentation/controllers/writtenAssignment/CreateWrittenAssignmentController";
 
 import { DefaultCourseStatusPolicy } from "../../domain/policies/CourseStatusPolicy";
 
 import {
-    writtenAssignmentRepository,
-    writtenAssignmentSubmissionRepository,
-    lessonRepository,
-    chapterRepository,
-    courseRepository,
-    enrollmentRepository,
-    courseProgressRepository,
-    userRepository,
+  writtenAssignmentRepository,
+  writtenAssignmentSubmissionRepository,
+  lessonRepository,
+  chapterRepository,
+  courseRepository,
+  enrollmentRepository,
+  courseProgressRepository,
+  userRepository,
 } from "./repositoryDependencies";
 
 import { GetWrittenAssignmentsByLessonUseCase } from "../../application/use-cases/writtenAssignment/GetWrittenAssignmentsByLessonUseCase";
@@ -51,8 +50,8 @@ import { GetTeacherWrittenAssignmentsController } from "../../presentation/contr
 // ============================================
 
 const studentCourseAccessService = new StudentCourseAccessService(
-    courseRepository,
-    enrollmentRepository,
+  courseRepository,
+  enrollmentRepository,
 );
 
 // ============================================
@@ -68,146 +67,136 @@ const identifierValidator = new MongoObjectIdValidator();
 // ============================================
 
 const createWrittenAssignmentUseCase = new CreateWrittenAssignmentUseCase(
+  writtenAssignmentRepository,
+  lessonRepository,
+  chapterRepository,
+  courseRepository,
+  courseStatusPolicy,
+);
+
+const getWrittenAssignmentsByLessonUseCase = new GetWrittenAssignmentsByLessonUseCase(
+  writtenAssignmentRepository,
+  lessonRepository,
+  chapterRepository,
+  courseRepository,
+);
+
+const getStudentCourseWrittenAssignmentsUseCase = new GetStudentCourseWrittenAssignmentsUseCase(
+  studentCourseAccessService,
+  chapterRepository,
+  lessonRepository,
+  writtenAssignmentRepository,
+  writtenAssignmentSubmissionRepository,
+);
+
+const generateWrittenAssignmentUploadUrlUseCase = new GenerateWrittenAssignmentUploadUrlUseCase(
+  writtenAssignmentRepository,
+  writtenAssignmentSubmissionRepository,
+  lessonRepository,
+  chapterRepository,
+  studentCourseAccessService,
+  s3StorageService,
+  writtenAssignmentFileKeyPolicy,
+);
+
+const confirmWrittenAssignmentSubmissionUseCase = new ConfirmWrittenAssignmentSubmissionUseCase(
+  writtenAssignmentRepository,
+  lessonRepository,
+  chapterRepository,
+  writtenAssignmentSubmissionRepository,
+  studentCourseAccessService,
+  s3StorageService,
+  writtenAssignmentFileKeyPolicy,
+);
+
+const reviewWrittenAssignmentSubmissionUseCase = new ReviewWrittenAssignmentSubmissionUseCase(
+  writtenAssignmentSubmissionRepository,
+  writtenAssignmentRepository,
+  lessonRepository,
+  chapterRepository,
+  courseRepository,
+  enrollmentRepository,
+  courseProgressRepository,
+);
+
+const getTeacherWrittenAssignmentSubmissionsUseCase =
+  new GetTeacherWrittenAssignmentSubmissionsUseCase(
+    writtenAssignmentRepository,
+    writtenAssignmentSubmissionRepository,
+    lessonRepository,
+    chapterRepository,
+    courseRepository,
+    userRepository,
+  );
+
+const generateTeacherWrittenAssignmentDownloadUrlUseCase =
+  new GenerateTeacherWrittenAssignmentDownloadUrlUseCase(
+    writtenAssignmentSubmissionRepository,
     writtenAssignmentRepository,
     lessonRepository,
     chapterRepository,
     courseRepository,
-    courseStatusPolicy,
+    s3StorageService,
+  );
+
+const getTeacherWrittenAssignmentsUseCase = new GetTeacherWrittenAssignmentsUseCase(
+  courseRepository,
+  chapterRepository,
+  lessonRepository,
+  writtenAssignmentRepository,
+  writtenAssignmentSubmissionRepository,
 );
-
-const getWrittenAssignmentsByLessonUseCase =
-    new GetWrittenAssignmentsByLessonUseCase(
-        writtenAssignmentRepository,
-        lessonRepository,
-        chapterRepository,
-        courseRepository,
-    );
-
-const getStudentCourseWrittenAssignmentsUseCase =
-    new GetStudentCourseWrittenAssignmentsUseCase(
-        studentCourseAccessService,
-        chapterRepository,
-        lessonRepository,
-        writtenAssignmentRepository,
-        writtenAssignmentSubmissionRepository,
-    );
-
-const generateWrittenAssignmentUploadUrlUseCase =
-    new GenerateWrittenAssignmentUploadUrlUseCase(
-        writtenAssignmentRepository,
-        writtenAssignmentSubmissionRepository,
-        lessonRepository,
-        chapterRepository,
-        studentCourseAccessService,
-        s3StorageService,
-        writtenAssignmentFileKeyPolicy,
-    );
-
-const confirmWrittenAssignmentSubmissionUseCase =
-    new ConfirmWrittenAssignmentSubmissionUseCase(
-        writtenAssignmentRepository,
-        lessonRepository,
-        chapterRepository,
-        writtenAssignmentSubmissionRepository,
-        studentCourseAccessService,
-        s3StorageService,
-        writtenAssignmentFileKeyPolicy,
-    );
-
-const reviewWrittenAssignmentSubmissionUseCase =
-    new ReviewWrittenAssignmentSubmissionUseCase(
-        writtenAssignmentSubmissionRepository,
-        writtenAssignmentRepository,
-        lessonRepository,
-        chapterRepository,
-        courseRepository,
-        enrollmentRepository,
-        courseProgressRepository,
-    );
-
-const getTeacherWrittenAssignmentSubmissionsUseCase =
-    new GetTeacherWrittenAssignmentSubmissionsUseCase(
-        writtenAssignmentRepository,
-        writtenAssignmentSubmissionRepository,
-        lessonRepository,
-        chapterRepository,
-        courseRepository,
-        userRepository,
-    );
-
-const generateTeacherWrittenAssignmentDownloadUrlUseCase =
-    new GenerateTeacherWrittenAssignmentDownloadUrlUseCase(
-        writtenAssignmentSubmissionRepository,
-        writtenAssignmentRepository,
-        lessonRepository,
-        chapterRepository,
-        courseRepository,
-        s3StorageService,
-    );
-
-const getTeacherWrittenAssignmentsUseCase =
-    new GetTeacherWrittenAssignmentsUseCase(
-        courseRepository,
-        chapterRepository,
-        lessonRepository,
-        writtenAssignmentRepository,
-        writtenAssignmentSubmissionRepository,
-    );
 
 // ============================================
 // CONTROLLERS
 // ============================================
 
-export const createWrittenAssignmentController =
-    new CreateWrittenAssignmentController(
-        createWrittenAssignmentUseCase,
-        identifierValidator,
-    );
+export const createWrittenAssignmentController = new CreateWrittenAssignmentController(
+  createWrittenAssignmentUseCase,
+  identifierValidator,
+);
 
-export const getWrittenAssignmentsByLessonController =
-    new GetWrittenAssignmentsByLessonController(
-        getWrittenAssignmentsByLessonUseCase,
-        identifierValidator,
-    );
+export const getWrittenAssignmentsByLessonController = new GetWrittenAssignmentsByLessonController(
+  getWrittenAssignmentsByLessonUseCase,
+  identifierValidator,
+);
 
 export const getStudentCourseWrittenAssignmentsController =
-    new GetStudentCourseWrittenAssignmentsController(
-        getStudentCourseWrittenAssignmentsUseCase,
-        identifierValidator,
-    );
+  new GetStudentCourseWrittenAssignmentsController(
+    getStudentCourseWrittenAssignmentsUseCase,
+    identifierValidator,
+  );
 
 export const generateWrittenAssignmentUploadUrlController =
-    new GenerateWrittenAssignmentUploadUrlController(
-        generateWrittenAssignmentUploadUrlUseCase,
-        identifierValidator,
-    );
+  new GenerateWrittenAssignmentUploadUrlController(
+    generateWrittenAssignmentUploadUrlUseCase,
+    identifierValidator,
+  );
 
 export const confirmWrittenAssignmentSubmissionController =
-    new ConfirmWrittenAssignmentSubmissionController(
-        confirmWrittenAssignmentSubmissionUseCase,
-        identifierValidator,
-    );
+  new ConfirmWrittenAssignmentSubmissionController(
+    confirmWrittenAssignmentSubmissionUseCase,
+    identifierValidator,
+  );
 
 export const reviewWrittenAssignmentSubmissionController =
-    new ReviewWrittenAssignmentSubmissionController(
-        reviewWrittenAssignmentSubmissionUseCase,
-        identifierValidator,
-    );
+  new ReviewWrittenAssignmentSubmissionController(
+    reviewWrittenAssignmentSubmissionUseCase,
+    identifierValidator,
+  );
 
 export const getTeacherWrittenAssignmentSubmissionsController =
-    new GetTeacherWrittenAssignmentSubmissionsController(
-        getTeacherWrittenAssignmentSubmissionsUseCase,
-        identifierValidator,
-    );
+  new GetTeacherWrittenAssignmentSubmissionsController(
+    getTeacherWrittenAssignmentSubmissionsUseCase,
+    identifierValidator,
+  );
 
 export const generateTeacherWrittenAssignmentDownloadUrlController =
-    new GenerateTeacherWrittenAssignmentDownloadUrlController(
-        generateTeacherWrittenAssignmentDownloadUrlUseCase,
-        identifierValidator,
-    );
+  new GenerateTeacherWrittenAssignmentDownloadUrlController(
+    generateTeacherWrittenAssignmentDownloadUrlUseCase,
+    identifierValidator,
+  );
 
-
-export const getTeacherWrittenAssignmentsController =
-    new GetTeacherWrittenAssignmentsController(
-        getTeacherWrittenAssignmentsUseCase,
-    );
+export const getTeacherWrittenAssignmentsController = new GetTeacherWrittenAssignmentsController(
+  getTeacherWrittenAssignmentsUseCase,
+);

@@ -1,20 +1,19 @@
 import { LiveSessionBookingStatus } from "../../../shared/enums/LiveSessionBookingStatus";
 
 export interface LiveSessionReservationDTO {
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  reservationAttemptId: string;
 
-    reservationAttemptId: string;
+  amount: number;
 
-    amount: number;
+  currency: "INR";
 
-    currency: "INR";
+  status: LiveSessionBookingStatus.RESERVED;
 
-    status: LiveSessionBookingStatus.RESERVED;
+  reservationExpiresAt: string;
 
-    reservationExpiresAt: string;
-
-    alreadyReserved: boolean;
+  alreadyReserved: boolean;
 }

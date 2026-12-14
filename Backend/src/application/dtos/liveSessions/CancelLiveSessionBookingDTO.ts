@@ -3,18 +3,15 @@ import { RefundStatus } from "../../../shared/enums/RefundStatus";
 import { LiveSessionBookingStatus } from "../../../shared/enums/LiveSessionBookingStatus";
 
 export interface CancelLiveSessionBookingDTO {
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  refundId: string;
 
-    refundId: string;
+  bookingStatus: LiveSessionBookingStatus.REFUND_PENDING | LiveSessionBookingStatus.REFUNDED;
 
-    bookingStatus:
-        | LiveSessionBookingStatus.REFUND_PENDING
-        | LiveSessionBookingStatus.REFUNDED;
+  refundStatus: RefundStatus;
 
-    refundStatus: RefundStatus;
-
-    alreadyCancelled: boolean;
+  alreadyCancelled: boolean;
 }

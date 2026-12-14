@@ -1,28 +1,23 @@
 export interface CancelLiveSessionBookingInput {
+  bookingId: string;
 
-    bookingId: string;
+  userId: string;
 
-    userId: string;
+  reservationAttemptId: string;
 
-    reservationAttemptId: string;
-
-    reason: string;
+  reason: string;
 }
 
 export interface CancelLiveSessionBookingResult {
+  bookingId: string;
 
-    bookingId: string;
+  liveSessionId: string;
 
-    liveSessionId: string;
+  refundId: string;
 
-    refundId: string;
-
-    alreadyCancelled: boolean;
+  alreadyCancelled: boolean;
 }
 
 export interface ILiveSessionBookingCancellationTransaction {
-
-    execute(
-        input: CancelLiveSessionBookingInput,
-    ): Promise<CancelLiveSessionBookingResult>;
+  execute(input: CancelLiveSessionBookingInput): Promise<CancelLiveSessionBookingResult>;
 }

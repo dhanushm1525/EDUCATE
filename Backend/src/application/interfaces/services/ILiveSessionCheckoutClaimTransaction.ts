@@ -1,22 +1,19 @@
 import { LiveSessionCheckoutIntent } from "../../../domain/entities/LiveSessionCheckoutIntent";
 
 export interface ClaimLiveSessionCheckoutInput {
-    bookingId: string;
+  bookingId: string;
 
-    userId: string;
+  userId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 }
 
 export interface ClaimLiveSessionCheckoutResult {
-    checkoutIntent: LiveSessionCheckoutIntent;
+  checkoutIntent: LiveSessionCheckoutIntent;
 
-    alreadyClaimed: boolean;
+  alreadyClaimed: boolean;
 }
 
 export interface ILiveSessionCheckoutClaimTransaction {
-
-    execute(
-        input: ClaimLiveSessionCheckoutInput,
-    ): Promise<ClaimLiveSessionCheckoutResult>;
+  execute(input: ClaimLiveSessionCheckoutInput): Promise<ClaimLiveSessionCheckoutResult>;
 }

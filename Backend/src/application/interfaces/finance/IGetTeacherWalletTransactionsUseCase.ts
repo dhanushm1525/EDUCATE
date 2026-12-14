@@ -1,12 +1,11 @@
 import {
-    WalletTransactionsInput,
-    WalletTransactionsResponseDTO,
+  WalletTransactionsInput,
+  WalletTransactionsResponseDTO,
 } from "../../dtos/finance/WalletTransactionsResponseDTO";
 
 export interface IGetTeacherWalletTransactionsUseCase {
-
-    execute(
-        teacherId: string,
-        input: WalletTransactionsInput,
-    ): Promise<WalletTransactionsResponseDTO>;
+  execute(
+    teacherId: string,
+    input: WalletTransactionsInput,
+  ): Promise<WalletTransactionsResponseDTO>;
 }

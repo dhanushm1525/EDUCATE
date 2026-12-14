@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -45,9 +44,7 @@ app.use(
       const requestPath = req.url?.split("?")[0];
 
       if (requestPath === "/api/payments/webhook") {
-        (
-          req as IncomingMessage & { rawBody?: Buffer }
-        ).rawBody = Buffer.from(buffer);
+        (req as IncomingMessage & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
       }
     },
   }),

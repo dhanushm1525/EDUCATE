@@ -3,31 +3,23 @@ import { RefundStatus } from "../../../shared/enums/RefundStatus";
 import { GatewayRefund } from "./IPaymentRefundGateway";
 
 export type PrepareLiveSessionRefundResult =
-    | {
-        status:
-            | RefundStatus.PROCESSED
-            | RefundStatus.FAILED;
+  | {
+      status: RefundStatus.PROCESSED | RefundStatus.FAILED;
     }
-    | {
-        status: RefundStatus.PROCESSING;
+  | {
+      status: RefundStatus.PROCESSING;
 
-        refundId: string;
+      refundId: string;
 
-        razorpayPaymentId: string;
+      razorpayPaymentId: string;
 
-        razorpayRefundId?: string;
+      razorpayRefundId?: string;
 
-        amount: number;
+      amount: number;
     };
 
 export interface ILiveSessionRefundProcessingTransaction {
+  prepare(refundId: string): Promise<PrepareLiveSessionRefundResult>;
 
-    prepare(
-        refundId: string,
-    ): Promise<PrepareLiveSessionRefundResult>;
-
-    recordGatewayResult(
-        refundId: string,
-        gatewayRefund: GatewayRefund,
-    ): Promise<RefundStatus>;
+  recordGatewayResult(refundId: string, gatewayRefund: GatewayRefund): Promise<RefundStatus>;
 }

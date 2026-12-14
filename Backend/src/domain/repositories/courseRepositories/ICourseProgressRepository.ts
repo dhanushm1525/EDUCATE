@@ -1,4 +1,3 @@
-
 import { CourseProgress } from "../../entities/CourseProgress";
 
 export interface ICourseProgressRepository {

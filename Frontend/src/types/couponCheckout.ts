@@ -1,34 +1,31 @@
-import type {
-    AvailableCoupon,
-    CouponValidationResult,
-} from "./coupon";
+import type { AvailableCoupon, CouponValidationResult } from "./coupon";
 
 export interface AvailableCouponDiscoveryProps {
-    coupons: AvailableCoupon[];
+  coupons: AvailableCoupon[];
 
-    isLoading: boolean;
+  isLoading: boolean;
 
-    errorMessage: string;
+  errorMessage: string;
 
-    onApply: (couponCode: string) => void;
+  onApply: (couponCode: string) => void;
 
-    onRetry: () => void;
+  onRetry: () => void;
 }
 
 export interface CouponCheckoutProps {
-    couponCode: string;
+  couponCode: string;
 
-    appliedCoupon: CouponValidationResult | null;
+  appliedCoupon: CouponValidationResult | null;
 
-    isApplying: boolean;
+  isApplying: boolean;
 
-    errorMessage: string;
+  errorMessage: string;
 
-    onCodeChange: (value: string) => void;
+  onCodeChange: (value: string) => void;
 
-    onApply: () => void;
+  onApply: () => void;
 
-    onRemove: () => void;
+  onRemove: () => void;
 
-    discovery: AvailableCouponDiscoveryProps;
+  discovery: AvailableCouponDiscoveryProps;
 }

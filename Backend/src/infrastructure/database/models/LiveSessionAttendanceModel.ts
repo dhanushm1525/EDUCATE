@@ -1,107 +1,98 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
-export interface LiveSessionAttendanceDocument
-    extends Document {
+export interface LiveSessionAttendanceDocument extends Document {
+  liveSessionId: Types.ObjectId;
 
-    liveSessionId: Types.ObjectId;
+  userId: Types.ObjectId;
 
-    userId: Types.ObjectId;
+  isHost: boolean;
 
-    isHost: boolean;
+  firstJoinedAt?: Date;
 
-    firstJoinedAt?: Date;
+  lastLeftAt?: Date;
 
-    lastLeftAt?: Date;
+  totalDurationSeconds: number;
 
-    totalDurationSeconds: number;
+  createdAt: Date;
 
-    createdAt: Date;
-
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
-const liveSessionAttendanceSchema =
-    new Schema<LiveSessionAttendanceDocument>(
-        {
-            liveSessionId: {
-                type: Schema.Types.ObjectId,
-                ref: "LiveSession",
-                required: true,
-                immutable: true,
-            },
+const liveSessionAttendanceSchema = new Schema<LiveSessionAttendanceDocument>(
+  {
+    liveSessionId: {
+      type: Schema.Types.ObjectId,
+      ref: "LiveSession",
+      required: true,
+      immutable: true,
+    },
 
-            userId: {
-                type: Schema.Types.ObjectId,
-                ref: "User",
-                required: true,
-                immutable: true,
-            },
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+    },
 
-            isHost: {
-                type: Boolean,
-                required: true,
-                immutable: true,
-            },
+    isHost: {
+      type: Boolean,
+      required: true,
+      immutable: true,
+    },
 
-            firstJoinedAt: {
-                type: Date,
-            },
+    firstJoinedAt: {
+      type: Date,
+    },
 
-            lastLeftAt: {
-                type: Date,
-            },
+    lastLeftAt: {
+      type: Date,
+    },
 
-            totalDurationSeconds: {
-                type: Number,
-                required: true,
-                min: 0,
-                default: 0,
-                validate: Number.isSafeInteger,
-            },
-        },
-        {
-            timestamps: true,
-        },
-    );
+    totalDurationSeconds: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+      validate: Number.isSafeInteger,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
 
 // One attendance summary per participant and session.
 liveSessionAttendanceSchema.index(
-    {
-        liveSessionId: 1,
-        userId: 1,
-    },
-    {
-        unique: true,
-    },
+  {
+    liveSessionId: 1,
+    userId: 1,
+  },
+  {
+    unique: true,
+  },
 );
 
 // Only one host attendance summary per session.
 liveSessionAttendanceSchema.index(
-    {
-        liveSessionId: 1,
-        isHost: 1,
+  {
+    liveSessionId: 1,
+    isHost: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      isHost: true,
     },
-    {
-        unique: true,
-        partialFilterExpression: {
-            isHost: true,
-        },
-    },
+  },
 );
 
 // Participant attendance history.
 liveSessionAttendanceSchema.index({
-    userId: 1,
-    createdAt: -1,
+  userId: 1,
+  createdAt: -1,
 });
 
-export const LiveSessionAttendanceModel =
-    model<LiveSessionAttendanceDocument>(
-        "LiveSessionAttendance",
-        liveSessionAttendanceSchema,
-    );
+export const LiveSessionAttendanceModel = model<LiveSessionAttendanceDocument>(
+  "LiveSessionAttendance",
+  liveSessionAttendanceSchema,
+);

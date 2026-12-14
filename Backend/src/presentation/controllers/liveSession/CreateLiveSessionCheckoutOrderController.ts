@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { ICreateLiveSessionCheckoutOrderUseCase } from "../../../application/interfaces/liveSession/ICreateLiveSessionCheckoutOrderUseCase";
 
 import {
-    liveSessionBookingIdParamsSchema,
-    createLiveSessionCheckoutBodySchema,
+  liveSessionBookingIdParamsSchema,
+  createLiveSessionCheckoutBodySchema,
 } from "../../../shared/schema/liveSession/liveSessionBookingSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -16,68 +12,39 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class CreateLiveSessionCheckoutOrderController {
+  constructor(
+    private readonly _createCheckoutOrderUseCase: ICreateLiveSessionCheckoutOrderUseCase,
+  ) {}
 
-    constructor(
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-        private readonly _createCheckoutOrderUseCase:
-            ICreateLiveSessionCheckoutOrderUseCase,
+      const { bookingId } = liveSessionBookingIdParamsSchema.parse(req.params);
 
-    ) { }
+      const { reservationAttemptId } = createLiveSessionCheckoutBodySchema.parse(req.body);
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const result = await this._createCheckoutOrderUseCase.execute({
+        bookingId,
 
-        try {
+        userId: req.user.userId,
 
-            if (!req.user) {
+        reservationAttemptId,
+      });
 
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      res.setHeader("Cache-Control", "no-store");
 
-            const { bookingId } =
-                liveSessionBookingIdParamsSchema.parse(
-                    req.params,
-                );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            const { reservationAttemptId } =
-                createLiveSessionCheckoutBodySchema.parse(
-                    req.body,
-                );
+        message: "Live session checkout order retrieved successfully",
 
-            const result =
-                await this._createCheckoutOrderUseCase.execute({
-
-                    bookingId,
-
-                    userId: req.user.userId,
-
-                    reservationAttemptId,
-                });
-
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-
-                success: true,
-
-                message:
-                    "Live session checkout order retrieved successfully",
-
-                data: result,
-            });
-
-        } catch (error: unknown) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

@@ -3,89 +3,69 @@ import { WalletTransaction } from "../../domain/entities/WalletTransaction";
 import { WalletTransactionDocument } from "../database/models/WalletTransactionModel";
 
 export class WalletTransactionPersistenceMapper {
+  static toDomain(document: WalletTransactionDocument): WalletTransaction {
+    return {
+      transactionId: document._id.toString(),
 
-    static toDomain(
-        document: WalletTransactionDocument,
-    ): WalletTransaction {
-        return {
-            transactionId: document._id.toString(),
+      walletId: document.walletId.toString(),
+      userId: document.userId.toString(),
 
-            walletId: document.walletId.toString(),
-            userId: document.userId.toString(),
+      type: document.type,
 
-            type: document.type,
+      amount: document.amount,
 
-            amount: document.amount,
+      availableBalanceChange: document.availableBalanceChange,
 
-            availableBalanceChange:
-                document.availableBalanceChange,
+      pendingBalanceChange: document.pendingBalanceChange,
 
-            pendingBalanceChange:
-                document.pendingBalanceChange,
+      reservedBalanceChange: document.reservedBalanceChange,
 
-            reservedBalanceChange:
-                document.reservedBalanceChange,
+      availableBalanceAfter: document.availableBalanceAfter,
 
-            availableBalanceAfter:
-                document.availableBalanceAfter,
+      pendingBalanceAfter: document.pendingBalanceAfter,
 
-            pendingBalanceAfter:
-                document.pendingBalanceAfter,
+      reservedBalanceAfter: document.reservedBalanceAfter,
 
-            reservedBalanceAfter:
-                document.reservedBalanceAfter,
+      referenceId: document.referenceId.toString(),
 
-            referenceId:
-                document.referenceId.toString(),
+      idempotencyKey: document.idempotencyKey,
 
-            idempotencyKey:
-                document.idempotencyKey,
+      description: document.description,
 
-            description: document.description,
+      currency: document.currency,
 
-            currency: document.currency,
+      createdAt: document.createdAt,
+    };
+  }
 
-            createdAt: document.createdAt,
-        };
-    }
+  static toPersistence(transaction: WalletTransaction) {
+    return {
+      walletId: transaction.walletId,
+      userId: transaction.userId,
 
-    static toPersistence(
-        transaction: WalletTransaction,
-    ) {
-        return {
-            walletId: transaction.walletId,
-            userId: transaction.userId,
+      type: transaction.type,
 
-            type: transaction.type,
+      amount: transaction.amount,
 
-            amount: transaction.amount,
+      availableBalanceChange: transaction.availableBalanceChange,
 
-            availableBalanceChange:
-                transaction.availableBalanceChange,
+      pendingBalanceChange: transaction.pendingBalanceChange,
 
-            pendingBalanceChange:
-                transaction.pendingBalanceChange,
+      reservedBalanceChange: transaction.reservedBalanceChange,
 
-            reservedBalanceChange:
-                transaction.reservedBalanceChange,
+      availableBalanceAfter: transaction.availableBalanceAfter,
 
-            availableBalanceAfter:
-                transaction.availableBalanceAfter,
+      pendingBalanceAfter: transaction.pendingBalanceAfter,
 
-            pendingBalanceAfter:
-                transaction.pendingBalanceAfter,
+      reservedBalanceAfter: transaction.reservedBalanceAfter,
 
-            reservedBalanceAfter:
-                transaction.reservedBalanceAfter,
+      referenceId: transaction.referenceId,
 
-            referenceId: transaction.referenceId,
+      idempotencyKey: transaction.idempotencyKey,
 
-            idempotencyKey:
-                transaction.idempotencyKey,
+      description: transaction.description,
 
-            description: transaction.description,
-
-            currency: transaction.currency,
-        };
-    }
+      currency: transaction.currency,
+    };
+  }
 }

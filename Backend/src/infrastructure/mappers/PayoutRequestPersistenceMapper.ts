@@ -3,63 +3,54 @@ import { PayoutRequest } from "../../domain/entities/PayoutRequest";
 import { PayoutRequestDocument } from "../database/models/PayoutRequestModel";
 
 export class PayoutRequestPersistenceMapper {
+  static toDomain(document: PayoutRequestDocument): PayoutRequest {
+    return {
+      payoutId: document._id.toString(),
 
-    static toDomain(
-        document: PayoutRequestDocument,
-    ): PayoutRequest {
-        return {
-            payoutId: document._id.toString(),
+      teacherId: document.teacherId.toString(),
+      walletId: document.walletId.toString(),
 
-            teacherId: document.teacherId.toString(),
-            walletId: document.walletId.toString(),
+      amount: document.amount,
+      currency: document.currency,
 
-            amount: document.amount,
-            currency: document.currency,
+      status: document.status,
 
-            status: document.status,
+      settlementReference: document.settlementReference,
 
-            settlementReference:
-                document.settlementReference,
+      rejectionReason: document.rejectionReason,
 
-            rejectionReason:
-                document.rejectionReason,
+      reviewedBy: document.reviewedBy?.toString(),
 
-            reviewedBy:
-                document.reviewedBy?.toString(),
+      reviewedAt: document.reviewedAt,
 
-            reviewedAt: document.reviewedAt,
+      settledBy: document.settledBy?.toString(),
 
-            settledBy:
-                document.settledBy?.toString(),
+      settledAt: document.settledAt,
 
-            settledAt: document.settledAt,
+      createdAt: document.createdAt,
+      updatedAt: document.updatedAt,
+    };
+  }
 
-            createdAt: document.createdAt,
-            updatedAt: document.updatedAt,
-        };
-    }
+  static toPersistence(payout: PayoutRequest) {
+    return {
+      teacherId: payout.teacherId,
+      walletId: payout.walletId,
 
-    static toPersistence(payout: PayoutRequest) {
-        return {
-            teacherId: payout.teacherId,
-            walletId: payout.walletId,
+      amount: payout.amount,
+      currency: payout.currency,
 
-            amount: payout.amount,
-            currency: payout.currency,
+      status: payout.status,
 
-            status: payout.status,
+      settlementReference: payout.settlementReference,
 
-            settlementReference:
-                payout.settlementReference,
+      rejectionReason: payout.rejectionReason,
 
-            rejectionReason:
-                payout.rejectionReason,
+      reviewedBy: payout.reviewedBy,
+      reviewedAt: payout.reviewedAt,
 
-            reviewedBy: payout.reviewedBy,
-            reviewedAt: payout.reviewedAt,
-
-            settledBy: payout.settledBy,
-            settledAt: payout.settledAt,
-        };
-    }
+      settledBy: payout.settledBy,
+      settledAt: payout.settledAt,
+    };
+  }
 }

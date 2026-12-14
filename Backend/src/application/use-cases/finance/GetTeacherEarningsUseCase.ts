@@ -3,61 +3,37 @@ import { ITeacherEarningRepository } from "../../../domain/repositories/earningR
 import { IGetTeacherEarningsUseCase } from "../../interfaces/finance/IGetTeacherEarningsUseCase";
 
 import {
-    TeacherEarningsInput,
-    TeacherEarningsResponseDTO,
+  TeacherEarningsInput,
+  TeacherEarningsResponseDTO,
 } from "../../dtos/finance/TeacherEarningsResponseDTO";
 
 import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { validateFinancePagination } from "../../utils/validateFinancePagination";
 
-export class GetTeacherEarningsUseCase
-    implements IGetTeacherEarningsUseCase {
+export class GetTeacherEarningsUseCase implements IGetTeacherEarningsUseCase {
+  constructor(private readonly _teacherEarningRepository: ITeacherEarningRepository) {}
 
-    constructor(
-        private readonly _teacherEarningRepository:
-            ITeacherEarningRepository,
-    ) { }
+  async execute(
+    teacherId: string,
+    input: TeacherEarningsInput,
+  ): Promise<TeacherEarningsResponseDTO> {
+    const { page, limit, sourceType, status } = input;
 
-    async execute(
-        teacherId: string,
-        input: TeacherEarningsInput,
-    ): Promise<TeacherEarningsResponseDTO> {
+    validateFinancePagination(page, limit);
 
-        const {
-            page,
-            limit,
-            sourceType,
-            status,
-        } = input;
+    const { earnings, total } = await this._teacherEarningRepository.findAll({
+      teacherId,
+      sourceType,
+      status,
+      page,
+      limit,
+    });
 
-        validateFinancePagination(
-            page,
-            limit,
-        );
+    return {
+      earnings: FinanceResponseMapper.toEarningDTOList(earnings),
 
-        const { earnings, total } =
-            await this._teacherEarningRepository
-                .findAll({
-                    teacherId,
-                    sourceType,
-                    status,
-                    page,
-                    limit,
-                });
-
-        return {
-            earnings:
-                FinanceResponseMapper.toEarningDTOList(
-                    earnings,
-                ),
-
-            pagination:
-                FinanceResponseMapper.toPagination(
-                    page,
-                    limit,
-                    total,
-                ),
-        };
-    }
+      pagination: FinanceResponseMapper.toPagination(page, limit, total),
+    };
+  }
 }

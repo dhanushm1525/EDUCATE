@@ -1,4 +1,3 @@
-
 export const API_ROUTES = {
   auth: {
     register: "/auth/register",
@@ -40,14 +39,12 @@ export const API_ROUTES = {
     learningContent: (courseId: string) => `/courses/${courseId}/learning-content`,
     thumbnailUploadUrl: (courseId: string) => `/courses/${courseId}/thumbnail/upload-url`,
     studentById: (courseId: string) => `/courses/${courseId}/student`,
-    studentLearningContent: (courseId: string) =>
-      `/courses/${courseId}/student/learning-content`,
+    studentLearningContent: (courseId: string) => `/courses/${courseId}/student/learning-content`,
   },
 
   chapters: {
     byCourse: (courseId: string) => `/courses/${courseId}/chapters`,
-    byId: (courseId: string, chapterId: string) =>
-      `/courses/${courseId}/chapters/${chapterId}`,
+    byId: (courseId: string, chapterId: string) => `/courses/${courseId}/chapters/${chapterId}`,
   },
 
   lessons: {
@@ -73,8 +70,7 @@ export const API_ROUTES = {
 
     // Teacher APIs
     teacher: {
-      submissions: (assignmentId: string) =>
-        `/teacher/assignments/${assignmentId}/submissions`,
+      submissions: (assignmentId: string) => `/teacher/assignments/${assignmentId}/submissions`,
 
       submissionDetail: (assignmentId: string, submissionId: string) =>
         `/teacher/assignments/${assignmentId}/submissions/${submissionId}`,
@@ -87,17 +83,13 @@ export const API_ROUTES = {
 
     // Student APIs
     student: {
-      byLesson: (lessonId: string) =>
-        `/assignments/student/lessons/${lessonId}/assignment`,
+      byLesson: (lessonId: string) => `/assignments/student/lessons/${lessonId}/assignment`,
 
-      start: (assignmentId: string) =>
-        `/assignments/student/assignments/${assignmentId}/start`,
+      start: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/start`,
 
-      submit: (assignmentId: string) =>
-        `/assignments/student/assignments/${assignmentId}/submit`,
+      submit: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/submit`,
 
-      results: (assignmentId: string) =>
-        `/assignments/student/assignments/${assignmentId}/results`,
+      results: (assignmentId: string) => `/assignments/student/assignments/${assignmentId}/results`,
 
       saveAnswers: (assignmentId: string, submissionId: string) =>
         `/assignments/student/assignments/${assignmentId}/attempts/${submissionId}/answers`,
@@ -111,14 +103,12 @@ export const API_ROUTES = {
   },
 
   payments: {
-    createOrder: (courseId: string) =>
-      `/payments/courses/${courseId}/order`,
+    createOrder: (courseId: string) => `/payments/courses/${courseId}/order`,
     verify: "/payments/verify",
   },
 
   teacher: {
-    submissions: (assignmentId: string) =>
-      `/teacher/assignments/${assignmentId}/submissions`,
+    submissions: (assignmentId: string) => `/teacher/assignments/${assignmentId}/submissions`,
 
     submissionDetail: (assignmentId: string, submissionId: string) =>
       `/teacher/assignments/${assignmentId}/submissions/${submissionId}`,
@@ -137,10 +127,8 @@ export const API_ROUTES = {
     pending: "/teacher-applications/pending",
     myApplication: "/teacher-applications/my-application",
     uploadUrl: "/teacher-applications/upload-url",
-    approve: (applicationId: string) =>
-      `/teacher-applications/${applicationId}/approve`,
-    reject: (applicationId: string) =>
-      `/teacher-applications/${applicationId}/reject`,
+    approve: (applicationId: string) => `/teacher-applications/${applicationId}/approve`,
+    reject: (applicationId: string) => `/teacher-applications/${applicationId}/reject`,
   },
 
   courseProgress: {
@@ -158,8 +146,7 @@ export const API_ROUTES = {
 
   writtenAssignments: {
     // TEACHER
-    byLesson: (lessonId: string) =>
-      `/lessons/${lessonId}/written-assignments`,
+    byLesson: (lessonId: string) => `/lessons/${lessonId}/written-assignments`,
 
     teacher: {
       all: "/written-assignments/teacher",
@@ -170,14 +157,12 @@ export const API_ROUTES = {
       downloadUrl: (submissionId: string) =>
         `/written-assignments/submissions/${submissionId}/download-url`,
 
-      review: (submissionId: string) =>
-        `/written-assignments/submissions/${submissionId}/review`,
+      review: (submissionId: string) => `/written-assignments/submissions/${submissionId}/review`,
     },
 
     // STUDENT AND ENROLLED TEACHER
     student: {
-      byCourse: (courseId: string) =>
-        `/courses/${courseId}/student/written-assignments`,
+      byCourse: (courseId: string) => `/courses/${courseId}/student/written-assignments`,
 
       uploadUrl: (writtenAssignmentId: string) =>
         `/written-assignments/${writtenAssignmentId}/upload-url`,
@@ -188,38 +173,29 @@ export const API_ROUTES = {
   },
 
   reviews: {
-    create: (courseId: string) =>
-      `/courses/${courseId}/reviews`,
+    create: (courseId: string) => `/courses/${courseId}/reviews`,
 
-    getByCourse: (courseId: string) =>
-      `/courses/${courseId}/reviews`,
+    getByCourse: (courseId: string) => `/courses/${courseId}/reviews`,
 
-    getMine: (courseId: string) =>
-      `/courses/${courseId}/reviews/me`,
+    getMine: (courseId: string) => `/courses/${courseId}/reviews/me`,
 
-    update: (reviewId: string) =>
-      `/reviews/${reviewId}`,
+    update: (reviewId: string) => `/reviews/${reviewId}`,
 
-    delete: (reviewId: string) =>
-      `/reviews/${reviewId}`,
+    delete: (reviewId: string) => `/reviews/${reviewId}`,
 
     getAll: "/admin/reviews",
 
-    adminDelete: (reviewId: string) =>
-      `/admin/reviews/${reviewId}`,
+    adminDelete: (reviewId: string) => `/admin/reviews/${reviewId}`,
   },
 
   wishlist: {
-    add: (courseId: string) =>
-      `/wishlist/${courseId}`,
+    add: (courseId: string) => `/wishlist/${courseId}`,
 
-    remove: (courseId: string) =>
-      `/wishlist/${courseId}`,
+    remove: (courseId: string) => `/wishlist/${courseId}`,
 
     getMine: "/wishlist",
 
-    getStatus: (courseId: string) =>
-      `/wishlist/${courseId}/status`,
+    getStatus: (courseId: string) => `/wishlist/${courseId}/status`,
   },
 
   coupons: {
@@ -227,22 +203,17 @@ export const API_ROUTES = {
 
     getAll: "/admin/coupons",
 
-    getById: (couponId: string) =>
-      `/admin/coupons/${couponId}`,
+    getById: (couponId: string) => `/admin/coupons/${couponId}`,
 
-    update: (couponId: string) =>
-      `/admin/coupons/${couponId}`,
+    update: (couponId: string) => `/admin/coupons/${couponId}`,
 
-    updateStatus: (couponId: string) =>
-      `/admin/coupons/${couponId}/status`,
+    updateStatus: (couponId: string) => `/admin/coupons/${couponId}/status`,
 
-    getRedemptions: (couponId: string) =>
-      `/admin/coupons/${couponId}/redemptions`,
+    getRedemptions: (couponId: string) => `/admin/coupons/${couponId}/redemptions`,
 
     validate: "/coupons/validate",
 
-    getAvailable: (courseId: string) =>
-      `/coupons/courses/${courseId}/available`,
+    getAvailable: (courseId: string) => `/coupons/courses/${courseId}/available`,
   },
 
   // ============================================
@@ -250,24 +221,17 @@ export const API_ROUTES = {
   // ============================================
 
   teacherFinance: {
+    getSummary: "/teacher/finance/summary",
 
-    getSummary:
-      "/teacher/finance/summary",
+    getEarnings: "/teacher/finance/earnings",
 
-    getEarnings:
-      "/teacher/finance/earnings",
+    getWallet: "/teacher/finance/wallet",
 
-    getWallet:
-      "/teacher/finance/wallet",
+    getWalletTransactions: "/teacher/finance/wallet/transactions",
 
-    getWalletTransactions:
-      "/teacher/finance/wallet/transactions",
+    getPayouts: "/teacher/finance/payouts",
 
-    getPayouts:
-      "/teacher/finance/payouts",
-
-    createPayout:
-      "/teacher/finance/payouts",
+    createPayout: "/teacher/finance/payouts",
   },
 
   // ============================================
@@ -275,23 +239,16 @@ export const API_ROUTES = {
   // ============================================
 
   adminFinance: {
+    getSummary: "/admin/finance/summary",
 
-    getSummary:
-      "/admin/finance/summary",
+    getEarnings: "/admin/finance/earnings",
 
-    getEarnings:
-      "/admin/finance/earnings",
+    getPayouts: "/admin/finance/payouts",
 
-    getPayouts:
-      "/admin/finance/payouts",
+    approvePayout: (payoutId: string) => `/admin/finance/payouts/${payoutId}/approve`,
 
-    approvePayout: (payoutId: string) =>
-      `/admin/finance/payouts/${payoutId}/approve`,
+    rejectPayout: (payoutId: string) => `/admin/finance/payouts/${payoutId}/reject`,
 
-    rejectPayout: (payoutId: string) =>
-      `/admin/finance/payouts/${payoutId}/reject`,
-
-    settlePayout: (payoutId: string) =>
-      `/admin/finance/payouts/${payoutId}/settle`,
+    settlePayout: (payoutId: string) => `/admin/finance/payouts/${payoutId}/settle`,
   },
 } as const;

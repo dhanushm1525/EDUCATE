@@ -3,8 +3,5 @@ import { CreateLiveSessionDTO } from "../../dtos/liveSessions/CreateLiveSessionD
 import { LiveSessionResponseDTO } from "../../dtos/liveSessions/LiveSessionResponseDTO";
 
 export interface ICreateLiveSessionUseCase {
-    execute(
-        teacherId: string,
-        dto: CreateLiveSessionDTO,
-    ): Promise<LiveSessionResponseDTO>;
+  execute(teacherId: string, dto: CreateLiveSessionDTO): Promise<LiveSessionResponseDTO>;
 }

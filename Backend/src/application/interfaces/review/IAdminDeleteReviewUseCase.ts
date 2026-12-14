@@ -1,3 +1,3 @@
 export interface IAdminDeleteReviewUseCase {
-    execute(reviewId: string): Promise<void>;
+  execute(reviewId: string): Promise<void>;
 }

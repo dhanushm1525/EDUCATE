@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { ISettlePayoutUseCase } from "../../../application/interfaces/finance/ISettlePayoutUseCase";
 
 import {
-    payoutParamsSchema,
-    settlePayoutSchema,
+  payoutParamsSchema,
+  settlePayoutSchema,
 } from "../../../shared/schema/finance/payoutSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -18,66 +14,33 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class SettlePayoutController {
+  constructor(private readonly _settlePayoutUseCase: ISettlePayoutUseCase) {}
 
-    constructor(
-        private readonly _settlePayoutUseCase:
-            ISettlePayoutUseCase,
-    ) { }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const { payoutId } = payoutParamsSchema.parse(req.params);
 
-        try {
+      const input = settlePayoutSchema.parse(req.body);
 
-            if (!req.user?.userId) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      const result = await this._settlePayoutUseCase.execute(req.user.userId, payoutId, input);
 
-            const { payoutId } =
-                payoutParamsSchema.parse(
-                    req.params,
-                );
+      res.setHeader("Cache-Control", "private, no-store");
 
-            const input =
-                settlePayoutSchema.parse(
-                    req.body,
-                );
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            const result =
-                await this._settlePayoutUseCase
-                    .execute(
-                        req.user.userId,
-                        payoutId,
-                        input,
-                    );
+        message: result.alreadyCompleted
+          ? "Payout is already settled"
+          : "Payout settled successfully",
 
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
-
-            res.status(
-                HttpStatusCode.OK,
-            ).json({
-
-                success: true,
-
-                message: result.alreadyCompleted
-                    ? "Payout is already settled"
-                    : "Payout settled successfully",
-
-                data: result,
-            });
-
-        } catch (error) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

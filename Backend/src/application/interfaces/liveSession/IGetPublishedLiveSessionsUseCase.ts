@@ -3,8 +3,5 @@ import { GetPublishedLiveSessionsDTO } from "../../dtos/liveSessions/GetPublishe
 import { PublicLiveSessionListResponseDTO } from "../../dtos/liveSessions/PublicLiveSessionResponseDTO";
 
 export interface IGetPublishedLiveSessionsUseCase {
-
-    execute(
-        dto: GetPublishedLiveSessionsDTO,
-    ): Promise<PublicLiveSessionListResponseDTO>;
+  execute(dto: GetPublishedLiveSessionsDTO): Promise<PublicLiveSessionListResponseDTO>;
 }

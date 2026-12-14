@@ -1,266 +1,200 @@
-import {
-    useCallback,
-    useState,
-} from "react";
+import { useCallback, useState } from "react";
 
 import { useFinanceQuery } from "./useFinanceQuery";
 
 import { teacherFinanceService } from "../services/teacherFinance.service";
 
 import type {
-    TeacherEarningsQuery,
-    WalletTransactionsQuery,
-    PayoutRequestsQuery,
-    RevenueSourceType,
-    EarningStatus,
-    WalletTransactionType,
-    PayoutStatus,
+  TeacherEarningsQuery,
+  WalletTransactionsQuery,
+  PayoutRequestsQuery,
+  RevenueSourceType,
+  EarningStatus,
+  WalletTransactionType,
+  PayoutStatus,
 } from "../types/finance";
 
-export type TeacherFinanceTab =
-    | "overview"
-    | "earnings"
-    | "wallet"
-    | "payouts";
+export type TeacherFinanceTab = "overview" | "earnings" | "wallet" | "payouts";
 
 export function useTeacherFinance() {
+  // ============================================
+  // ACTIVE TAB
+  // ============================================
 
-    // ============================================
-    // ACTIVE TAB
-    // ============================================
+  const [activeTab, setActiveTab] = useState<TeacherFinanceTab>("overview");
 
-    const [activeTab, setActiveTab] =
-        useState<TeacherFinanceTab>(
-            "overview",
-        );
+  // ============================================
+  // EARNINGS FILTERS
+  // ============================================
 
-    // ============================================
-    // EARNINGS FILTERS
-    // ============================================
+  const [earningsQuery, setEarningsQuery] = useState<TeacherEarningsQuery>({
+    page: 1,
+    limit: 10,
+  });
 
-    const [earningsQuery, setEarningsQuery] =
-        useState<TeacherEarningsQuery>({
-            page: 1,
-            limit: 10,
-        });
+  // ============================================
+  // WALLET TRANSACTION FILTERS
+  // ============================================
 
-    // ============================================
-    // WALLET TRANSACTION FILTERS
-    // ============================================
+  const [transactionsQuery, setTransactionsQuery] = useState<WalletTransactionsQuery>({
+    page: 1,
+    limit: 10,
+  });
 
-    const [transactionsQuery, setTransactionsQuery] =
-        useState<WalletTransactionsQuery>({
-            page: 1,
-            limit: 10,
-        });
+  // ============================================
+  // PAYOUT FILTERS
+  // ============================================
 
-    // ============================================
-    // PAYOUT FILTERS
-    // ============================================
+  const [payoutsQuery, setPayoutsQuery] = useState<PayoutRequestsQuery>({
+    page: 1,
+    limit: 10,
+  });
 
-    const [payoutsQuery, setPayoutsQuery] =
-        useState<PayoutRequestsQuery>({
-            page: 1,
-            limit: 10,
-        });
+  // ============================================
+  // SUMMARY AND WALLET
+  // ============================================
 
-    // ============================================
-    // SUMMARY AND WALLET
-    // ============================================
+  const summary = useFinanceQuery(teacherFinanceService.getSummary);
 
-    const summary = useFinanceQuery(
-        teacherFinanceService.getSummary,
-    );
+  const wallet = useFinanceQuery(teacherFinanceService.getWallet);
 
-    const wallet = useFinanceQuery(
-        teacherFinanceService.getWallet,
-    );
+  // ============================================
+  // EARNINGS FETCHER
+  // ============================================
 
-    // ============================================
-    // EARNINGS FETCHER
-    // ============================================
+  const fetchEarnings = useCallback(
+    (signal: AbortSignal) => teacherFinanceService.getEarnings(earningsQuery, signal),
 
-    const fetchEarnings = useCallback(
-        (signal: AbortSignal) =>
+    [earningsQuery],
+  );
 
-            teacherFinanceService.getEarnings(
-                earningsQuery,
-                signal,
-            ),
+  const earnings = useFinanceQuery(fetchEarnings, activeTab === "earnings");
 
-        [earningsQuery],
-    );
+  // ============================================
+  // WALLET TRANSACTIONS FETCHER
+  // ============================================
 
-    const earnings = useFinanceQuery(
-        fetchEarnings,
-        activeTab === "earnings",
-    );
+  const fetchTransactions = useCallback(
+    (signal: AbortSignal) => teacherFinanceService.getWalletTransactions(transactionsQuery, signal),
 
-    // ============================================
-    // WALLET TRANSACTIONS FETCHER
-    // ============================================
+    [transactionsQuery],
+  );
 
-    const fetchTransactions = useCallback(
-        (signal: AbortSignal) =>
+  const transactions = useFinanceQuery(fetchTransactions, activeTab === "wallet");
 
-            teacherFinanceService
-                .getWalletTransactions(
-                    transactionsQuery,
-                    signal,
-                ),
+  // ============================================
+  // PAYOUT FETCHER
+  // ============================================
 
-        [transactionsQuery],
-    );
+  const fetchPayouts = useCallback(
+    (signal: AbortSignal) => teacherFinanceService.getPayouts(payoutsQuery, signal),
 
-    const transactions = useFinanceQuery(
-        fetchTransactions,
-        activeTab === "wallet",
-    );
+    [payoutsQuery],
+  );
 
-    // ============================================
-    // PAYOUT FETCHER
-    // ============================================
+  const payouts = useFinanceQuery(fetchPayouts, activeTab === "payouts");
 
-    const fetchPayouts = useCallback(
-        (signal: AbortSignal) =>
+  // ============================================
+  // EARNINGS FILTER HANDLERS
+  // ============================================
 
-            teacherFinanceService.getPayouts(
-                payoutsQuery,
-                signal,
-            ),
+  const setEarningsPage = (page: number) => {
+    setEarningsQuery((previous) => ({
+      ...previous,
+      page,
+    }));
+  };
 
-        [payoutsQuery],
-    );
+  const setEarningsSource = (sourceType?: RevenueSourceType) => {
+    setEarningsQuery((previous) => ({
+      ...previous,
+      sourceType,
+      page: 1,
+    }));
+  };
 
-    const payouts = useFinanceQuery(
-        fetchPayouts,
-        activeTab === "payouts",
-    );
+  const setEarningsStatus = (status?: EarningStatus) => {
+    setEarningsQuery((previous) => ({
+      ...previous,
+      status,
+      page: 1,
+    }));
+  };
 
-    // ============================================
-    // EARNINGS FILTER HANDLERS
-    // ============================================
+  // ============================================
+  // WALLET FILTER HANDLERS
+  // ============================================
 
-    const setEarningsPage = (
-        page: number,
-    ) => {
+  const setTransactionsPage = (page: number) => {
+    setTransactionsQuery((previous) => ({
+      ...previous,
+      page,
+    }));
+  };
 
-        setEarningsQuery(previous => ({
-            ...previous,
-            page,
-        }));
-    };
+  const setTransactionsType = (type?: WalletTransactionType) => {
+    setTransactionsQuery((previous) => ({
+      ...previous,
+      type,
+      page: 1,
+    }));
+  };
 
-    const setEarningsSource = (
-        sourceType?: RevenueSourceType,
-    ) => {
+  // ============================================
+  // PAYOUT FILTER HANDLERS
+  // ============================================
 
-        setEarningsQuery(previous => ({
-            ...previous,
-            sourceType,
-            page: 1,
-        }));
-    };
+  const setPayoutsPage = (page: number) => {
+    setPayoutsQuery((previous) => ({
+      ...previous,
+      page,
+    }));
+  };
 
-    const setEarningsStatus = (
-        status?: EarningStatus,
-    ) => {
+  const setPayoutsStatus = (status?: PayoutStatus) => {
+    setPayoutsQuery((previous) => ({
+      ...previous,
+      status,
+      page: 1,
+    }));
+  };
 
-        setEarningsQuery(previous => ({
-            ...previous,
-            status,
-            page: 1,
-        }));
-    };
+  // ============================================
+  // REFRESH DASHBOARD
+  // ============================================
 
-    // ============================================
-    // WALLET FILTER HANDLERS
-    // ============================================
+  const refreshAll = () => {
+    summary.refresh();
+    wallet.refresh();
+    earnings.refresh();
+    transactions.refresh();
+    payouts.refresh();
+  };
 
-    const setTransactionsPage = (
-        page: number,
-    ) => {
+  return {
+    activeTab,
+    setActiveTab,
 
-        setTransactionsQuery(previous => ({
-            ...previous,
-            page,
-        }));
-    };
+    summary,
+    wallet,
+    earnings,
+    transactions,
+    payouts,
 
-    const setTransactionsType = (
-        type?: WalletTransactionType,
-    ) => {
+    earningsQuery,
+    transactionsQuery,
+    payoutsQuery,
 
-        setTransactionsQuery(previous => ({
-            ...previous,
-            type,
-            page: 1,
-        }));
-    };
+    setEarningsPage,
+    setEarningsSource,
+    setEarningsStatus,
 
-    // ============================================
-    // PAYOUT FILTER HANDLERS
-    // ============================================
+    setTransactionsPage,
+    setTransactionsType,
 
-    const setPayoutsPage = (
-        page: number,
-    ) => {
+    setPayoutsPage,
+    setPayoutsStatus,
 
-        setPayoutsQuery(previous => ({
-            ...previous,
-            page,
-        }));
-    };
-
-    const setPayoutsStatus = (
-        status?: PayoutStatus,
-    ) => {
-
-        setPayoutsQuery(previous => ({
-            ...previous,
-            status,
-            page: 1,
-        }));
-    };
-
-    // ============================================
-    // REFRESH DASHBOARD
-    // ============================================
-
-    const refreshAll = () => {
-
-        summary.refresh();
-        wallet.refresh();
-        earnings.refresh();
-        transactions.refresh();
-        payouts.refresh();
-    };
-
-    return {
-
-        activeTab,
-        setActiveTab,
-
-        summary,
-        wallet,
-        earnings,
-        transactions,
-        payouts,
-
-        earningsQuery,
-        transactionsQuery,
-        payoutsQuery,
-
-        setEarningsPage,
-        setEarningsSource,
-        setEarningsStatus,
-
-        setTransactionsPage,
-        setTransactionsType,
-
-        setPayoutsPage,
-        setPayoutsStatus,
-
-        refreshAll,
-    };
+    refreshAll,
+  };
 }

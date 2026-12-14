@@ -3,63 +3,63 @@ import { LiveSessionStatus } from "../../../shared/enums/LiveSessionStatus";
 import { LiveSessionCompletionStatus } from "../../../shared/enums/LiveSessionCompletionStatus";
 
 export interface LiveSessionResponseDTO {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    teacherId: string;
+  teacherId: string;
 
-    categoryId: string;
+  categoryId: string;
 
-    title: string;
+  title: string;
 
-    description: string;
+  description: string;
 
-    thumbnailKey?: string;
+  thumbnailKey?: string;
 
-    language: string;
+  language: string;
 
-    objectives: string[];
+  objectives: string[];
 
-    requirements: string[];
+  requirements: string[];
 
-    price: number;
+  price: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    scheduledStartAt: string;
+  scheduledStartAt: string;
 
-    scheduledEndAt: string;
+  scheduledEndAt: string;
 
-    durationMinutes: number;
+  durationMinutes: number;
 
-    maxParticipants: number;
+  maxParticipants: number;
 
-    reservedSeats: number;
+  reservedSeats: number;
 
-    confirmedSeats: number;
+  confirmedSeats: number;
 
-    availableSeats: number;
+  availableSeats: number;
 
-    status: LiveSessionStatus;
+  status: LiveSessionStatus;
 
-    publishedAt?: string;
+  publishedAt?: string;
 
-    startedAt?: string;
+  startedAt?: string;
 
-    endedAt?: string;
+  endedAt?: string;
 
-    completionStatus: LiveSessionCompletionStatus;
+  completionStatus: LiveSessionCompletionStatus;
 
-    completionReason?: string;
+  completionReason?: string;
 
-    completionValidatedAt?: string;
+  completionValidatedAt?: string;
 
-    earningsReleasedAt?: string;
+  earningsReleasedAt?: string;
 
-    cancellationReason?: string;
+  cancellationReason?: string;
 
-    cancelledAt?: string;
+  cancelledAt?: string;
 
-    createdAt: string;
+  createdAt: string;
 
-    updatedAt: string;
+  updatedAt: string;
 }

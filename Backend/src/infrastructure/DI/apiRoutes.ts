@@ -108,32 +108,16 @@ import {
   getAvailableCouponsController,
 } from "./couponDependencies";
 
-import {
-  teacherFinanceControllers,
-  adminFinanceControllers,
-} from "./financeDependencies";
+import { teacherFinanceControllers, adminFinanceControllers } from "./financeDependencies";
 
+import { teacherLiveSessionControllers } from "./liveSessionDependencies";
 
 import {
-  teacherLiveSessionControllers,
-} from "./liveSessionDependencies";
-
-import {
-
   getPublishedLiveSessionsController,
-
   getPublishedLiveSessionByIdController,
-
 } from "./liveSessionDependencies";
-
-
 
 import { liveSessionBookingControllers } from "./liveSessionDependencies";
-
-
-
-
-
 
 export const apiRoutes = createApiRouter({
   authenticateUser,
@@ -172,7 +156,6 @@ export const apiRoutes = createApiRouter({
     generateThumbnailUploadUrl: generateCourseThumbnailUploadUrlController,
     getStudentById: getStudentCourseController,
     getStudentLearningContent: getStudentCourseLearningContentController,
-
   },
   categories: {
     create: createCategoryController,
@@ -262,20 +245,13 @@ export const apiRoutes = createApiRouter({
 
   adminFinance: adminFinanceControllers,
 
-  teacherLiveSessions:
-    teacherLiveSessionControllers,
+  teacherLiveSessions: teacherLiveSessionControllers,
 
   publicLiveSessions: {
+    getPublished: getPublishedLiveSessionsController,
 
-    getPublished:
-      getPublishedLiveSessionsController,
-
-    getPublishedById:
-      getPublishedLiveSessionByIdController,
-
+    getPublishedById: getPublishedLiveSessionByIdController,
   },
 
-  liveSessionBookings:
-    liveSessionBookingControllers,
-
+  liveSessionBookings: liveSessionBookingControllers,
 });

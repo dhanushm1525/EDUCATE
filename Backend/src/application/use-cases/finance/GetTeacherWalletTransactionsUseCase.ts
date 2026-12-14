@@ -3,60 +3,36 @@ import { IWalletTransactionRepository } from "../../../domain/repositories/earni
 import { IGetTeacherWalletTransactionsUseCase } from "../../interfaces/finance/IGetTeacherWalletTransactionsUseCase";
 
 import {
-    WalletTransactionsInput,
-    WalletTransactionsResponseDTO,
+  WalletTransactionsInput,
+  WalletTransactionsResponseDTO,
 } from "../../dtos/finance/WalletTransactionsResponseDTO";
 
 import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
 import { validateFinancePagination } from "../../utils/validateFinancePagination";
 
-export class GetTeacherWalletTransactionsUseCase
-    implements IGetTeacherWalletTransactionsUseCase {
+export class GetTeacherWalletTransactionsUseCase implements IGetTeacherWalletTransactionsUseCase {
+  constructor(private readonly _walletTransactionRepository: IWalletTransactionRepository) {}
 
-    constructor(
-        private readonly _walletTransactionRepository:
-            IWalletTransactionRepository,
-    ) { }
+  async execute(
+    teacherId: string,
+    input: WalletTransactionsInput,
+  ): Promise<WalletTransactionsResponseDTO> {
+    const { page, limit, type } = input;
 
-    async execute(
-        teacherId: string,
-        input: WalletTransactionsInput,
-    ): Promise<WalletTransactionsResponseDTO> {
+    validateFinancePagination(page, limit);
 
-        const {
-            page,
-            limit,
-            type,
-        } = input;
+    const { transactions, total } = await this._walletTransactionRepository.findAll({
+      userId: teacherId,
+      type,
+      page,
+      limit,
+    });
 
-        validateFinancePagination(
-            page,
-            limit,
-        );
+    return {
+      transactions: FinanceResponseMapper.toWalletTransactionDTOList(transactions),
 
-        const { transactions, total } =
-            await this._walletTransactionRepository
-                .findAll({
-                    userId: teacherId,
-                    type,
-                    page,
-                    limit,
-                });
-
-        return {
-            transactions:
-                FinanceResponseMapper
-                    .toWalletTransactionDTOList(
-                        transactions,
-                    ),
-
-            pagination:
-                FinanceResponseMapper.toPagination(
-                    page,
-                    limit,
-                    total,
-                ),
-        };
-    }
+      pagination: FinanceResponseMapper.toPagination(page, limit, total),
+    };
+  }
 }

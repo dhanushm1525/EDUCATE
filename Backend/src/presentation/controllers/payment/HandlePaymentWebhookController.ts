@@ -6,27 +6,16 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class HandlePaymentWebhookController {
-  constructor(
-    private readonly _handlePaymentWebhookUseCase: IHandlePaymentWebhookUseCase,
-  ) {}
+  constructor(private readonly _handlePaymentWebhookUseCase: IHandlePaymentWebhookUseCase) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const rawBody = (
-        req as Request & { rawBody?: Buffer }
-      ).rawBody;
+      const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
 
       const signature = req.header("x-razorpay-signature");
 
       if (!rawBody || !signature) {
-        throw new AppError(
-          "Missing webhook body or signature",
-          HttpStatusCode.BAD_REQUEST,
-        );
+        throw new AppError("Missing webhook body or signature", HttpStatusCode.BAD_REQUEST);
       }
 
       await this._handlePaymentWebhookUseCase.execute({

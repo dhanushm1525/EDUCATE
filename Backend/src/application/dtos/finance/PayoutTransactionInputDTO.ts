@@ -3,16 +3,13 @@
 // ============================================
 
 export interface CreatePayoutRequestInput {
+  amount: number;
 
-    amount: number;
-
-    requestId: string;
+  requestId: string;
 }
 
-export interface ReservePayoutTransactionInput
-    extends CreatePayoutRequestInput {
-
-    teacherId: string;
+export interface ReservePayoutTransactionInput extends CreatePayoutRequestInput {
+  teacherId: string;
 }
 
 // ============================================
@@ -20,10 +17,9 @@ export interface ReservePayoutTransactionInput
 // ============================================
 
 export interface ApprovePayoutTransactionInput {
+  payoutId: string;
 
-    payoutId: string;
-
-    adminId: string;
+  adminId: string;
 }
 
 // ============================================
@@ -31,16 +27,13 @@ export interface ApprovePayoutTransactionInput {
 // ============================================
 
 export interface RejectPayoutInput {
-
-    rejectionReason: string;
+  rejectionReason: string;
 }
 
-export interface RejectPayoutTransactionInput
-    extends RejectPayoutInput {
+export interface RejectPayoutTransactionInput extends RejectPayoutInput {
+  payoutId: string;
 
-    payoutId: string;
-
-    adminId: string;
+  adminId: string;
 }
 
 // ============================================
@@ -48,14 +41,11 @@ export interface RejectPayoutTransactionInput
 // ============================================
 
 export interface SettlePayoutInput {
-
-    settlementReference: string;
+  settlementReference: string;
 }
 
-export interface SettlePayoutTransactionInput
-    extends SettlePayoutInput {
+export interface SettlePayoutTransactionInput extends SettlePayoutInput {
+  payoutId: string;
 
-    payoutId: string;
-
-    adminId: string;
+  adminId: string;
 }

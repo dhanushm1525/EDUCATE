@@ -1,4 +1,4 @@
-import { ArrowLeft, Check,  } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
 import { Button } from "../../../common/ui/Button";
 

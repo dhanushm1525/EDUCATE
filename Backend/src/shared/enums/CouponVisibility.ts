@@ -1,4 +1,4 @@
 export enum CouponVisibility {
-    PUBLIC = "public",
-    PRIVATE = "private",
+  PUBLIC = "public",
+  PRIVATE = "private",
 }

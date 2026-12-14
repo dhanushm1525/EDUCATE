@@ -7,101 +7,77 @@ import { roleMiddleware } from "../middlewares/roleMiddleware";
 import { UserRole } from "../../shared/enums/UserRole";
 
 export const createAdminFinanceRoutes = (
-
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "adminFinance"
-    >,
-
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "adminFinance">,
 ) => {
+  const router = Router();
 
-    const router = Router();
+  const { authenticateUser, adminFinance } = dependencies;
 
-    const {
-        authenticateUser,
-        adminFinance,
-    } = dependencies;
+  // ============================================
+  // AUTHENTICATION AND AUTHORIZATION
+  // ============================================
 
-    // ============================================
-    // AUTHENTICATION AND AUTHORIZATION
-    // ============================================
+  router.use(authenticateUser, roleMiddleware(UserRole.ADMIN));
 
-    router.use(
-        authenticateUser,
-        roleMiddleware(UserRole.ADMIN),
-    );
+  // ============================================
+  // PLATFORM REVENUE SUMMARY
+  // ============================================
 
-    // ============================================
-    // PLATFORM REVENUE SUMMARY
-    // ============================================
+  router.get(
+    "/summary",
 
-    router.get(
-        "/summary",
+    adminFinance.getSummary.handle.bind(adminFinance.getSummary),
+  );
 
-        adminFinance.getSummary.handle.bind(
-            adminFinance.getSummary,
-        ),
-    );
+  // ============================================
+  // TEACHER EARNINGS
+  // ============================================
 
-    // ============================================
-    // TEACHER EARNINGS
-    // ============================================
+  router.get(
+    "/earnings",
 
-    router.get(
-        "/earnings",
+    adminFinance.getEarnings.handle.bind(adminFinance.getEarnings),
+  );
 
-        adminFinance.getEarnings.handle.bind(
-            adminFinance.getEarnings,
-        ),
-    );
+  // ============================================
+  // PAYOUT REQUESTS
+  // ============================================
 
-    // ============================================
-    // PAYOUT REQUESTS
-    // ============================================
+  router.get(
+    "/payouts",
 
-    router.get(
-        "/payouts",
+    adminFinance.getPayouts.handle.bind(adminFinance.getPayouts),
+  );
 
-        adminFinance.getPayouts.handle.bind(
-            adminFinance.getPayouts,
-        ),
-    );
+  // ============================================
+  // APPROVE PAYOUT
+  // ============================================
 
-    // ============================================
-    // APPROVE PAYOUT
-    // ============================================
+  router.patch(
+    "/payouts/:payoutId/approve",
 
-    router.patch(
-        "/payouts/:payoutId/approve",
+    adminFinance.approvePayout.handle.bind(adminFinance.approvePayout),
+  );
 
-        adminFinance.approvePayout.handle.bind(
-            adminFinance.approvePayout,
-        ),
-    );
+  // ============================================
+  // REJECT PAYOUT
+  // ============================================
 
-    // ============================================
-    // REJECT PAYOUT
-    // ============================================
+  router.patch(
+    "/payouts/:payoutId/reject",
 
-    router.patch(
-        "/payouts/:payoutId/reject",
+    adminFinance.rejectPayout.handle.bind(adminFinance.rejectPayout),
+  );
 
-        adminFinance.rejectPayout.handle.bind(
-            adminFinance.rejectPayout,
-        ),
-    );
+  // ============================================
+  // SETTLE PAYOUT
+  // ============================================
 
-    // ============================================
-    // SETTLE PAYOUT
-    // ============================================
+  router.patch(
+    "/payouts/:payoutId/settle",
 
-    router.patch(
-        "/payouts/:payoutId/settle",
+    adminFinance.settlePayout.handle.bind(adminFinance.settlePayout),
+  );
 
-        adminFinance.settlePayout.handle.bind(
-            adminFinance.settlePayout,
-        ),
-    );
-
-    return router;
+  return router;
 };

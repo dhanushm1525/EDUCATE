@@ -9,163 +9,135 @@ import { validate } from "../middlewares/validationMiddleware";
 import { UserRole } from "../../shared/enums/UserRole";
 
 import {
-    reserveLiveSessionSchema,
-    getMyLiveSessionBookingsSchema,
-    getMyLiveSessionBookingDetailsSchema,
-    cancelLiveSessionReservationSchema,
-    createLiveSessionCheckoutSchema,
-    verifyLiveSessionPaymentSchema,
-    cancelLiveSessionBookingSchema,
+  reserveLiveSessionSchema,
+  getMyLiveSessionBookingsSchema,
+  getMyLiveSessionBookingDetailsSchema,
+  cancelLiveSessionReservationSchema,
+  createLiveSessionCheckoutSchema,
+  verifyLiveSessionPaymentSchema,
+  cancelLiveSessionBookingSchema,
 } from "../../shared/schema/liveSession/liveSessionBookingSchema";
 
-
-
 export const createLiveSessionBookingRoutes = (
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "liveSessionBookings"
-    >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "liveSessionBookings">,
 ) => {
+  const router = Router();
 
-    const router = Router();
+  const { authenticateUser, liveSessionBookings } = dependencies;
 
-    const {
-        authenticateUser,
-        liveSessionBookings,
-    } = dependencies;
+  const authorizeLearner = roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]);
 
-    const authorizeLearner =
-        roleMiddleware([
-            UserRole.STUDENT,
-            UserRole.TEACHER,
-        ]);
+  // ============================================
+  // MY BOOKING HISTORY
+  // ============================================
 
-    // ============================================
-    // MY BOOKING HISTORY
-    // ============================================
+  router.get(
+    "/my-bookings",
 
-    router.get(
-        "/my-bookings",
+    authenticateUser,
 
-        authenticateUser,
+    authorizeLearner,
 
-        authorizeLearner,
+    validate(getMyLiveSessionBookingsSchema),
 
-        validate(getMyLiveSessionBookingsSchema),
+    liveSessionBookings.getMine.handle.bind(liveSessionBookings.getMine),
+  );
 
-        liveSessionBookings.getMine.handle.bind(
-            liveSessionBookings.getMine,
-        ),
-    );
+  // ============================================
+  // MY BOOKING DETAILS
+  // ============================================
 
-    // ============================================
-    // MY BOOKING DETAILS
-    // ============================================
+  router.get(
+    "/bookings/:bookingId",
 
-    router.get(
-        "/bookings/:bookingId",
+    authenticateUser,
 
-        authenticateUser,
+    authorizeLearner,
 
-        authorizeLearner,
+    validate(getMyLiveSessionBookingDetailsSchema),
 
-        validate(getMyLiveSessionBookingDetailsSchema),
+    liveSessionBookings.getById.handle.bind(liveSessionBookings.getById),
+  );
 
-        liveSessionBookings.getById.handle.bind(
-            liveSessionBookings.getById,
-        ),
-    );
+  // ============================================
+  // CREATE CHECKOUT ORDER
+  // ============================================
 
-    // ============================================
-    // CREATE CHECKOUT ORDER
-    // ============================================
+  router.post(
+    "/bookings/:bookingId/checkout",
 
-    router.post(
-        "/bookings/:bookingId/checkout",
+    authenticateUser,
 
-        authenticateUser,
+    authorizeLearner,
 
-        authorizeLearner,
+    validate(createLiveSessionCheckoutSchema),
 
-        validate(createLiveSessionCheckoutSchema),
+    liveSessionBookings.createCheckoutOrder.handle.bind(liveSessionBookings.createCheckoutOrder),
+  );
 
-        liveSessionBookings.createCheckoutOrder.handle.bind(
-            liveSessionBookings.createCheckoutOrder,
-        ),
-    );
+  // ============================================
+  // VERIFY LIVE SESSION PAYMENT
+  // ============================================
 
+  router.post(
+    "/bookings/:bookingId/verify",
 
-    // ============================================
-    // VERIFY LIVE SESSION PAYMENT
-    // ============================================
+    authenticateUser,
 
-    router.post(
-        "/bookings/:bookingId/verify",
+    authorizeLearner,
 
-        authenticateUser,
+    validate(verifyLiveSessionPaymentSchema),
 
-        authorizeLearner,
+    liveSessionBookings.verifyPayment.handle.bind(liveSessionBookings.verifyPayment),
+  );
 
-        validate(verifyLiveSessionPaymentSchema),
+  // ============================================
+  // CANCEL UNPAID RESERVATION
+  // ============================================
 
-        liveSessionBookings.verifyPayment.handle.bind(
-            liveSessionBookings.verifyPayment,
-        ),
-    );
+  router.delete(
+    "/bookings/:bookingId/reservation",
 
-    // ============================================
-    // CANCEL UNPAID RESERVATION
-    // ============================================
+    authenticateUser,
 
-    router.delete(
-        "/bookings/:bookingId/reservation",
+    authorizeLearner,
 
-        authenticateUser,
+    validate(cancelLiveSessionReservationSchema),
 
-        authorizeLearner,
+    liveSessionBookings.cancelReservation.handle.bind(liveSessionBookings.cancelReservation),
+  );
 
-        validate(cancelLiveSessionReservationSchema),
+  // ============================================
+  // RESERVE LIVE SESSION
+  // ============================================
 
-        liveSessionBookings.cancelReservation.handle.bind(
-            liveSessionBookings.cancelReservation,
-        ),
-    );
+  router.post(
+    "/:liveSessionId/reserve",
 
-    // ============================================
-    // RESERVE LIVE SESSION
-    // ============================================
+    authenticateUser,
 
-    router.post(
-        "/:liveSessionId/reserve",
+    authorizeLearner,
 
-        authenticateUser,
+    validate(reserveLiveSessionSchema),
 
-        authorizeLearner,
+    liveSessionBookings.reserve.handle.bind(liveSessionBookings.reserve),
+  );
 
-        validate(reserveLiveSessionSchema),
+  // ============================================
+  // CANCEL PAID BOOKING
+  // ============================================
 
-        liveSessionBookings.reserve.handle.bind(
-            liveSessionBookings.reserve,
-        ),
-    );
+  router.post(
+    "/bookings/:bookingId/cancel",
 
-    // ============================================
-    // CANCEL PAID BOOKING
-    // ============================================
+    authenticateUser,
 
-    router.post(
-        "/bookings/:bookingId/cancel",
+    authorizeLearner,
 
-        authenticateUser,
+    validate(cancelLiveSessionBookingSchema),
 
-        authorizeLearner,
+    liveSessionBookings.cancelBooking.handle.bind(liveSessionBookings.cancelBooking),
+  );
 
-        validate(cancelLiveSessionBookingSchema),
-
-        liveSessionBookings.cancelBooking.handle.bind(
-            liveSessionBookings.cancelBooking,
-        ),
-    );
-
-    return router;
+  return router;
 };

@@ -14,7 +14,6 @@ const requiredEnv = [
   "AWS_S3_BUCKET_NAME",
   "RAZORPAY_KEY_ID",
   "RAZORPAY_KEY_SECRET",
-  
 ];
 
 for (const key of requiredEnv) {

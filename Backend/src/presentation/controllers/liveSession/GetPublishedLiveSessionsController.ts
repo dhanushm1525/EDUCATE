@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetPublishedLiveSessionsUseCase } from "../../../application/interfaces/liveSession/IGetPublishedLiveSessionsUseCase";
 
@@ -11,56 +7,33 @@ import { publicLiveSessionQuerySchema } from "../../../shared/schema/liveSession
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetPublishedLiveSessionsController {
+  constructor(
+    private readonly _getPublishedLiveSessionsUseCase: IGetPublishedLiveSessionsUseCase,
+  ) {}
 
-    constructor(
+  async handle(
+    req: Request,
 
-        private readonly _getPublishedLiveSessionsUseCase:
-            IGetPublishedLiveSessionsUseCase,
+    res: Response,
 
-    ) { }
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const dto = publicLiveSessionQuerySchema.parse(req.query);
 
-    async handle(
+      const result = await this._getPublishedLiveSessionsUseCase.execute(dto);
 
-        req: Request,
+      res.setHeader("Cache-Control", "no-store");
 
-        res: Response,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-        next: NextFunction,
+        message: "Live sessions retrieved successfully",
 
-    ): Promise<void> {
-
-        try {
-
-            const dto =
-                publicLiveSessionQuerySchema.parse(
-                    req.query,
-                );
-
-            const result =
-                await this
-                    ._getPublishedLiveSessionsUseCase
-                    .execute(dto);
-
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-
-                success: true,
-
-                message:
-                    "Live sessions retrieved successfully",
-
-                data: result,
-
-            });
-
-        } catch (error) {
-
-            next(error);
-
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

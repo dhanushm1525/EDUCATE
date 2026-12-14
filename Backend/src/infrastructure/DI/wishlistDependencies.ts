@@ -27,9 +27,9 @@ import { GetWishlistStatusController } from "../../presentation/controllers/wish
 // ============================================
 
 import {
-    wishlistRepository,
-    courseRepository,
-    enrollmentRepository,
+  wishlistRepository,
+  courseRepository,
+  enrollmentRepository,
 } from "./repositoryDependencies";
 
 // ============================================
@@ -42,62 +42,45 @@ import { courseResponseService } from "./courseDependencies";
 // ADD TO WISHLIST
 // ============================================
 
-const addToWishlistUseCase =
-    new AddToWishlistUseCase(
-        wishlistRepository,
-        courseRepository,
-        enrollmentRepository,
-    );
+const addToWishlistUseCase = new AddToWishlistUseCase(
+  wishlistRepository,
+  courseRepository,
+  enrollmentRepository,
+);
 
 // ============================================
 // REMOVE FROM WISHLIST
 // ============================================
 
-const removeFromWishlistUseCase =
-    new RemoveFromWishlistUseCase(
-        wishlistRepository,
-    );
+const removeFromWishlistUseCase = new RemoveFromWishlistUseCase(wishlistRepository);
 
 // ============================================
 // GET MY WISHLIST
 // ============================================
 
-const getMyWishlistUseCase =
-    new GetMyWishlistUseCase(
-        wishlistRepository,
-        courseRepository,
-        enrollmentRepository,
-        courseResponseService,
-    );
+const getMyWishlistUseCase = new GetMyWishlistUseCase(
+  wishlistRepository,
+  courseRepository,
+  enrollmentRepository,
+  courseResponseService,
+);
 
 // ============================================
 // GET WISHLIST STATUS
 // ============================================
 
-const getWishlistStatusUseCase =
-    new GetWishlistStatusUseCase(
-        wishlistRepository,
-    );
+const getWishlistStatusUseCase = new GetWishlistStatusUseCase(wishlistRepository);
 
 // ============================================
 // CONTROLLERS
 // ============================================
 
 export const wishlistControllers = {
+  add: new AddToWishlistController(addToWishlistUseCase),
 
-    add: new AddToWishlistController(
-        addToWishlistUseCase,
-    ),
+  remove: new RemoveFromWishlistController(removeFromWishlistUseCase),
 
-    remove: new RemoveFromWishlistController(
-        removeFromWishlistUseCase,
-    ),
+  getMine: new GetMyWishlistController(getMyWishlistUseCase),
 
-    getMine: new GetMyWishlistController(
-        getMyWishlistUseCase,
-    ),
-
-    getStatus: new GetWishlistStatusController(
-        getWishlistStatusUseCase,
-    ),
+  getStatus: new GetWishlistStatusController(getWishlistStatusUseCase),
 };

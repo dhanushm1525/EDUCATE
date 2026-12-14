@@ -3,115 +3,74 @@ import { useRef, useState } from "react";
 import { adminFinanceService } from "../services/adminFinance.service";
 import { getApiErrorMessage } from "../utils/apiError";
 
-import type {
-    PayoutOperationResult,
-} from "../types/finance";
+import type { PayoutOperationResult } from "../types/finance";
 
-export type AdminPayoutAction =
-    | "approve"
-    | "reject"
-    | "settle";
+export type AdminPayoutAction = "approve" | "reject" | "settle";
 
 export function useAdminPayoutAction() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [isSubmitting, setIsSubmitting] =
-        useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+  const submittingRef = useRef(false);
 
-    const submittingRef = useRef(false);
+  const execute = async (
+    payoutId: string,
+    action: AdminPayoutAction,
+    details = "",
+  ): Promise<PayoutOperationResult | null> => {
+    if (submittingRef.current) {
+      return null;
+    }
 
-    const execute = async (
-        payoutId: string,
-        action: AdminPayoutAction,
-        details = "",
-    ): Promise<PayoutOperationResult | null> => {
+    const normalizedDetails = details.trim();
 
-        if (submittingRef.current) {
-            return null;
-        }
+    setErrorMessage(null);
 
-        const normalizedDetails = details.trim();
+    if (action === "reject" && (!normalizedDetails || normalizedDetails.length > 500)) {
+      setErrorMessage("Enter a rejection reason of 1–500 characters.");
 
-        setErrorMessage(null);
+      return null;
+    }
 
-        if (
-            action === "reject" &&
-            (
-                !normalizedDetails ||
-                normalizedDetails.length > 500
-            )
-        ) {
-            setErrorMessage(
-                "Enter a rejection reason of 1–500 characters.",
-            );
+    if (action === "settle" && (!normalizedDetails || normalizedDetails.length > 200)) {
+      setErrorMessage("Enter a valid settlement reference.");
 
-            return null;
-        }
+      return null;
+    }
 
-        if (
-            action === "settle" &&
-            (
-                !normalizedDetails ||
-                normalizedDetails.length > 200
-            )
-        ) {
-            setErrorMessage(
-                "Enter a valid settlement reference.",
-            );
+    submittingRef.current = true;
+    setIsSubmitting(true);
 
-            return null;
-        }
+    try {
+      switch (action) {
+        case "approve":
+          return await adminFinanceService.approvePayout(payoutId);
 
-        submittingRef.current = true;
-        setIsSubmitting(true);
+        case "reject":
+          return await adminFinanceService.rejectPayout(payoutId, {
+            rejectionReason: normalizedDetails,
+          });
 
-        try {
+        case "settle":
+          return await adminFinanceService.settlePayout(payoutId, {
+            settlementReference: normalizedDetails,
+          });
+      }
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
 
-            switch (action) {
+      return null;
+    } finally {
+      submittingRef.current = false;
 
-                case "approve":
+      setIsSubmitting(false);
+    }
+  };
 
-                    return await adminFinanceService
-                        .approvePayout(payoutId);
-
-                case "reject":
-
-                    return await adminFinanceService
-                        .rejectPayout(payoutId, {
-                            rejectionReason:
-                                normalizedDetails,
-                        });
-
-                case "settle":
-
-                    return await adminFinanceService
-                        .settlePayout(payoutId, {
-                            settlementReference:
-                                normalizedDetails,
-                        });
-            }
-
-        } catch (error) {
-
-            setErrorMessage(
-                getApiErrorMessage(error),
-            );
-
-            return null;
-
-        } finally {
-
-            submittingRef.current = false;
-
-            setIsSubmitting(false);
-        }
-    };
-
-    return {
-        execute,
-        isSubmitting,
-        errorMessage,
-    };
+  return {
+    execute,
+    isSubmitting,
+    errorMessage,
+  };
 }

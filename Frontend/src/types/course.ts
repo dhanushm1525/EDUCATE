@@ -1,11 +1,6 @@
 export type CourseLevel = "Beginner" | "Intermediate" | "Advanced";
 
-export type CourseStatus =
-  | "draft"
-  | "pending"
-  | "published"
-  | "unpublished"
-  | "rejected";
+export type CourseStatus = "draft" | "pending" | "published" | "unpublished" | "rejected";
 
 export interface Course {
   courseId: string;

@@ -1,4 +1,3 @@
-
 import { Document, Schema, model, Types } from "mongoose";
 
 export interface CourseProgressDocument extends Document {

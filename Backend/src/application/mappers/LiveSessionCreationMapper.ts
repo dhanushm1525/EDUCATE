@@ -7,58 +7,51 @@ import { LiveSessionCompletionStatus } from "../../shared/enums/LiveSessionCompl
 import { CreateLiveSessionDTO } from "../dtos/liveSessions/CreateLiveSessionDTO";
 
 export class LiveSessionCreationMapper {
-    static toEntity(
-        teacherId: string,
-        dto: CreateLiveSessionDTO,
-        scheduledStartAt: Date,
-        scheduledEndAt: Date,
-        now: Date,
-    ): LiveSession {
-        return {
-            teacherId,
+  static toEntity(
+    teacherId: string,
+    dto: CreateLiveSessionDTO,
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+    now: Date,
+  ): LiveSession {
+    return {
+      teacherId,
 
-            categoryId: dto.categoryId.toLowerCase(),
+      categoryId: dto.categoryId.toLowerCase(),
 
-            title: dto.title.trim(),
+      title: dto.title.trim(),
 
-            description: dto.description.trim(),
+      description: dto.description.trim(),
 
-            language: dto.language.trim(),
+      language: dto.language.trim(),
 
-            objectives:
-                (dto.objectives ?? []).map(
-                    (objective) => objective.trim(),
-                ),
+      objectives: (dto.objectives ?? []).map((objective) => objective.trim()),
 
-            requirements:
-                (dto.requirements ?? []).map(
-                    (requirement) => requirement.trim(),
-                ),
+      requirements: (dto.requirements ?? []).map((requirement) => requirement.trim()),
 
-            price: dto.price,
+      price: dto.price,
 
-            currency: "INR",
+      currency: "INR",
 
-            scheduledStartAt,
+      scheduledStartAt,
 
-            scheduledEndAt,
+      scheduledEndAt,
 
-            durationMinutes: dto.durationMinutes,
+      durationMinutes: dto.durationMinutes,
 
-            maxParticipants: dto.maxParticipants,
+      maxParticipants: dto.maxParticipants,
 
-            reservedSeats: 0,
+      reservedSeats: 0,
 
-            confirmedSeats: 0,
+      confirmedSeats: 0,
 
-            status: LiveSessionStatus.DRAFT,
+      status: LiveSessionStatus.DRAFT,
 
-            completionStatus:
-                LiveSessionCompletionStatus.NOT_EVALUATED,
+      completionStatus: LiveSessionCompletionStatus.NOT_EVALUATED,
 
-            createdAt: now,
+      createdAt: now,
 
-            updatedAt: now,
-        };
-    }
+      updatedAt: now,
+    };
+  }
 }

@@ -2,48 +2,37 @@
 // FINANCIAL STATUS TYPES
 // ============================================
 
-export type RevenueSourceType =
-    | "course"
-    | "live_class";
+export type RevenueSourceType = "course" | "live_class";
 
-export type EarningStatus =
-    | "pending"
-    | "available"
-    | "reversed";
+export type EarningStatus = "pending" | "available" | "reversed";
 
-export type PayoutStatus =
-    | "pending"
-    | "approved"
-    | "rejected"
-    | "paid";
+export type PayoutStatus = "pending" | "approved" | "rejected" | "paid";
 
 export type WalletTransactionType =
-    | "earning_credit"
-    | "payout_reservation"
-    | "payout_release"
-    | "payout_settlement"
-    | "earning_reversal";
+  | "earning_credit"
+  | "payout_reservation"
+  | "payout_release"
+  | "payout_settlement"
+  | "earning_reversal";
 
 // ============================================
 // PAGINATION
 // ============================================
 
 export interface FinancePagination {
+  page: number;
 
-    page: number;
+  limit: number;
 
-    limit: number;
+  total: number;
 
-    total: number;
-
-    totalPages: number;
+  totalPages: number;
 }
 
 export interface FinancePaginationInput {
+  page?: number;
 
-    page?: number;
-
-    limit?: number;
+  limit?: number;
 }
 
 // ============================================
@@ -52,20 +41,19 @@ export interface FinancePaginationInput {
 // ============================================
 
 export interface FinanceSummary {
+  grossRevenue: number;
 
-    grossRevenue: number;
+  totalCommission: number;
 
-    totalCommission: number;
+  totalTeacherEarnings: number;
 
-    totalTeacherEarnings: number;
+  pendingEarnings: number;
 
-    pendingEarnings: number;
+  availableEarnings: number;
 
-    availableEarnings: number;
+  totalSales: number;
 
-    totalSales: number;
-
-    currency: "INR";
+  currency: "INR";
 }
 
 // ============================================
@@ -73,59 +61,53 @@ export interface FinanceSummary {
 // ============================================
 
 export interface TeacherEarning {
+  earningId: string;
 
-    earningId: string;
+  paymentId: string;
 
-    paymentId: string;
+  sourceType: RevenueSourceType;
 
-    sourceType: RevenueSourceType;
+  sourceId: string;
 
-    sourceId: string;
+  teacherId: string;
 
-    teacherId: string;
+  learnerId: string;
 
-    learnerId: string;
+  grossAmount: number;
 
-    grossAmount: number;
+  commissionPercentage: number;
 
-    commissionPercentage: number;
+  commissionAmount: number;
 
-    commissionAmount: number;
+  teacherAmount: number;
 
-    teacherAmount: number;
+  currency: "INR";
 
-    currency: "INR";
+  status: EarningStatus;
 
-    status: EarningStatus;
+  availableAt?: string;
 
-    availableAt?: string;
+  reversedAt?: string;
 
-    reversedAt?: string;
+  createdAt: string;
 
-    createdAt: string;
-
-    updatedAt: string;
+  updatedAt: string;
 }
 
-export interface TeacherEarningsQuery
-    extends FinancePaginationInput {
+export interface TeacherEarningsQuery extends FinancePaginationInput {
+  sourceType?: RevenueSourceType;
 
-    sourceType?: RevenueSourceType;
-
-    status?: EarningStatus;
+  status?: EarningStatus;
 }
 
-export interface AdminEarningsQuery
-    extends TeacherEarningsQuery {
-
-    teacherId?: string;
+export interface AdminEarningsQuery extends TeacherEarningsQuery {
+  teacherId?: string;
 }
 
 export interface TeacherEarningsResult {
+  earnings: TeacherEarning[];
 
-    earnings: TeacherEarning[];
-
-    pagination: FinancePagination;
+  pagination: FinancePagination;
 }
 
 // ============================================
@@ -133,24 +115,23 @@ export interface TeacherEarningsResult {
 // ============================================
 
 export interface Wallet {
+  walletId: string | null;
 
-    walletId: string | null;
+  userId: string;
 
-    userId: string;
+  availableBalance: number;
 
-    availableBalance: number;
+  pendingBalance: number;
 
-    pendingBalance: number;
+  reservedBalance: number;
 
-    reservedBalance: number;
+  totalEarned: number;
 
-    totalEarned: number;
+  totalReversed: number;
 
-    totalReversed: number;
+  totalWithdrawn: number;
 
-    totalWithdrawn: number;
-
-    currency: "INR";
+  currency: "INR";
 }
 
 // ============================================
@@ -158,49 +139,45 @@ export interface Wallet {
 // ============================================
 
 export interface WalletTransaction {
+  transactionId: string;
 
-    transactionId: string;
+  walletId: string;
 
-    walletId: string;
+  userId: string;
 
-    userId: string;
+  type: WalletTransactionType;
 
-    type: WalletTransactionType;
+  amount: number;
 
-    amount: number;
+  availableBalanceChange: number;
 
-    availableBalanceChange: number;
+  pendingBalanceChange: number;
 
-    pendingBalanceChange: number;
+  reservedBalanceChange: number;
 
-    reservedBalanceChange: number;
+  availableBalanceAfter: number;
 
-    availableBalanceAfter: number;
+  pendingBalanceAfter: number;
 
-    pendingBalanceAfter: number;
+  reservedBalanceAfter: number;
 
-    reservedBalanceAfter: number;
+  referenceId: string;
 
-    referenceId: string;
+  description: string;
 
-    description: string;
+  currency: "INR";
 
-    currency: "INR";
-
-    createdAt: string;
+  createdAt: string;
 }
 
-export interface WalletTransactionsQuery
-    extends FinancePaginationInput {
-
-    type?: WalletTransactionType;
+export interface WalletTransactionsQuery extends FinancePaginationInput {
+  type?: WalletTransactionType;
 }
 
 export interface WalletTransactionsResult {
+  transactions: WalletTransaction[];
 
-    transactions: WalletTransaction[];
-
-    pagination: FinancePagination;
+  pagination: FinancePagination;
 }
 
 // ============================================
@@ -208,53 +185,47 @@ export interface WalletTransactionsResult {
 // ============================================
 
 export interface PayoutRequest {
+  payoutId: string;
 
-    payoutId: string;
+  teacherId: string;
 
-    teacherId: string;
+  walletId: string;
 
-    walletId: string;
+  amount: number;
 
-    amount: number;
+  currency: "INR";
 
-    currency: "INR";
+  status: PayoutStatus;
 
-    status: PayoutStatus;
+  settlementReference?: string;
 
-    settlementReference?: string;
+  rejectionReason?: string;
 
-    rejectionReason?: string;
+  reviewedBy?: string;
 
-    reviewedBy?: string;
+  reviewedAt?: string;
 
-    reviewedAt?: string;
+  settledBy?: string;
 
-    settledBy?: string;
+  settledAt?: string;
 
-    settledAt?: string;
+  createdAt: string;
 
-    createdAt: string;
-
-    updatedAt: string;
+  updatedAt: string;
 }
 
-export interface PayoutRequestsQuery
-    extends FinancePaginationInput {
-
-    status?: PayoutStatus;
+export interface PayoutRequestsQuery extends FinancePaginationInput {
+  status?: PayoutStatus;
 }
 
-export interface AdminPayoutRequestsQuery
-    extends PayoutRequestsQuery {
-
-    teacherId?: string;
+export interface AdminPayoutRequestsQuery extends PayoutRequestsQuery {
+  teacherId?: string;
 }
 
 export interface PayoutRequestsResult {
+  payouts: PayoutRequest[];
 
-    payouts: PayoutRequest[];
-
-    pagination: FinancePagination;
+  pagination: FinancePagination;
 }
 
 // ============================================
@@ -262,20 +233,17 @@ export interface PayoutRequestsResult {
 // ============================================
 
 export interface CreatePayoutRequestInput {
+  amount: number;
 
-    amount: number;
-
-    requestId: string;
+  requestId: string;
 }
 
 export interface RejectPayoutInput {
-
-    rejectionReason: string;
+  rejectionReason: string;
 }
 
 export interface SettlePayoutInput {
-
-    settlementReference: string;
+  settlementReference: string;
 }
 
 // ============================================
@@ -283,12 +251,11 @@ export interface SettlePayoutInput {
 // ============================================
 
 export interface PayoutOperationResult {
+  payout: PayoutRequest;
 
-    payout: PayoutRequest;
+  wallet: Wallet;
 
-    wallet: Wallet;
-
-    alreadyCompleted: boolean;
+  alreadyCompleted: boolean;
 }
 
 // ============================================
@@ -296,10 +263,9 @@ export interface PayoutOperationResult {
 // ============================================
 
 export interface FinanceApiResponse<T> {
+  success: boolean;
 
-    success: boolean;
+  message: string;
 
-    message: string;
-
-    data: T;
+  data: T;
 }

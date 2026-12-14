@@ -3,61 +3,59 @@ import { LiveSession } from "../entities/LiveSession";
 import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
 
 export interface ILiveSessionStatusPolicy {
-    canEdit(session: LiveSession): boolean;
+  canEdit(session: LiveSession): boolean;
 
-    canPublish(status: LiveSessionStatus): boolean;
+  canPublish(status: LiveSessionStatus): boolean;
 
-    canStart(status: LiveSessionStatus): boolean;
+  canStart(status: LiveSessionStatus): boolean;
 
-    canEnd(status: LiveSessionStatus): boolean;
+  canEnd(status: LiveSessionStatus): boolean;
 
-    canCancel(status: LiveSessionStatus): boolean;
+  canCancel(status: LiveSessionStatus): boolean;
 
-    canBook(status: LiveSessionStatus): boolean;
+  canBook(status: LiveSessionStatus): boolean;
 
-    canJoin(status: LiveSessionStatus): boolean;
+  canJoin(status: LiveSessionStatus): boolean;
 }
 
-export class DefaultLiveSessionStatusPolicy
-    implements ILiveSessionStatusPolicy {
-
-    canEdit(session: LiveSession): boolean {
-        if (session.status === LiveSessionStatus.DRAFT) {
-            return true;
-        }
-
-        return (
-            session.status === LiveSessionStatus.SCHEDULED &&
-            session.reservedSeats === 0 &&
-            session.confirmedSeats === 0
-        );
+export class DefaultLiveSessionStatusPolicy implements ILiveSessionStatusPolicy {
+  canEdit(session: LiveSession): boolean {
+    if (session.status === LiveSessionStatus.DRAFT) {
+      return true;
     }
 
-    canPublish(status: LiveSessionStatus): boolean {
-        return status === LiveSessionStatus.DRAFT;
-    }
+    return (
+      session.status === LiveSessionStatus.SCHEDULED &&
+      session.reservedSeats === 0 &&
+      session.confirmedSeats === 0
+    );
+  }
 
-    canStart(status: LiveSessionStatus): boolean {
-        return status === LiveSessionStatus.SCHEDULED;
-    }
+  canPublish(status: LiveSessionStatus): boolean {
+    return status === LiveSessionStatus.DRAFT;
+  }
 
-    canEnd(status: LiveSessionStatus): boolean {
-        return status === LiveSessionStatus.LIVE;
-    }
+  canStart(status: LiveSessionStatus): boolean {
+    return status === LiveSessionStatus.SCHEDULED;
+  }
 
-    canCancel(status: LiveSessionStatus): boolean {
-        return (
-            status === LiveSessionStatus.DRAFT ||
-            status === LiveSessionStatus.SCHEDULED ||
-            status === LiveSessionStatus.LIVE
-        );
-    }
+  canEnd(status: LiveSessionStatus): boolean {
+    return status === LiveSessionStatus.LIVE;
+  }
 
-    canBook(status: LiveSessionStatus): boolean {
-        return status === LiveSessionStatus.SCHEDULED;
-    }
+  canCancel(status: LiveSessionStatus): boolean {
+    return (
+      status === LiveSessionStatus.DRAFT ||
+      status === LiveSessionStatus.SCHEDULED ||
+      status === LiveSessionStatus.LIVE
+    );
+  }
 
-    canJoin(status: LiveSessionStatus): boolean {
-        return status === LiveSessionStatus.LIVE;
-    }
+  canBook(status: LiveSessionStatus): boolean {
+    return status === LiveSessionStatus.SCHEDULED;
+  }
+
+  canJoin(status: LiveSessionStatus): boolean {
+    return status === LiveSessionStatus.LIVE;
+  }
 }

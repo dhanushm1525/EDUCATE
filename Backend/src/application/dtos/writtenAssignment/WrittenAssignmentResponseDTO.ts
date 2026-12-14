@@ -1,4 +1,3 @@
-
 export interface WrittenAssignmentResponseDTO {
   writtenAssignmentId: string;
   lessonId: string;

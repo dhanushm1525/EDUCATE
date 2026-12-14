@@ -6,38 +6,18 @@ import { WalletModel } from "../database/models/WalletModel";
 
 import { WalletPersistenceMapper } from "../mappers/WalletPersistenceMapper";
 
-export class MongoWalletRepository
-    implements IWalletRepository {
+export class MongoWalletRepository implements IWalletRepository {
+  async findByUserId(userId: string): Promise<Wallet | null> {
+    const document = await WalletModel.findOne({
+      userId,
+    });
 
-    async findByUserId(
-        userId: string,
-    ): Promise<Wallet | null> {
+    return document ? WalletPersistenceMapper.toDomain(document) : null;
+  }
 
-        const document =
-            await WalletModel.findOne({
-                userId,
-            });
+  async findById(walletId: string): Promise<Wallet | null> {
+    const document = await WalletModel.findById(walletId);
 
-        return document
-            ? WalletPersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
-
-    async findById(
-        walletId: string,
-    ): Promise<Wallet | null> {
-
-        const document =
-            await WalletModel.findById(
-                walletId,
-            );
-
-        return document
-            ? WalletPersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
+    return document ? WalletPersistenceMapper.toDomain(document) : null;
+  }
 }

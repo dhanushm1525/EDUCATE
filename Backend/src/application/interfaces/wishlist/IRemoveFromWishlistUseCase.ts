@@ -1,6 +1,3 @@
 export interface IRemoveFromWishlistUseCase {
-    execute(
-        userId: string,
-        courseId: string,
-    ): Promise<void>;
+  execute(userId: string, courseId: string): Promise<void>;
 }

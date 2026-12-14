@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetMyLiveSessionBookingsUseCase } from "../../../application/interfaces/liveSession/IGetMyLiveSessionBookingsUseCase";
 
@@ -13,59 +9,31 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetMyLiveSessionBookingsController {
+  constructor(
+    private readonly _getMyLiveSessionBookingsUseCase: IGetMyLiveSessionBookingsUseCase,
+  ) {}
 
-    constructor(
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-        private readonly _getMyLiveSessionBookingsUseCase:
-            IGetMyLiveSessionBookingsUseCase,
+      const dto = getMyLiveSessionBookingsQuerySchema.parse(req.query);
 
-    ) { }
+      const result = await this._getMyLiveSessionBookingsUseCase.execute(req.user.userId, dto);
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      res.setHeader("Cache-Control", "no-store");
 
-        try {
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-            if (!req.user) {
+        message: "Live session bookings retrieved successfully",
 
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
-
-            const dto =
-                getMyLiveSessionBookingsQuerySchema
-                    .parse(req.query);
-
-            const result =
-                await this._getMyLiveSessionBookingsUseCase
-                    .execute(
-                        req.user.userId,
-                        dto,
-                    );
-
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
-
-            res.status(HttpStatusCode.OK).json({
-
-                success: true,
-
-                message:
-                    "Live session bookings retrieved successfully",
-
-                data: result,
-            });
-
-        } catch (error: unknown) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

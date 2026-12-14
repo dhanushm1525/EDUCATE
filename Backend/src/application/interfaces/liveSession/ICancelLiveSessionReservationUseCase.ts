@@ -1,14 +1,11 @@
 import { CancelLiveSessionReservationDTO } from "../../dtos/liveSessions/CancelLiveSessionReservationDTO";
 
 export interface ICancelLiveSessionReservationUseCase {
+  execute(
+    bookingId: string,
 
-    execute(
+    userId: string,
 
-        bookingId: string,
-
-        userId: string,
-
-        reservationAttemptId: string,
-
-    ): Promise<CancelLiveSessionReservationDTO>;
+    reservationAttemptId: string,
+  ): Promise<CancelLiveSessionReservationDTO>;
 }

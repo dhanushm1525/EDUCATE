@@ -2,10 +2,7 @@ import http from "http";
 import { once } from "node:events";
 import app from "./app.config";
 import { env } from "./infrastructure/config/env";
-import {
-  connectDatabase,
-  disconnectDatabase,
-} from "./infrastructure/database/connection";
+import { connectDatabase, disconnectDatabase } from "./infrastructure/database/connection";
 import { initializeLiveSessionIndexes } from "./infrastructure/database/initializeLiveSessionIndexes";
 import { initializePaymentIndexes } from "./infrastructure/database/initializePaymentIndexes";
 import {
@@ -83,10 +80,7 @@ const closeHttpServer = async (): Promise<void> => {
 // ============================================
 // GRACEFUL SHUTDOWN
 // ============================================
-const gracefulShutdown = (
-  signal: string,
-  exitCode = 0,
-): Promise<void> => {
+const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
   if (shutdownPromise) {
     return shutdownPromise;
   }

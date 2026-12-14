@@ -3,186 +3,142 @@ import { apiClient } from "./apiClient";
 import { API_ROUTES } from "../constants/apiRoutes";
 
 import type {
-    CouponRecord,
-    CreateCouponInput,
-    UpdateCouponInput,
-    UpdateCouponStatusInput,
-    CouponListQuery,
-    PaginatedCouponsResult,
-    CouponRedemptionListQuery,
-    PaginatedCouponRedemptionsResult,
-    ValidateCouponInput,
-    CouponValidationResult,
-    AvailableCoupon,
-    CouponApiResponse,
+  CouponRecord,
+  CreateCouponInput,
+  UpdateCouponInput,
+  UpdateCouponStatusInput,
+  CouponListQuery,
+  PaginatedCouponsResult,
+  CouponRedemptionListQuery,
+  PaginatedCouponRedemptionsResult,
+  ValidateCouponInput,
+  CouponValidationResult,
+  AvailableCoupon,
+  CouponApiResponse,
 } from "../types/coupon";
 
 export const couponService = {
+  // ============================================
+  // CREATE COUPON
+  // ============================================
 
-    // ============================================
-    // CREATE COUPON
-    // ============================================
+  create: async (input: CreateCouponInput): Promise<CouponRecord> => {
+    const response = await apiClient.post<CouponApiResponse<CouponRecord>>(
+      API_ROUTES.coupons.create,
+      input,
+    );
 
-    create: async (
-        input: CreateCouponInput,
-    ): Promise<CouponRecord> => {
+    return response.data.data;
+  },
 
-        const response = await apiClient.post<
-            CouponApiResponse<CouponRecord>
-        >(
-            API_ROUTES.coupons.create,
-            input,
-        );
+  // ============================================
+  // GET ALL COUPONS
+  // ============================================
 
-        return response.data.data;
-    },
+  getAll: async (query: CouponListQuery, signal?: AbortSignal): Promise<PaginatedCouponsResult> => {
+    const response = await apiClient.get<CouponApiResponse<PaginatedCouponsResult>>(
+      API_ROUTES.coupons.getAll,
+      {
+        params: query,
+        signal,
+      },
+    );
 
-    // ============================================
-    // GET ALL COUPONS
-    // ============================================
+    return response.data.data;
+  },
 
-    getAll: async (
-        query: CouponListQuery,
-        signal?: AbortSignal,
-    ): Promise<PaginatedCouponsResult> => {
+  // ============================================
+  // GET COUPON DETAILS
+  // ============================================
 
-        const response = await apiClient.get<
-            CouponApiResponse<PaginatedCouponsResult>
-        >(
-            API_ROUTES.coupons.getAll,
-            {
-                params: query,
-                signal,
-            },
-        );
+  getById: async (couponId: string, signal?: AbortSignal): Promise<CouponRecord> => {
+    const response = await apiClient.get<CouponApiResponse<CouponRecord>>(
+      API_ROUTES.coupons.getById(couponId),
+      {
+        signal,
+      },
+    );
 
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 
-    // ============================================
-    // GET COUPON DETAILS
-    // ============================================
+  // ============================================
+  // UPDATE COUPON
+  // ============================================
 
-    getById: async (
-        couponId: string,
-        signal?: AbortSignal,
-    ): Promise<CouponRecord> => {
+  update: async (couponId: string, input: UpdateCouponInput): Promise<CouponRecord> => {
+    const response = await apiClient.patch<CouponApiResponse<CouponRecord>>(
+      API_ROUTES.coupons.update(couponId),
+      input,
+    );
 
-        const response = await apiClient.get<
-            CouponApiResponse<CouponRecord>
-        >(
-            API_ROUTES.coupons.getById(couponId),
-            {
-                signal,
-            },
-        );
+    return response.data.data;
+  },
 
-        return response.data.data;
-    },
+  // ============================================
+  // UPDATE COUPON STATUS
+  // ============================================
 
-    // ============================================
-    // UPDATE COUPON
-    // ============================================
+  updateStatus: async (couponId: string, input: UpdateCouponStatusInput): Promise<CouponRecord> => {
+    const response = await apiClient.patch<CouponApiResponse<CouponRecord>>(
+      API_ROUTES.coupons.updateStatus(couponId),
+      input,
+    );
 
-    update: async (
-        couponId: string,
-        input: UpdateCouponInput,
-    ): Promise<CouponRecord> => {
+    return response.data.data;
+  },
 
-        const response = await apiClient.patch<
-            CouponApiResponse<CouponRecord>
-        >(
-            API_ROUTES.coupons.update(couponId),
-            input,
-        );
+  // ============================================
+  // GET COUPON REDEMPTIONS
+  // ============================================
 
-        return response.data.data;
-    },
+  getRedemptions: async (
+    couponId: string,
+    query: CouponRedemptionListQuery,
+    signal?: AbortSignal,
+  ): Promise<PaginatedCouponRedemptionsResult> => {
+    const response = await apiClient.get<CouponApiResponse<PaginatedCouponRedemptionsResult>>(
+      API_ROUTES.coupons.getRedemptions(couponId),
+      {
+        params: query,
+        signal,
+      },
+    );
 
-    // ============================================
-    // UPDATE COUPON STATUS
-    // ============================================
+    return response.data.data;
+  },
 
-    updateStatus: async (
-        couponId: string,
-        input: UpdateCouponStatusInput,
-    ): Promise<CouponRecord> => {
+  // ============================================
+  // VALIDATE COUPON
+  // ============================================
 
-        const response = await apiClient.patch<
-            CouponApiResponse<CouponRecord>
-        >(
-            API_ROUTES.coupons.updateStatus(couponId),
-            input,
-        );
+  validate: async (
+    input: ValidateCouponInput,
+    signal?: AbortSignal,
+  ): Promise<CouponValidationResult> => {
+    const response = await apiClient.post<CouponApiResponse<CouponValidationResult>>(
+      API_ROUTES.coupons.validate,
+      input,
+      {
+        signal,
+      },
+    );
 
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 
-    // ============================================
-    // GET COUPON REDEMPTIONS
-    // ============================================
+  // ============================================
+  // GET AVAILABLE COUPONS
+  // ============================================
 
-    getRedemptions: async (
-        couponId: string,
-        query: CouponRedemptionListQuery,
-        signal?: AbortSignal,
-    ): Promise<PaginatedCouponRedemptionsResult> => {
+  getAvailable: async (courseId: string, signal?: AbortSignal): Promise<AvailableCoupon[]> => {
+    const response = await apiClient.get<CouponApiResponse<AvailableCoupon[]>>(
+      API_ROUTES.coupons.getAvailable(courseId),
+      {
+        signal,
+      },
+    );
 
-        const response = await apiClient.get<
-            CouponApiResponse<
-                PaginatedCouponRedemptionsResult
-            >
-        >(
-            API_ROUTES.coupons.getRedemptions(couponId),
-            {
-                params: query,
-                signal,
-            },
-        );
-
-        return response.data.data;
-    },
-
-    // ============================================
-    // VALIDATE COUPON
-    // ============================================
-
-    validate: async (
-        input: ValidateCouponInput,
-        signal?: AbortSignal,
-    ): Promise<CouponValidationResult> => {
-
-        const response = await apiClient.post<
-            CouponApiResponse<CouponValidationResult>
-        >(
-            API_ROUTES.coupons.validate,
-            input,
-            {
-                signal,
-            },
-        );
-
-        return response.data.data;
-    },
-
-    // ============================================
-    // GET AVAILABLE COUPONS
-    // ============================================
-
-    getAvailable: async (
-        courseId: string,
-        signal?: AbortSignal,
-    ): Promise<AvailableCoupon[]> => {
-
-        const response = await apiClient.get<
-            CouponApiResponse<AvailableCoupon[]>
-        >(
-            API_ROUTES.coupons.getAvailable(courseId),
-            {
-                signal,
-            },
-        );
-
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 };

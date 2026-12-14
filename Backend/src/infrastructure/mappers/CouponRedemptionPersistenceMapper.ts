@@ -1,72 +1,64 @@
 import { Types } from "mongoose";
 
-import {
-    CouponRedemption,
-} from "../../domain/entities/CouponRedemption";
+import { CouponRedemption } from "../../domain/entities/CouponRedemption";
 
-import {
-    CouponRedemptionDocument,
-} from "../database/models/CouponRedemptionModel";
+import { CouponRedemptionDocument } from "../database/models/CouponRedemptionModel";
 
 export class CouponRedemptionPersistenceMapper {
-    static toDomain(
-        document: CouponRedemptionDocument,
-    ): CouponRedemption {
-        return {
-            redemptionId: document._id.toString(),
+  static toDomain(document: CouponRedemptionDocument): CouponRedemption {
+    return {
+      redemptionId: document._id.toString(),
 
-            couponId: document.couponId.toString(),
-            userId: document.userId.toString(),
-            courseId: document.courseId.toString(),
+      couponId: document.couponId.toString(),
+      userId: document.userId.toString(),
+      courseId: document.courseId.toString(),
 
-            paymentId: document.paymentId?.toString(),
+      paymentId: document.paymentId?.toString(),
 
-            couponCode: document.couponCode,
+      couponCode: document.couponCode,
 
-            originalAmount: document.originalAmount,
-            discountAmount: document.discountAmount,
-            finalAmount: document.finalAmount,
+      originalAmount: document.originalAmount,
+      discountAmount: document.discountAmount,
+      finalAmount: document.finalAmount,
 
-            status: document.status,
+      status: document.status,
 
-            expiresAt: document.expiresAt,
+      expiresAt: document.expiresAt,
 
-            redeemedAt: document.redeemedAt,
-            releasedAt: document.releasedAt,
+      redeemedAt: document.redeemedAt,
+      releasedAt: document.releasedAt,
 
-            createdAt: document.createdAt,
-            updatedAt: document.updatedAt,
-        };
-    }
+      createdAt: document.createdAt,
+      updatedAt: document.updatedAt,
+    };
+  }
 
-    static toPersistence(redemption: CouponRedemption) {
-        return {
-            couponId: new Types.ObjectId(redemption.couponId),
+  static toPersistence(redemption: CouponRedemption) {
+    return {
+      couponId: new Types.ObjectId(redemption.couponId),
 
-            userId: new Types.ObjectId(redemption.userId),
+      userId: new Types.ObjectId(redemption.userId),
 
-            courseId: new Types.ObjectId(redemption.courseId),
+      courseId: new Types.ObjectId(redemption.courseId),
 
-            ...(redemption.paymentId
-                ? {
-                    paymentId: new Types.ObjectId(
-                        redemption.paymentId,
-                    ),
-                }
-                : {}),
+      ...(redemption.paymentId
+        ? {
+            paymentId: new Types.ObjectId(redemption.paymentId),
+          }
+        : {}),
 
-            couponCode: redemption.couponCode,
+      couponCode: redemption.couponCode,
 
-            originalAmount: redemption.originalAmount,
-            discountAmount: redemption.discountAmount,
-            finalAmount: redemption.finalAmount,
+      originalAmount: redemption.originalAmount,
+      discountAmount: redemption.discountAmount,
+      finalAmount: redemption.finalAmount,
 
-            status: redemption.status,
+      status: redemption.status,
 
-            expiresAt: redemption.expiresAt,
+      expiresAt: redemption.expiresAt,
 
-            redeemedAt: redemption.redeemedAt,
-            releasedAt: redemption.releasedAt,
-        };
-    }
+      redeemedAt: redemption.redeemedAt,
+      releasedAt: redemption.releasedAt,
+    };
+  }
 }

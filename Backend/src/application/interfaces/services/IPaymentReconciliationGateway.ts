@@ -1,46 +1,31 @@
-import type {
-    RazorpayOrder,
-    RazorpayPayment,
-} from "./IPaymentGateway";
+import type { RazorpayOrder, RazorpayPayment } from "./IPaymentGateway";
 
-export interface RazorpayReconciliationOrder
-    extends RazorpayOrder {
+export interface RazorpayReconciliationOrder extends RazorpayOrder {
+  status: string;
 
-    status: string;
+  amountPaid: number;
 
-    amountPaid: number;
-
-    amountDue: number;
+  amountDue: number;
 }
 
-export interface RazorpayReconciliationPayment
-    extends RazorpayPayment {
+export interface RazorpayReconciliationPayment extends RazorpayPayment {
+  captured: boolean;
 
-    captured: boolean;
+  amountRefunded: number | null;
 
-    amountRefunded: number | null;
-
-    refundStatus: string | null;
+  refundStatus: string | null;
 }
 
 export interface RazorpayOrderSearchResult {
+  orders: RazorpayReconciliationOrder[];
 
-    orders: RazorpayReconciliationOrder[];
-
-    potentiallyTruncated: boolean;
+  potentiallyTruncated: boolean;
 }
 
 export interface IPaymentReconciliationGateway {
+  fetchOrder(orderId: string): Promise<RazorpayReconciliationOrder>;
 
-    fetchOrder(
-        orderId: string,
-    ): Promise<RazorpayReconciliationOrder>;
+  findOrdersByReceipt(receipt: string): Promise<RazorpayOrderSearchResult>;
 
-    findOrdersByReceipt(
-        receipt: string,
-    ): Promise<RazorpayOrderSearchResult>;
-
-    fetchOrderPayments(
-        orderId: string,
-    ): Promise<RazorpayReconciliationPayment[]>;
+  fetchOrderPayments(orderId: string): Promise<RazorpayReconciliationPayment[]>;
 }

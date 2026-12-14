@@ -203,7 +203,5 @@ export function useCourseBuilder(courseId: string | undefined) {
       setLoadError(null);
       setRefreshKey((current) => current + 1);
     },
-    
-    
   };
 }

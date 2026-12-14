@@ -1,4 +1,3 @@
-
 import type { CourseStatus } from "../../../types/course";
 
 interface CourseStatusBadgeProps {
@@ -13,9 +12,7 @@ const statusStyles: Record<CourseStatus, string> = {
   rejected: "bg-red-500/10 text-red-400 border-red-500/20",
 };
 
-export default function CourseStatusBadge({
-  status,
-}: CourseStatusBadgeProps) {
+export default function CourseStatusBadge({ status }: CourseStatusBadgeProps) {
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium capitalize ${statusStyles[status]}`}

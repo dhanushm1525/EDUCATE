@@ -13,17 +13,11 @@ export class StudentCourseAccessService implements IStudentCourseAccessService {
   ) {}
 
   async getEnrolledCourse(userId: string, courseId: string): Promise<Course> {
-    if (
-      !/^[a-f\d]{24}$/i.test(userId) ||
-      !/^[a-f\d]{24}$/i.test(courseId)
-    ) {
+    if (!/^[a-f\d]{24}$/i.test(userId) || !/^[a-f\d]{24}$/i.test(courseId)) {
       throw new AppError("Invalid user or course ID", HttpStatusCode.BAD_REQUEST);
     }
 
-    const enrollment = await this._enrollmentRepository.findByUserAndCourse(
-      userId,
-      courseId,
-    );
+    const enrollment = await this._enrollmentRepository.findByUserAndCourse(userId, courseId);
 
     if (!enrollment || enrollment.status !== EnrollmentStatus.ACTIVE) {
       throw new AppError(

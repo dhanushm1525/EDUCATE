@@ -1,4 +1,3 @@
-
 import { Types } from "mongoose";
 
 import { CourseProgress } from "../../domain/entities/CourseProgress";
@@ -15,7 +14,8 @@ import { CourseProgressPersistenceMapper } from "../mappers/CourseProgressPersis
 
 export class MongoCourseProgressRepository
   extends BaseRepository<CourseProgressDocument>
-  implements ICourseProgressRepository {
+  implements ICourseProgressRepository
+{
   constructor() {
     super(CourseProgressModel);
   }

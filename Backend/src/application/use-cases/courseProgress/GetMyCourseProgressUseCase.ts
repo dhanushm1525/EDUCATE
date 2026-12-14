@@ -1,4 +1,3 @@
-
 import { ICourseProgressRepository } from "../../../domain/repositories/courseRepositories/ICourseProgressRepository";
 import { IEnrollmentRepository } from "../../../domain/repositories/courseRepositories/IEnrollmentRepository";
 import { ICourseRepository } from "../../../domain/repositories/courseRepositories/ICourseRepository";
@@ -32,9 +31,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
 
     const enrollments = await this._enrollmentRepository.findByUserId(userId);
 
-    const activeEnrollments = enrollments.filter(
-      (item) => item.status === EnrollmentStatus.ACTIVE,
-    );
+    const activeEnrollments = enrollments.filter((item) => item.status === EnrollmentStatus.ACTIVE);
 
     const results = await Promise.all(
       activeEnrollments.map(async (enrollment): Promise<CourseProgressDTO | null> => {
@@ -62,11 +59,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
           .map((lesson) => lesson.lessonId)
           .filter((id): id is string => Boolean(id));
 
-        const [
-          progress,
-          assignments,
-          writtenAssignments,
-        ] = await Promise.all([
+        const [progress, assignments, writtenAssignments] = await Promise.all([
           this._progressRepository.findByUserAndCourse(userId, enrollment.courseId),
           this._assignmentRepository.findByLessonIds(lessonIds),
           this._writtenAssignmentRepository.findByLessonIds(lessonIds),
@@ -82,9 +75,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
           validLessonIds.has(item.lessonId),
         );
 
-        const completedLessonIds = [
-          ...new Set(completedLessons.map((item) => item.lessonId)),
-        ];
+        const completedLessonIds = [...new Set(completedLessons.map((item) => item.lessonId))];
 
         const totalLessons = lessonIds.length;
         const completedLessonCount = completedLessonIds.length;
@@ -134,25 +125,19 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
         const completedWrittenAssignmentIds = [
           ...new Set(
             (progress?.completedWrittenAssignments ?? [])
-              .filter((item) =>
-                requiredWrittenAssignmentIds.has(item.writtenAssignmentId),
-              )
+              .filter((item) => requiredWrittenAssignmentIds.has(item.writtenAssignmentId))
               .map((item) => item.writtenAssignmentId),
           ),
         ];
 
         const totalRequiredWrittenAssignments = requiredWrittenAssignments.length;
-        const completedRequiredWrittenAssignments =
-          completedWrittenAssignmentIds.length;
+        const completedRequiredWrittenAssignments = completedWrittenAssignmentIds.length;
 
         // --------------------------------------------
         // OVERALL COURSE PROGRESS
         // --------------------------------------------
 
-        const remainingLessons = Math.max(
-          totalLessons - completedLessonCount,
-          0,
-        );
+        const remainingLessons = Math.max(totalLessons - completedLessonCount, 0);
 
         const remainingRequiredAssignments = Math.max(
           totalRequiredAssignments - completedRequiredAssignments,
@@ -165,21 +150,15 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
         );
 
         const totalItems =
-          totalLessons +
-          totalRequiredAssignments +
-          totalRequiredWrittenAssignments;
+          totalLessons + totalRequiredAssignments + totalRequiredWrittenAssignments;
 
         const completedItems =
-          completedLessonCount +
-          completedRequiredAssignments +
-          completedRequiredWrittenAssignments;
+          completedLessonCount + completedRequiredAssignments + completedRequiredWrittenAssignments;
 
         const isCompleted = totalItems > 0 && completedItems === totalItems;
 
         const progressPercentage =
-          totalItems > 0
-            ? Math.round((completedItems / totalItems) * 100)
-            : 0;
+          totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
         return {
           enrollmentId: enrollment.enrollmentId,
@@ -208,9 +187,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
 
           isCompleted,
 
-          ...(isCompleted && progress?.completedAt
-            ? { completedAt: progress.completedAt }
-            : {}),
+          ...(isCompleted && progress?.completedAt ? { completedAt: progress.completedAt } : {}),
 
           completedLessonIds,
           completedAssignmentIds,
@@ -219,8 +196,6 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
       }),
     );
 
-    return results.filter(
-      (item): item is CourseProgressDTO => item !== null,
-    );
+    return results.filter((item): item is CourseProgressDTO => item !== null);
   }
 }

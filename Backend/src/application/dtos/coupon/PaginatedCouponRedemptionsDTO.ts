@@ -1,6 +1,4 @@
-import {
-  CouponRedemptionResponseDTO,
-} from "./CouponRedemptionResponseDTO";
+import { CouponRedemptionResponseDTO } from "./CouponRedemptionResponseDTO";
 
 export interface PaginatedCouponRedemptionsDTO {
   redemptions: CouponRedemptionResponseDTO[];

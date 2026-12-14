@@ -6,46 +6,29 @@ import { PayoutOperationResponseDTO } from "../../dtos/finance/PayoutOperationRe
 
 import { FinanceResponseMapper } from "../../mappers/FinanceResponseMapper";
 
-export class ApprovePayoutUseCase
-    implements IApprovePayoutUseCase {
+export class ApprovePayoutUseCase implements IApprovePayoutUseCase {
+  constructor(private readonly _approvePayoutTransaction: IApprovePayoutTransaction) {}
 
-    constructor(
-        private readonly _approvePayoutTransaction:
-            IApprovePayoutTransaction,
-    ) { }
+  async execute(adminId: string, payoutId: string): Promise<PayoutOperationResponseDTO> {
+    // ============================================
+    // APPROVE PAYOUT
+    // ============================================
 
-    async execute(
-        adminId: string,
-        payoutId: string,
-    ): Promise<PayoutOperationResponseDTO> {
+    const result = await this._approvePayoutTransaction.execute({
+      adminId,
+      payoutId,
+    });
 
-        // ============================================
-        // APPROVE PAYOUT
-        // ============================================
+    // ============================================
+    // MAP RESPONSE
+    // ============================================
 
-        const result =
-            await this._approvePayoutTransaction.execute({
-                adminId,
-                payoutId,
-            });
+    return {
+      payout: FinanceResponseMapper.toPayoutDTO(result.payout),
 
-        // ============================================
-        // MAP RESPONSE
-        // ============================================
+      wallet: FinanceResponseMapper.toWalletDTO(result.wallet),
 
-        return {
-            payout:
-                FinanceResponseMapper.toPayoutDTO(
-                    result.payout,
-                ),
-
-            wallet:
-                FinanceResponseMapper.toWalletDTO(
-                    result.wallet,
-                ),
-
-            alreadyCompleted:
-                result.alreadyCompleted,
-        };
-    }
+      alreadyCompleted: result.alreadyCompleted,
+    };
+  }
 }

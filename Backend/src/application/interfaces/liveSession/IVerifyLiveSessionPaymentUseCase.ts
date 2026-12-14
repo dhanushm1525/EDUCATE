@@ -1,21 +1,17 @@
 import { ConfirmLiveSessionPaymentResult } from "../services/ILiveSessionPaymentConfirmationTransaction";
 
 export interface VerifyLiveSessionPaymentInput {
+  bookingId: string;
 
-    bookingId: string;
+  userId: string;
 
-    userId: string;
+  razorpayOrderId: string;
 
-    razorpayOrderId: string;
+  razorpayPaymentId: string;
 
-    razorpayPaymentId: string;
-
-    razorpaySignature: string;
+  razorpaySignature: string;
 }
 
 export interface IVerifyLiveSessionPaymentUseCase {
-
-    execute(
-        input: VerifyLiveSessionPaymentInput,
-    ): Promise<ConfirmLiveSessionPaymentResult>;
+  execute(input: VerifyLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult>;
 }

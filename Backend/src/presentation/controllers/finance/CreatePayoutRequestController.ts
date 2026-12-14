@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { ICreatePayoutRequestUseCase } from "../../../application/interfaces/finance/ICreatePayoutRequestUseCase";
 
@@ -15,62 +11,31 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class CreatePayoutRequestController {
+  constructor(private readonly _createPayoutRequestUseCase: ICreatePayoutRequestUseCase) {}
 
-    constructor(
-        private readonly _createPayoutRequestUseCase:
-            ICreatePayoutRequestUseCase,
-    ) { }
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError(AUTH_MESSAGES.AUTHENTICATION_REQUIRED, HttpStatusCode.UNAUTHORIZED);
+      }
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
+      const input = createPayoutRequestSchema.parse(req.body);
 
-        try {
+      const result = await this._createPayoutRequestUseCase.execute(req.user.userId, input);
 
-            if (!req.user?.userId) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      res.setHeader("Cache-Control", "private, no-store");
 
-            const input =
-                createPayoutRequestSchema.parse(
-                    req.body,
-                );
+      res.status(result.alreadyCompleted ? HttpStatusCode.OK : HttpStatusCode.CREATED).json({
+        success: true,
 
-            const result =
-                await this._createPayoutRequestUseCase
-                    .execute(
-                        req.user.userId,
-                        input,
-                    );
+        message: result.alreadyCompleted
+          ? "Payout request already exists"
+          : "Payout request created successfully",
 
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
-
-            res.status(
-                result.alreadyCompleted
-                    ? HttpStatusCode.OK
-                    : HttpStatusCode.CREATED,
-            ).json({
-
-                success: true,
-
-                message: result.alreadyCompleted
-                    ? "Payout request already exists"
-                    : "Payout request created successfully",
-
-                data: result,
-            });
-
-        } catch (error) {
-
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

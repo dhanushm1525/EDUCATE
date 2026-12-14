@@ -1,20 +1,18 @@
 import { PaymentOrderFailureStage } from "../../../shared/enums/PaymentOrderFailureStage";
 
 export interface RecoverPaymentOrderInput {
-    userId: string;
-    courseId: string;
+  userId: string;
+  courseId: string;
 
-    redemptionId?: string;
+  redemptionId?: string;
 
-    receipt?: string;
+  receipt?: string;
 
-    razorpayOrderId?: string;
+  razorpayOrderId?: string;
 
-    stage: PaymentOrderFailureStage;
+  stage: PaymentOrderFailureStage;
 }
 
 export interface IPaymentRecoveryService {
-    recover(
-        input: RecoverPaymentOrderInput,
-    ): Promise<void>;
+  recover(input: RecoverPaymentOrderInput): Promise<void>;
 }

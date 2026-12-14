@@ -1,4 +1,3 @@
-
 import {
   AssignmentSubmission,
   SubmissionStatus,
@@ -29,7 +28,7 @@ export class SubmitAssignmentUseCase implements ISubmitAssignmentUseCase {
     private readonly _enrollmentRepository: IEnrollmentRepository,
     private readonly _submissionRepository: IAssignmentSubmissionRepository,
     private readonly _progressRepository: ICourseProgressRepository,
-  ) { }
+  ) {}
 
   async execute(dto: SubmitAssignmentDTO): Promise<AssignmentSubmission> {
     const { assignmentId, userId, answers } = dto;

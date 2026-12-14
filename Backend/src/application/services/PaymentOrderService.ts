@@ -1,7 +1,4 @@
-import {
-    Payment,
-    PaymentStatus,
-} from "../../domain/entities/Payment";
+import { Payment, PaymentStatus } from "../../domain/entities/Payment";
 
 import { IPaymentRepository } from "../../domain/repositories/paymentRepositories/IPaymentRepository";
 
@@ -10,9 +7,9 @@ import { IPaymentOrderGateway } from "../interfaces/services/IPaymentOrderGatewa
 import { ICouponPaymentTransaction } from "../interfaces/services/ICouponPaymentTransaction";
 
 import {
-    IPaymentOrderService,
-    CreatePaymentOrderInput,
-    CreatedPaymentOrder,
+  IPaymentOrderService,
+  CreatePaymentOrderInput,
+  CreatedPaymentOrder,
 } from "../interfaces/services/IPaymentOrderService";
 
 import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
@@ -25,284 +22,192 @@ import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
 import { PaymentOrderCreationError } from "../errors/PaymentOrderCreationError";
 
-export class PaymentOrderService
-    implements IPaymentOrderService {
+export class PaymentOrderService implements IPaymentOrderService {
+  constructor(
+    private readonly _paymentGateway: IPaymentOrderGateway,
 
-    constructor(
-        private readonly _paymentGateway:
-            IPaymentOrderGateway,
+    private readonly _paymentRepository: IPaymentRepository,
 
-        private readonly _paymentRepository:
-            IPaymentRepository,
+    private readonly _couponPaymentTransaction: ICouponPaymentTransaction,
+  ) {}
 
-        private readonly _couponPaymentTransaction:
-            ICouponPaymentTransaction,
-    ) { }
+  async create(input: CreatePaymentOrderInput): Promise<CreatedPaymentOrder> {
+    const { checkout, receipt } = input;
 
-    async create(
-        input: CreatePaymentOrderInput,
-    ): Promise<CreatedPaymentOrder> {
+    let stage = PaymentOrderFailureStage.PRE_GATEWAY;
 
-        const {
-            checkout,
-            receipt,
-        } = input;
+    let razorpayOrderId: string | undefined;
 
-        let stage =
-            PaymentOrderFailureStage.PRE_GATEWAY;
+    try {
+      // ============================================
+      // VALIDATE CHECKOUT
+      // ============================================
 
-        let razorpayOrderId: string | undefined;
+      this._validateCheckout(input);
 
-        try {
+      const currency = "INR";
 
-            // ============================================
-            // VALIDATE CHECKOUT
-            // ============================================
+      // ============================================
+      // CREATE RAZORPAY ORDER
+      // ============================================
 
-            this._validateCheckout(input);
+      stage = PaymentOrderFailureStage.GATEWAY_REQUEST;
 
-            const currency = "INR";
+      const razorpayOrder = await this._paymentGateway.createOrder(
+        checkout.finalAmount,
+        currency,
+        receipt,
+      );
 
-            // ============================================
-            // CREATE RAZORPAY ORDER
-            // ============================================
+      razorpayOrderId = razorpayOrder.id;
 
-            stage =
-                PaymentOrderFailureStage.GATEWAY_REQUEST;
+      // ============================================
+      // VALIDATE GATEWAY RESPONSE
+      // ============================================
 
-            const razorpayOrder =
-                await this._paymentGateway.createOrder(
-                    checkout.finalAmount,
-                    currency,
-                    receipt,
-                );
+      if (
+        !razorpayOrder.id ||
+        razorpayOrder.amount !== checkout.finalAmount ||
+        razorpayOrder.currency !== currency ||
+        razorpayOrder.receipt !== receipt
+      ) {
+        throw new Error("Razorpay order details do not match checkout");
+      }
 
-            razorpayOrderId = razorpayOrder.id;
+      // ============================================
+      // PERSIST PAYMENT
+      // ============================================
 
-            // ============================================
-            // VALIDATE GATEWAY RESPONSE
-            // ============================================
+      stage = PaymentOrderFailureStage.PAYMENT_PERSISTENCE;
 
-            if (
-                !razorpayOrder.id ||
-                razorpayOrder.amount !==
-                checkout.finalAmount ||
-                razorpayOrder.currency !== currency ||
-                razorpayOrder.receipt !== receipt
-            ) {
-                throw new Error(
-                    "Razorpay order details do not match checkout",
-                );
-            }
+      const payment = await this._persistPayment(input, razorpayOrder.id, currency);
 
-            // ============================================
-            // PERSIST PAYMENT
-            // ============================================
+      // ============================================
+      // RETURN CREATED ORDER
+      // ============================================
 
-            stage =
-                PaymentOrderFailureStage.PAYMENT_PERSISTENCE;
+      return {
+        payment,
 
-            const payment =
-                await this._persistPayment(
-                    input,
-                    razorpayOrder.id,
-                    currency,
-                );
+        razorpayOrderId: razorpayOrder.id,
 
-            // ============================================
-            // RETURN CREATED ORDER
-            // ============================================
+        amount: checkout.finalAmount,
 
-            return {
-                payment,
+        currency,
+      };
+    } catch (error) {
+      throw new PaymentOrderCreationError(stage, error, receipt, razorpayOrderId);
+    }
+  }
 
-                razorpayOrderId:
-                    razorpayOrder.id,
+  // ============================================
+  // VALIDATE CHECKOUT
+  // ============================================
 
-                amount:
-                    checkout.finalAmount,
+  private _validateCheckout(input: CreatePaymentOrderInput): void {
+    const { userId, courseId, checkout, receipt } = input;
 
-                currency,
-            };
+    const { originalAmount, discountAmount, finalAmount, reservation } = checkout;
 
-        } catch (error) {
+    PaymentAmountPolicy.validatePricing(originalAmount, discountAmount, finalAmount);
 
-            throw new PaymentOrderCreationError(
-                stage,
-                error,
-                receipt,
-                razorpayOrderId,
-            );
-        }
+    if (reservation) {
+      if (!reservation.redemptionId) {
+        throw new Error("Coupon reservation ID is missing");
+      }
+
+      if (
+        reservation.status !== CouponRedemptionStatus.RESERVED ||
+        reservation.paymentId !== undefined ||
+        reservation.userId !== userId ||
+        reservation.courseId !== courseId ||
+        reservation.originalAmount !== originalAmount ||
+        reservation.discountAmount !== discountAmount ||
+        reservation.finalAmount !== finalAmount ||
+        discountAmount <= 0
+      ) {
+        throw new Error("Coupon reservation does not match checkout");
+      }
+
+      if (receipt !== `cp_${reservation.redemptionId}`) {
+        throw new Error("Invalid coupon payment receipt");
+      }
+    } else if (discountAmount !== 0) {
+      throw new Error("Discounted checkout requires a coupon reservation");
+    }
+
+    if (!receipt.trim() || receipt.length > 40) {
+      throw new Error("Invalid payment order receipt");
+    }
+  }
+
+  // ============================================
+  // PERSIST PAYMENT
+  // ============================================
+
+  private async _persistPayment(
+    input: CreatePaymentOrderInput,
+    razorpayOrderId: string,
+    currency: string,
+  ): Promise<Payment> {
+    const { userId, courseId, checkout } = input;
+
+    const { originalAmount, finalAmount, reservation } = checkout;
+
+    // ============================================
+    // COUPON PAYMENT
+    // ============================================
+
+    if (reservation) {
+      if (!reservation.redemptionId) {
+        throw new Error("Coupon reservation ID is missing");
+      }
+
+      return this._couponPaymentTransaction.execute({
+        redemptionId: reservation.redemptionId,
+
+        userId,
+        courseId,
+        razorpayOrderId,
+
+        amount: finalAmount,
+
+        currency,
+      });
     }
 
     // ============================================
-    // VALIDATE CHECKOUT
+    // NORMAL COURSE PAYMENT
     // ============================================
 
-    private _validateCheckout(
-        input: CreatePaymentOrderInput,
-    ): void {
+    const now = new Date();
 
-        const {
-            userId,
-            courseId,
-            checkout,
-            receipt,
-        } = input;
+    const payment: Payment = {
+      userId,
 
-        const {
-            originalAmount,
-            discountAmount,
-            finalAmount,
-            reservation,
-        } = checkout;
+      sourceType: RevenueSourceType.COURSE,
 
-        PaymentAmountPolicy.validatePricing(
-            originalAmount,
-            discountAmount,
-            finalAmount,
-        );
+      sourceId: courseId,
 
-        if (reservation) {
+      courseId,
 
-            if (!reservation.redemptionId) {
-                throw new Error(
-                    "Coupon reservation ID is missing",
-                );
-            }
+      razorpayOrderId,
 
-            if (
-                reservation.status !==
-                CouponRedemptionStatus.RESERVED ||
+      originalAmount,
 
-                reservation.paymentId !== undefined ||
+      discountAmount: 0,
 
-                reservation.userId !== userId ||
+      amount: finalAmount,
 
-                reservation.courseId !== courseId ||
+      currency,
 
-                reservation.originalAmount !== originalAmount ||
+      status: PaymentStatus.CREATED,
 
-                reservation.discountAmount !== discountAmount ||
+      createdAt: now,
 
-                reservation.finalAmount !== finalAmount ||
+      updatedAt: now,
+    };
 
-                discountAmount <= 0
-            ) {
-                throw new Error(
-                    "Coupon reservation does not match checkout",
-                );
-            }
-
-            if (
-                receipt !==
-                `cp_${reservation.redemptionId}`
-            ) {
-                throw new Error(
-                    "Invalid coupon payment receipt",
-                );
-            }
-
-        } else if (discountAmount !== 0) {
-
-            throw new Error(
-                "Discounted checkout requires a coupon reservation",
-            );
-        }
-
-        if (
-            !receipt.trim() ||
-            receipt.length > 40
-        ) {
-            throw new Error(
-                "Invalid payment order receipt",
-            );
-        }
-    }
-
-    // ============================================
-    // PERSIST PAYMENT
-    // ============================================
-
-    private async _persistPayment(
-        input: CreatePaymentOrderInput,
-        razorpayOrderId: string,
-        currency: string,
-    ): Promise<Payment> {
-
-        const {
-            userId,
-            courseId,
-            checkout,
-        } = input;
-
-        const {
-            originalAmount,
-            finalAmount,
-            reservation,
-        } = checkout;
-
-        // ============================================
-        // COUPON PAYMENT
-        // ============================================
-
-        if (reservation) {
-
-            if (!reservation.redemptionId) {
-                throw new Error(
-                    "Coupon reservation ID is missing",
-                );
-            }
-
-            return this._couponPaymentTransaction.execute({
-                redemptionId:
-                    reservation.redemptionId,
-
-                userId,
-                courseId,
-                razorpayOrderId,
-
-                amount: finalAmount,
-
-                currency,
-            });
-        }
-
-        // ============================================
-        // NORMAL COURSE PAYMENT
-        // ============================================
-
-        const now = new Date();
-
-        const payment: Payment = {
-            userId,
-
-            sourceType: RevenueSourceType.COURSE,
-
-            sourceId: courseId,
-
-            courseId,
-
-            razorpayOrderId,
-
-            originalAmount,
-
-            discountAmount: 0,
-
-            amount: finalAmount,
-
-            currency,
-
-            status: PaymentStatus.CREATED,
-
-            createdAt: now,
-
-            updatedAt: now,
-        };
-
-        return this._paymentRepository.create(
-            payment,
-        );
-    }
+    return this._paymentRepository.create(payment);
+  }
 }

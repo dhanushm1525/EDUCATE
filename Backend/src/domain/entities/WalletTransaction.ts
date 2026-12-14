@@ -1,33 +1,33 @@
 import { WalletTransactionType } from "../../shared/enums/WalletTransactionType";
 
 export interface WalletTransaction {
-    transactionId?: string;
+  transactionId?: string;
 
-    walletId: string;
-    userId: string;
+  walletId: string;
+  userId: string;
 
-    type: WalletTransactionType;
+  type: WalletTransactionType;
 
-    // Positive transaction amount in paise.
-    amount: number;
+  // Positive transaction amount in paise.
+  amount: number;
 
-    // Signed balance changes in paise.
-    availableBalanceChange: number;
-    pendingBalanceChange: number;
-    reservedBalanceChange: number;
+  // Signed balance changes in paise.
+  availableBalanceChange: number;
+  pendingBalanceChange: number;
+  reservedBalanceChange: number;
 
-    // Balance snapshots after the transaction.
-    availableBalanceAfter: number;
-    pendingBalanceAfter: number;
-    reservedBalanceAfter: number;
+  // Balance snapshots after the transaction.
+  availableBalanceAfter: number;
+  pendingBalanceAfter: number;
+  reservedBalanceAfter: number;
 
-    referenceId: string;
+  referenceId: string;
 
-    idempotencyKey: string;
+  idempotencyKey: string;
 
-    description: string;
+  description: string;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: Date;
+  createdAt: Date;
 }

@@ -1,25 +1,23 @@
 import { LiveSessionStatus } from "../../../shared/enums/LiveSessionStatus";
 
 export interface CancelLiveSessionRefundSummaryDTO {
+  total: number;
 
-    total: number;
+  processed: number;
 
-    processed: number;
+  processing: number;
 
-    processing: number;
+  failed: number;
 
-    failed: number;
-
-    followUpRequired: number;
+  followUpRequired: number;
 }
 
 export interface CancelLiveSessionDTO {
+  liveSessionId: string;
 
-    liveSessionId: string;
+  status: LiveSessionStatus.CANCELLED;
 
-    status: LiveSessionStatus.CANCELLED;
+  alreadyCancelled: boolean;
 
-    alreadyCancelled: boolean;
-
-    refunds: CancelLiveSessionRefundSummaryDTO;
+  refunds: CancelLiveSessionRefundSummaryDTO;
 }

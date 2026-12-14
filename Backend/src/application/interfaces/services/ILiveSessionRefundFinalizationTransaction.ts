@@ -1,28 +1,23 @@
 import { GatewayRefund } from "./IPaymentRefundGateway";
 
 export interface FinalizeLiveSessionRefundInput {
+  refundId: string;
 
-    refundId: string;
-
-    gatewayRefund: GatewayRefund;
+  gatewayRefund: GatewayRefund;
 }
 
 export interface FinalizeLiveSessionRefundResult {
+  refundId: string;
 
-    refundId: string;
+  paymentId: string;
 
-    paymentId: string;
+  bookingId: string;
 
-    bookingId: string;
+  bookingUpdated: boolean;
 
-    bookingUpdated: boolean;
-
-    alreadyProcessed: boolean;
+  alreadyProcessed: boolean;
 }
 
 export interface ILiveSessionRefundFinalizationTransaction {
-
-    execute(
-        input: FinalizeLiveSessionRefundInput,
-    ): Promise<FinalizeLiveSessionRefundResult>;
+  execute(input: FinalizeLiveSessionRefundInput): Promise<FinalizeLiveSessionRefundResult>;
 }

@@ -3,57 +3,48 @@ import { Wallet } from "../../domain/entities/Wallet";
 import { WalletDocument } from "../database/models/WalletModel";
 
 export class WalletPersistenceMapper {
+  static toDomain(document: WalletDocument): Wallet {
+    return {
+      walletId: document._id.toString(),
 
-    static toDomain(
-        document: WalletDocument,
-    ): Wallet {
-        return {
-            walletId: document._id.toString(),
+      userId: document.userId.toString(),
 
-            userId: document.userId.toString(),
+      availableBalance: document.availableBalance,
 
-            availableBalance:
-                document.availableBalance,
+      pendingBalance: document.pendingBalance,
 
-            pendingBalance:
-                document.pendingBalance,
+      reservedBalance: document.reservedBalance,
 
-            reservedBalance:
-                document.reservedBalance,
+      totalEarned: document.totalEarned,
 
-            totalEarned: document.totalEarned,
+      totalReversed: document.totalReversed,
 
-            totalReversed: document.totalReversed,
+      totalWithdrawn: document.totalWithdrawn,
 
-            totalWithdrawn: document.totalWithdrawn,
+      currency: document.currency,
 
-            currency: document.currency,
+      createdAt: document.createdAt,
+      updatedAt: document.updatedAt,
+    };
+  }
 
-            createdAt: document.createdAt,
-            updatedAt: document.updatedAt,
-        };
-    }
+  static toPersistence(wallet: Wallet) {
+    return {
+      userId: wallet.userId,
 
-    static toPersistence(wallet: Wallet) {
-        return {
-            userId: wallet.userId,
+      availableBalance: wallet.availableBalance,
 
-            availableBalance:
-                wallet.availableBalance,
+      pendingBalance: wallet.pendingBalance,
 
-            pendingBalance:
-                wallet.pendingBalance,
+      reservedBalance: wallet.reservedBalance,
 
-            reservedBalance:
-                wallet.reservedBalance,
+      totalEarned: wallet.totalEarned,
 
-            totalEarned: wallet.totalEarned,
+      totalReversed: wallet.totalReversed,
 
-            totalReversed: wallet.totalReversed,
+      totalWithdrawn: wallet.totalWithdrawn,
 
-            totalWithdrawn: wallet.totalWithdrawn,
-
-            currency: wallet.currency,
-        };
-    }
+      currency: wallet.currency,
+    };
+  }
 }

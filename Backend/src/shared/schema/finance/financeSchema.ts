@@ -12,75 +12,65 @@ import { mongoIdSchema } from "../common/mongoIdSchema";
 // ============================================
 
 const financePaginationFields = {
-    page: z.coerce
-        .number()
-        .int()
-        .min(1)
-        .max(Number.MAX_SAFE_INTEGER)
-        .default(1),
+  page: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1),
 
-    limit: z.coerce
-        .number()
-        .int()
-        .min(1)
-        .max(50)
-        .default(10),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
 };
 
 // ============================================
 // TEACHER EARNINGS
 // ============================================
 
-export const teacherEarningsQuerySchema = z.object({
+export const teacherEarningsQuerySchema = z
+  .object({
     ...financePaginationFields,
 
-    sourceType: z.nativeEnum(
-        RevenueSourceType,
-    ).optional(),
+    sourceType: z.nativeEnum(RevenueSourceType).optional(),
 
-    status: z.nativeEnum(
-        EarningStatus,
-    ).optional(),
-}).strict();
+    status: z.nativeEnum(EarningStatus).optional(),
+  })
+  .strict();
 
 // ============================================
 // ADMIN EARNINGS
 // ============================================
 
-export const adminEarningsQuerySchema =
-    teacherEarningsQuerySchema.extend({
-        teacherId: mongoIdSchema.optional(),
-    }).strict();
+export const adminEarningsQuerySchema = teacherEarningsQuerySchema
+  .extend({
+    teacherId: mongoIdSchema.optional(),
+  })
+  .strict();
 
 // ============================================
 // WALLET TRANSACTIONS
 // ============================================
 
-export const walletTransactionsQuerySchema = z.object({
+export const walletTransactionsQuerySchema = z
+  .object({
     ...financePaginationFields,
 
-    type: z.nativeEnum(
-        WalletTransactionType,
-    ).optional(),
-}).strict();
+    type: z.nativeEnum(WalletTransactionType).optional(),
+  })
+  .strict();
 
 // ============================================
 // TEACHER PAYOUT REQUESTS
 // ============================================
 
-export const teacherPayoutRequestsQuerySchema = z.object({
+export const teacherPayoutRequestsQuerySchema = z
+  .object({
     ...financePaginationFields,
 
-    status: z.nativeEnum(
-        PayoutStatus,
-    ).optional(),
-}).strict();
+    status: z.nativeEnum(PayoutStatus).optional(),
+  })
+  .strict();
 
 // ============================================
 // ADMIN PAYOUT REQUESTS
 // ============================================
 
-export const adminPayoutRequestsQuerySchema =
-    teacherPayoutRequestsQuerySchema.extend({
-        teacherId: mongoIdSchema.optional(),
-    }).strict();
+export const adminPayoutRequestsQuerySchema = teacherPayoutRequestsQuerySchema
+  .extend({
+    teacherId: mongoIdSchema.optional(),
+  })
+  .strict();

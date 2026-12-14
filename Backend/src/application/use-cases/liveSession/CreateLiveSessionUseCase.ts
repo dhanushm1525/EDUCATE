@@ -12,64 +12,40 @@ import { LiveSessionCreationMapper } from "../../mappers/LiveSessionCreationMapp
 
 import { LiveSessionResponseMapper } from "../../mappers/LiveSessionResponseMapper";
 
-export class CreateLiveSessionUseCase
-    implements ICreateLiveSessionUseCase {
+export class CreateLiveSessionUseCase implements ICreateLiveSessionUseCase {
+  constructor(
+    private readonly _liveSessionRepository: ILiveSessionRepository,
 
-    constructor(
-        private readonly _liveSessionRepository:
-            ILiveSessionRepository,
+    private readonly _validationService: LiveSessionValidationService,
+  ) {}
 
-        private readonly _validationService:
-            LiveSessionValidationService,
-    ) {}
+  async execute(teacherId: string, dto: CreateLiveSessionDTO): Promise<LiveSessionResponseDTO> {
+    this._validationService.validateId(teacherId);
 
-    async execute(
-        teacherId: string,
-        dto: CreateLiveSessionDTO,
-    ): Promise<LiveSessionResponseDTO> {
-        this._validationService.validateId(
-            teacherId,
-        );
+    await this._validationService.validateCategory(dto.categoryId);
 
-        await this._validationService.validateCategory(
-            dto.categoryId,
-        );
+    const now = new Date();
 
-        const now = new Date();
+    const scheduledStartAt = this._validationService.parseDate(dto.scheduledStartAt);
 
-        const scheduledStartAt =
-            this._validationService.parseDate(
-                dto.scheduledStartAt,
-            );
+    const scheduledEndAt = this._validationService.calculateScheduledEnd(
+      scheduledStartAt,
+      dto.durationMinutes,
+      now,
+    );
 
-        const scheduledEndAt =
-            this._validationService.calculateScheduledEnd(
-                scheduledStartAt,
-                dto.durationMinutes,
-                now,
-            );
+    const session = LiveSessionCreationMapper.toEntity(
+      teacherId.toLowerCase(),
+      dto,
+      scheduledStartAt,
+      scheduledEndAt,
+      now,
+    );
 
-        const session =
-            LiveSessionCreationMapper.toEntity(
-                teacherId.toLowerCase(),
-                dto,
-                scheduledStartAt,
-                scheduledEndAt,
-                now,
-            );
+    this._validationService.validateSession(session, now);
 
-        this._validationService.validateSession(
-            session,
-            now,
-        );
+    const createdSession = await this._liveSessionRepository.create(session);
 
-        const createdSession =
-            await this._liveSessionRepository.create(
-                session,
-            );
-
-        return LiveSessionResponseMapper.toDTO(
-            createdSession,
-        );
-    }
+    return LiveSessionResponseMapper.toDTO(createdSession);
+  }
 }

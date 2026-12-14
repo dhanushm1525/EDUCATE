@@ -1,4 +1,3 @@
-
 import { CompletePaidEnrollmentResult } from "../services/IPaidEnrollmentTransaction";
 
 export interface VerifyPaymentInput {
@@ -8,8 +7,5 @@ export interface VerifyPaymentInput {
 }
 
 export interface IVerifyPaymentUseCase {
-  execute(
-    userId: string,
-    input: VerifyPaymentInput,
-  ): Promise<CompletePaidEnrollmentResult>;
+  execute(userId: string, input: VerifyPaymentInput): Promise<CompletePaidEnrollmentResult>;
 }

@@ -1,27 +1,23 @@
 export interface GetPublishedLiveSessionsDTO {
+  page: number;
 
-    page: number;
+  limit: number;
 
-    limit: number;
+  search?: string;
 
-    search?: string;
+  categoryId?: string;
 
-    categoryId?: string;
+  language?: string;
 
-    language?: string;
+  minPrice?: number;
 
-    minPrice?: number;
+  maxPrice?: number;
 
-    maxPrice?: number;
+  scheduledFrom?: string;
 
-    scheduledFrom?: string;
+  scheduledTo?: string;
 
-    scheduledTo?: string;
+  availableSeatsOnly?: boolean;
 
-    availableSeatsOnly?: boolean;
-
-    sortBy?:
-        | "upcoming"
-        | "price_asc"
-        | "price_desc";
+  sortBy?: "upcoming" | "price_asc" | "price_desc";
 }

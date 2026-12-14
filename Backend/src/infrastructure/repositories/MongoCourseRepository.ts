@@ -12,7 +12,8 @@ import { CourseStatus } from "../../shared/enums/CourseStatus";
 
 export class MongoCourseRepository
   extends BaseRepository<CourseDocument>
-  implements ICourseRepository {
+  implements ICourseRepository
+{
   constructor() {
     super(CourseModel);
   }
@@ -42,15 +43,11 @@ export class MongoCourseRepository
 
     const documents = await this.findManyDocuments({
       _id: {
-        $in: courseIds.map(
-          (courseId) => new Types.ObjectId(courseId),
-        ),
+        $in: courseIds.map((courseId) => new Types.ObjectId(courseId)),
       },
     });
 
-    return documents.map(
-      CoursePersistenceMapper.toDomain,
-    );
+    return documents.map(CoursePersistenceMapper.toDomain);
   }
 
   async findByTeacherId(teacherId: string): Promise<Course[]> {

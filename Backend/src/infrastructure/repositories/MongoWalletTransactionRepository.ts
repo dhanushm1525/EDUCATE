@@ -1,7 +1,7 @@
 import {
-    IWalletTransactionRepository,
-    WalletTransactionQuery,
-    PaginatedWalletTransactions,
+  IWalletTransactionRepository,
+  WalletTransactionQuery,
+  PaginatedWalletTransactions,
 } from "../../domain/repositories/earningRepositories/IWalletTransactionRepository";
 
 import { WalletTransaction } from "../../domain/entities/WalletTransaction";
@@ -12,63 +12,45 @@ import { WalletTransactionModel } from "../database/models/WalletTransactionMode
 
 import { WalletTransactionPersistenceMapper } from "../mappers/WalletTransactionPersistenceMapper";
 
-export class MongoWalletTransactionRepository
-    implements IWalletTransactionRepository {
+export class MongoWalletTransactionRepository implements IWalletTransactionRepository {
+  async findAll(query: WalletTransactionQuery): Promise<PaginatedWalletTransactions> {
+    const filter: {
+      userId: string;
+      type?: WalletTransactionType;
+    } = {
+      userId: query.userId,
+    };
 
-    async findAll(
-        query: WalletTransactionQuery,
-    ): Promise<PaginatedWalletTransactions> {
-
-        const filter: {
-            userId: string;
-            type?: WalletTransactionType;
-        } = {
-            userId: query.userId,
-        };
-
-        if (query.type) {
-            filter.type = query.type;
-        }
-
-        const skip =
-            (query.page - 1) * query.limit;
-
-        const [documents, total] = await Promise.all([
-            WalletTransactionModel.find(filter)
-                .sort({
-                    createdAt: -1,
-                    _id: -1,
-                })
-                .skip(skip)
-                .limit(query.limit),
-
-            WalletTransactionModel.countDocuments(
-                filter,
-            ),
-        ]);
-
-        return {
-            transactions: documents.map(
-                WalletTransactionPersistenceMapper.toDomain,
-            ),
-
-            total,
-        };
+    if (query.type) {
+      filter.type = query.type;
     }
 
-    async findByIdempotencyKey(
-        idempotencyKey: string,
-    ): Promise<WalletTransaction | null> {
+    const skip = (query.page - 1) * query.limit;
 
-        const document =
-            await WalletTransactionModel.findOne({
-                idempotencyKey,
-            });
+    const [documents, total] = await Promise.all([
+      WalletTransactionModel.find(filter)
+        .sort({
+          createdAt: -1,
+          _id: -1,
+        })
+        .skip(skip)
+        .limit(query.limit),
 
-        return document
-            ? WalletTransactionPersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
+      WalletTransactionModel.countDocuments(filter),
+    ]);
+
+    return {
+      transactions: documents.map(WalletTransactionPersistenceMapper.toDomain),
+
+      total,
+    };
+  }
+
+  async findByIdempotencyKey(idempotencyKey: string): Promise<WalletTransaction | null> {
+    const document = await WalletTransactionModel.findOne({
+      idempotencyKey,
+    });
+
+    return document ? WalletTransactionPersistenceMapper.toDomain(document) : null;
+  }
 }

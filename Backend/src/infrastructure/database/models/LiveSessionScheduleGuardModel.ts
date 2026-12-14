@@ -1,60 +1,50 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
-export interface LiveSessionScheduleGuardDocument
-    extends Document {
+export interface LiveSessionScheduleGuardDocument extends Document {
+  teacherId: Types.ObjectId;
 
-    teacherId: Types.ObjectId;
+  version: number;
 
-    version: number;
+  createdAt: Date;
 
-    createdAt: Date;
-
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
-const liveSessionScheduleGuardSchema =
-    new Schema<LiveSessionScheduleGuardDocument>(
-        {
-            teacherId: {
-                type: Schema.Types.ObjectId,
-                ref: "User",
-                required: true,
-                immutable: true,
-            },
-
-            version: {
-                type: Number,
-                required: true,
-                default: 0,
-                min: 0,
-                validate: {
-                    validator: Number.isSafeInteger,
-                    message:
-                        "Schedule guard version must be a safe integer",
-                },
-            },
-        },
-        {
-            timestamps: true,
-        },
-    );
-
-liveSessionScheduleGuardSchema.index(
-    {
-        teacherId: 1,
+const liveSessionScheduleGuardSchema = new Schema<LiveSessionScheduleGuardDocument>(
+  {
+    teacherId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
     },
-    {
-        unique: true,
+
+    version: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Schedule guard version must be a safe integer",
+      },
     },
+  },
+  {
+    timestamps: true,
+  },
 );
 
-export const LiveSessionScheduleGuardModel =
-    model<LiveSessionScheduleGuardDocument>(
-        "LiveSessionScheduleGuard",
-        liveSessionScheduleGuardSchema,
-    );
+liveSessionScheduleGuardSchema.index(
+  {
+    teacherId: 1,
+  },
+  {
+    unique: true,
+  },
+);
+
+export const LiveSessionScheduleGuardModel = model<LiveSessionScheduleGuardDocument>(
+  "LiveSessionScheduleGuard",
+  liveSessionScheduleGuardSchema,
+);

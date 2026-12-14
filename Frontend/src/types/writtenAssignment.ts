@@ -1,8 +1,4 @@
-
-export type WrittenAssignmentSubmissionStatus =
-  | "SUBMITTED"
-  | "NEEDS_REVISION"
-  | "APPROVED";
+export type WrittenAssignmentSubmissionStatus = "SUBMITTED" | "NEEDS_REVISION" | "APPROVED";
 
 // ========================================
 // WRITTEN ASSIGNMENT
@@ -205,7 +201,6 @@ export interface ReviewWrittenAssignmentSubmissionResponse {
   message: string;
   data: WrittenAssignmentSubmission;
 }
-
 
 export interface StudentWrittenAssignmentSubmission {
   submissionId?: string;

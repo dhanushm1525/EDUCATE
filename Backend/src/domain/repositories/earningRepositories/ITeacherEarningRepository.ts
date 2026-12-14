@@ -3,41 +3,34 @@ import { RevenueSourceType } from "../../../shared/enums/RevenueSourceType";
 import { EarningStatus } from "../../../shared/enums/EarningStatus";
 
 export interface TeacherEarningQuery {
-    teacherId?: string;
-    sourceType?: RevenueSourceType;
-    status?: EarningStatus;
+  teacherId?: string;
+  sourceType?: RevenueSourceType;
+  status?: EarningStatus;
 
-    page: number;
-    limit: number;
+  page: number;
+  limit: number;
 }
 
 export interface PaginatedTeacherEarnings {
-    earnings: TeacherEarning[];
-    total: number;
+  earnings: TeacherEarning[];
+  total: number;
 }
 
 export interface EarningsSummary {
-    grossRevenue: number;
-    totalCommission: number;
-    totalTeacherEarnings: number;
+  grossRevenue: number;
+  totalCommission: number;
+  totalTeacherEarnings: number;
 
-    pendingEarnings: number;
-    availableEarnings: number;
+  pendingEarnings: number;
+  availableEarnings: number;
 
-    totalSales: number;
+  totalSales: number;
 }
 
 export interface ITeacherEarningRepository {
+  findByPaymentId(paymentId: string): Promise<TeacherEarning | null>;
 
-    findByPaymentId(
-        paymentId: string,
-    ): Promise<TeacherEarning | null>;
+  findAll(query: TeacherEarningQuery): Promise<PaginatedTeacherEarnings>;
 
-    findAll(
-        query: TeacherEarningQuery,
-    ): Promise<PaginatedTeacherEarnings>;
-
-    getSummary(
-        teacherId?: string,
-    ): Promise<EarningsSummary>;
+  getSummary(teacherId?: string): Promise<EarningsSummary>;
 }

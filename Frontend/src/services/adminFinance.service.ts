@@ -3,145 +3,113 @@ import { apiClient } from "./apiClient";
 import { API_ROUTES } from "../constants/apiRoutes";
 
 import type {
-    FinanceApiResponse,
-    FinanceSummary,
-    AdminEarningsQuery,
-    TeacherEarningsResult,
-    AdminPayoutRequestsQuery,
-    PayoutRequestsResult,
-    RejectPayoutInput,
-    SettlePayoutInput,
-    PayoutOperationResult,
+  FinanceApiResponse,
+  FinanceSummary,
+  AdminEarningsQuery,
+  TeacherEarningsResult,
+  AdminPayoutRequestsQuery,
+  PayoutRequestsResult,
+  RejectPayoutInput,
+  SettlePayoutInput,
+  PayoutOperationResult,
 } from "../types/finance";
 
 export const adminFinanceService = {
+  // ============================================
+  // GET PLATFORM FINANCIAL SUMMARY
+  // ============================================
 
-    // ============================================
-    // GET PLATFORM FINANCIAL SUMMARY
-    // ============================================
+  getSummary: async (signal?: AbortSignal): Promise<FinanceSummary> => {
+    const response = await apiClient.get<FinanceApiResponse<FinanceSummary>>(
+      API_ROUTES.adminFinance.getSummary,
+      {
+        signal,
+      },
+    );
 
-    getSummary: async (
-        signal?: AbortSignal,
-    ): Promise<FinanceSummary> => {
+    return response.data.data;
+  },
 
-        const response =
-            await apiClient.get<
-                FinanceApiResponse<FinanceSummary>
-            >(
-                API_ROUTES.adminFinance.getSummary,
-                {
-                    signal,
-                },
-            );
+  // ============================================
+  // GET ALL TEACHER EARNINGS
+  // ============================================
 
-        return response.data.data;
-    },
+  getEarnings: async (
+    query: AdminEarningsQuery = {},
+    signal?: AbortSignal,
+  ): Promise<TeacherEarningsResult> => {
+    const response = await apiClient.get<FinanceApiResponse<TeacherEarningsResult>>(
+      API_ROUTES.adminFinance.getEarnings,
+      {
+        params: query,
+        signal,
+      },
+    );
 
-    // ============================================
-    // GET ALL TEACHER EARNINGS
-    // ============================================
+    return response.data.data;
+  },
 
-    getEarnings: async (
-        query: AdminEarningsQuery = {},
-        signal?: AbortSignal,
-    ): Promise<TeacherEarningsResult> => {
+  // ============================================
+  // GET ALL PAYOUT REQUESTS
+  // ============================================
 
-        const response =
-            await apiClient.get<
-                FinanceApiResponse<TeacherEarningsResult>
-            >(
-                API_ROUTES.adminFinance.getEarnings,
-                {
-                    params: query,
-                    signal,
-                },
-            );
+  getPayouts: async (
+    query: AdminPayoutRequestsQuery = {},
+    signal?: AbortSignal,
+  ): Promise<PayoutRequestsResult> => {
+    const response = await apiClient.get<FinanceApiResponse<PayoutRequestsResult>>(
+      API_ROUTES.adminFinance.getPayouts,
+      {
+        params: query,
+        signal,
+      },
+    );
 
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 
-    // ============================================
-    // GET ALL PAYOUT REQUESTS
-    // ============================================
+  // ============================================
+  // APPROVE PAYOUT
+  // ============================================
 
-    getPayouts: async (
-        query: AdminPayoutRequestsQuery = {},
-        signal?: AbortSignal,
-    ): Promise<PayoutRequestsResult> => {
+  approvePayout: async (payoutId: string): Promise<PayoutOperationResult> => {
+    const response = await apiClient.patch<FinanceApiResponse<PayoutOperationResult>>(
+      API_ROUTES.adminFinance.approvePayout(payoutId),
+      {},
+    );
 
-        const response =
-            await apiClient.get<
-                FinanceApiResponse<PayoutRequestsResult>
-            >(
-                API_ROUTES.adminFinance.getPayouts,
-                {
-                    params: query,
-                    signal,
-                },
-            );
+    return response.data.data;
+  },
 
-        return response.data.data;
-    },
+  // ============================================
+  // REJECT PAYOUT
+  // ============================================
 
-    // ============================================
-    // APPROVE PAYOUT
-    // ============================================
+  rejectPayout: async (
+    payoutId: string,
+    input: RejectPayoutInput,
+  ): Promise<PayoutOperationResult> => {
+    const response = await apiClient.patch<FinanceApiResponse<PayoutOperationResult>>(
+      API_ROUTES.adminFinance.rejectPayout(payoutId),
+      input,
+    );
 
-    approvePayout: async (
-        payoutId: string,
-    ): Promise<PayoutOperationResult> => {
+    return response.data.data;
+  },
 
-        const response =
-            await apiClient.patch<
-                FinanceApiResponse<PayoutOperationResult>
-            >(
-                API_ROUTES.adminFinance
-                    .approvePayout(payoutId),
-                {},
-            );
+  // ============================================
+  // SETTLE PAYOUT
+  // ============================================
 
-        return response.data.data;
-    },
+  settlePayout: async (
+    payoutId: string,
+    input: SettlePayoutInput,
+  ): Promise<PayoutOperationResult> => {
+    const response = await apiClient.patch<FinanceApiResponse<PayoutOperationResult>>(
+      API_ROUTES.adminFinance.settlePayout(payoutId),
+      input,
+    );
 
-    // ============================================
-    // REJECT PAYOUT
-    // ============================================
-
-    rejectPayout: async (
-        payoutId: string,
-        input: RejectPayoutInput,
-    ): Promise<PayoutOperationResult> => {
-
-        const response =
-            await apiClient.patch<
-                FinanceApiResponse<PayoutOperationResult>
-            >(
-                API_ROUTES.adminFinance
-                    .rejectPayout(payoutId),
-                input,
-            );
-
-        return response.data.data;
-    },
-
-    // ============================================
-    // SETTLE PAYOUT
-    // ============================================
-
-    settlePayout: async (
-        payoutId: string,
-        input: SettlePayoutInput,
-    ): Promise<PayoutOperationResult> => {
-
-        const response =
-            await apiClient.patch<
-                FinanceApiResponse<PayoutOperationResult>
-            >(
-                API_ROUTES.adminFinance
-                    .settlePayout(payoutId),
-                input,
-            );
-
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 };
