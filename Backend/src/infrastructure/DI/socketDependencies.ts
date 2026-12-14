@@ -14,6 +14,8 @@ import { createSocketServer } from "../realtime/createSocketServer";
 
 import { LiveSessionClassroomHandler } from "../../presentation/socket/handlers/LiveSessionClassroomHandler";
 
+import { WebRTCSignalingHandler } from "../../presentation/socket/handlers/WebRTCSignalingHandler";
+
 import { EducateSocketServer } from "../../presentation/socket/socketTypes";
 
 // ============================================
@@ -23,8 +25,16 @@ import { EducateSocketServer } from "../../presentation/socket/socketTypes";
 const liveSessionClassroomHandler =
   new LiveSessionClassroomHandler(
     getLiveSessionClassroomAccessUseCase,
+
     logger,
   );
+
+// ============================================
+// WEBRTC SIGNALLING HANDLER
+// ============================================
+
+const webRTCSignalingHandler =
+  new WebRTCSignalingHandler(logger);
 
 // ============================================
 // SOCKET SERVER FACTORY
@@ -46,6 +56,8 @@ export const createEducateSocketServer = (
 
     (socket) => {
       liveSessionClassroomHandler.register(socket);
+
+      webRTCSignalingHandler.register(socket);
     },
   );
 };

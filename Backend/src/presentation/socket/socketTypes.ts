@@ -3,21 +3,25 @@ import type { Server, Socket } from "socket.io";
 import { UserRole } from "../../shared/enums/UserRole";
 
 import type {
-  LiveSessionClassroomRole,
+    LiveSessionClassroomRole,
 } from "../../application/dtos/liveSessions/LiveSessionClassroomAccessDTO";
+import type {
+    WebRTCSignalInput,
+    WebRTCSignalPayload,
+} from "../../shared/schema/socket/webRTCSignalSchema";
 
 // ============================================
 // CLASSROOM PARTICIPANT
 // ============================================
 
 export interface ClassroomParticipant {
-  socketId: string;
+    socketId: string;
 
-  userId: string;
+    userId: string;
 
-  displayName: string;
+    displayName: string;
 
-  classroomRole: LiveSessionClassroomRole;
+    classroomRole: LiveSessionClassroomRole;
 }
 
 // ============================================
@@ -25,11 +29,11 @@ export interface ClassroomParticipant {
 // ============================================
 
 export interface ClassroomMembership {
-  liveSessionId: string;
+    liveSessionId: string;
 
-  roomId: string;
+    roomId: string;
 
-  participant: ClassroomParticipant;
+    participant: ClassroomParticipant;
 }
 
 // ============================================
@@ -37,33 +41,33 @@ export interface ClassroomMembership {
 // ============================================
 
 export interface ClassroomRoomInput {
-  liveSessionId: string;
+    liveSessionId: string;
 }
 
 export interface ClassroomJoinResult {
-  liveSessionId: string;
+    liveSessionId: string;
 
-  roomId: string;
+    roomId: string;
 
-  title: string;
+    title: string;
 
-  startedAt: string;
+    startedAt: string;
 
-  participant: ClassroomParticipant;
+    participant: ClassroomParticipant;
 
-  participants: ClassroomParticipant[];
+    participants: ClassroomParticipant[];
 }
 
 export interface ClassroomLeaveResult {
-  liveSessionId: string;
+    liveSessionId: string;
 
-  left: boolean;
+    left: boolean;
 }
 
 export interface ClassroomParticipantEvent {
-  liveSessionId: string;
+    liveSessionId: string;
 
-  participant: ClassroomParticipant;
+    participant: ClassroomParticipant;
 }
 
 // ============================================
@@ -71,48 +75,73 @@ export interface ClassroomParticipantEvent {
 // ============================================
 
 export type SocketResult<T> =
-  | {
-      success: true;
-      data: T;
+    | {
+        success: true;
+        data: T;
     }
-  | {
-      success: false;
-      message: string;
-      statusCode: number;
+    | {
+        success: false;
+        message: string;
+        statusCode: number;
     };
 
 export type SocketAcknowledgement<T> = (
-  result: SocketResult<T>,
+    result: SocketResult<T>,
 ) => void;
+
+
+// ============================================
+// WEBRTC SIGNALLING CONTRACTS
+// ============================================
+
+export interface WebRTCSignalEvent {
+    liveSessionId: string;
+
+    senderSocketId: string;
+
+    signal: WebRTCSignalPayload;
+}
+
+export interface WebRTCSignalResult {
+    relayed: boolean;
+}
 
 // ============================================
 // CLIENT TO SERVER EVENTS
 // ============================================
 
 export interface ClientToServerEvents {
-  "classroom:join": (
-    input: ClassroomRoomInput,
-    acknowledgement: SocketAcknowledgement<ClassroomJoinResult>,
-  ) => void;
+    "classroom:join": (
+        input: ClassroomRoomInput,
+        acknowledgement: SocketAcknowledgement<ClassroomJoinResult>,
+    ) => void;
 
-  "classroom:leave": (
-    input: ClassroomRoomInput,
-    acknowledgement: SocketAcknowledgement<ClassroomLeaveResult>,
-  ) => void;
+    "classroom:leave": (
+        input: ClassroomRoomInput,
+        acknowledgement: SocketAcknowledgement<ClassroomLeaveResult>,
+    ) => void;
+
+    "webrtc:signal": (
+        input: WebRTCSignalInput,
+        acknowledgement: SocketAcknowledgement<WebRTCSignalResult>,
+    ) => void;
 }
-
 // ============================================
 // SERVER TO CLIENT EVENTS
 // ============================================
 
 export interface ServerToClientEvents {
-  "classroom:participant-joined": (
-    event: ClassroomParticipantEvent,
-  ) => void;
+    "classroom:participant-joined": (
+        event: ClassroomParticipantEvent,
+    ) => void;
 
-  "classroom:participant-left": (
-    event: ClassroomParticipantEvent,
-  ) => void;
+    "classroom:participant-left": (
+        event: ClassroomParticipantEvent,
+    ) => void;
+
+    "webrtc:signal": (
+        event: WebRTCSignalEvent,
+    ) => void;
 }
 
 export type InterServerEvents = Record<never, never>;
@@ -122,13 +151,13 @@ export type InterServerEvents = Record<never, never>;
 // ============================================
 
 export interface AuthenticatedSocketData {
-  userId: string;
+    userId: string;
 
-  role: UserRole;
+    role: UserRole;
 
-  tokenExpiresAt: number;
+    tokenExpiresAt: number;
 
-  classroom?: ClassroomMembership;
+    classroom?: ClassroomMembership;
 }
 
 // ============================================
@@ -136,15 +165,15 @@ export interface AuthenticatedSocketData {
 // ============================================
 
 export type EducateSocketServer = Server<
-  ClientToServerEvents,
-  ServerToClientEvents,
-  InterServerEvents,
-  AuthenticatedSocketData
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    AuthenticatedSocketData
 >;
 
 export type EducateSocket = Socket<
-  ClientToServerEvents,
-  ServerToClientEvents,
-  InterServerEvents,
-  AuthenticatedSocketData
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    AuthenticatedSocketData
 >;
