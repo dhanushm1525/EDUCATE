@@ -1,3 +1,5 @@
+import { RefundStatus } from "../../../shared/enums/RefundStatus";
+
 export interface ConfirmLiveSessionPaymentInput {
   paymentRecordId: string;
 
@@ -25,7 +27,7 @@ export interface ConfirmedLiveSessionPaymentResult {
 }
 
 export interface RefundRequiredLiveSessionPaymentResult {
-  outcome: "refund_pending";
+  outcome: "refund_pending" | "refunded";
 
   paymentId: string;
 
@@ -35,12 +37,17 @@ export interface RefundRequiredLiveSessionPaymentResult {
 
   refundId: string;
 
+  refundStatus: RefundStatus;
+
   alreadyProcessed: boolean;
 }
 
 export type ConfirmLiveSessionPaymentResult =
-  ConfirmedLiveSessionPaymentResult | RefundRequiredLiveSessionPaymentResult;
+  | ConfirmedLiveSessionPaymentResult
+  | RefundRequiredLiveSessionPaymentResult;
 
 export interface ILiveSessionPaymentConfirmationTransaction {
-  execute(input: ConfirmLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult>;
+  execute(
+    input: ConfirmLiveSessionPaymentInput,
+  ): Promise<ConfirmLiveSessionPaymentResult>;
 }

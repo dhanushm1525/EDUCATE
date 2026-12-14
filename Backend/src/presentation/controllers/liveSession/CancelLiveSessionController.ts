@@ -12,53 +12,49 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class CancelLiveSessionController {
-  constructor(private readonly _cancelLiveSessionUseCase: ICancelLiveSessionUseCase) {}
+  constructor(
+    private readonly _cancelLiveSessionUseCase: ICancelLiveSessionUseCase,
+  ) {}
 
-  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async handle(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+        throw new AppError(
+          "Unauthorized",
+          HttpStatusCode.UNAUTHORIZED,
+        );
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
+      const { liveSessionId } =
+        liveSessionIdParamsSchema.parse(req.params);
 
-      const { reason } = cancelLiveSessionBodySchema.parse(req.body);
-
-      // ============================================
-      // EXECUTE CANCELLATION USE CASE
-      // ============================================
-
-      const result = await this._cancelLiveSessionUseCase.execute({
-        liveSessionId,
-
-        teacherId: req.user.userId,
-
-        reason,
-      });
+      const { reason } =
+        cancelLiveSessionBodySchema.parse(req.body);
 
       // ============================================
-      // DETERMINE RESPONSE MESSAGE
+      // EXECUTE USE CASE
       // ============================================
 
-      let message: string;
+      const result =
+        await this._cancelLiveSessionUseCase.execute({
+          liveSessionId,
 
-      if (result.refunds.total === 0) {
-        message = "Live session cancelled successfully";
-      } else if (result.refunds.processed === result.refunds.total) {
-        message = "Live session cancelled and all participant refunds processed";
-      } else if (result.refunds.failed > 0 || result.refunds.followUpRequired > 0) {
-        message = "Live session cancelled. Some refunds require follow-up";
-      } else {
-        message = "Live session cancelled. Participant refunds are being processed";
-      }
+          teacherId: req.user.userId,
+
+          reason,
+        });
 
       // ============================================
       // SEND RESPONSE
@@ -69,7 +65,7 @@ export class CancelLiveSessionController {
       res.status(HttpStatusCode.OK).json({
         success: true,
 
-        message,
+        message: "Live session cancelled successfully",
 
         data: result,
       });

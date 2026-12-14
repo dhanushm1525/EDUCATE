@@ -7,8 +7,6 @@ import {
   cancelLiveSessionBookingBodySchema,
 } from "../../../shared/schema/liveSession/liveSessionBookingSchema";
 
-import { RefundStatus } from "../../../shared/enums/RefundStatus";
-
 import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
@@ -18,51 +16,47 @@ export class CancelLiveSessionBookingController {
     private readonly _cancelLiveSessionBookingUseCase: ICancelLiveSessionBookingUseCase,
   ) {}
 
-  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async handle(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+        throw new AppError(
+          "Unauthorized",
+          HttpStatusCode.UNAUTHORIZED,
+        );
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { bookingId } = liveSessionBookingIdParamsSchema.parse(req.params);
+      const { bookingId } =
+        liveSessionBookingIdParamsSchema.parse(req.params);
 
-      const { reservationAttemptId, reason } = cancelLiveSessionBookingBodySchema.parse(req.body);
+      const { reservationAttemptId, reason } =
+        cancelLiveSessionBookingBodySchema.parse(req.body);
 
       // ============================================
       // EXECUTE USE CASE
       // ============================================
 
-      const result = await this._cancelLiveSessionBookingUseCase.execute({
-        bookingId,
+      const result =
+        await this._cancelLiveSessionBookingUseCase.execute({
+          bookingId,
 
-        userId: req.user.userId,
+          userId: req.user.userId,
 
-        reservationAttemptId,
+          reservationAttemptId,
 
-        reason,
-      });
-
-      // ============================================
-      // DETERMINE RESPONSE MESSAGE
-      // ============================================
-
-      let message: string;
-
-      if (result.refundStatus === RefundStatus.PROCESSED) {
-        message = "Booking cancelled and refund successfully processed";
-      } else if (result.refundStatus === RefundStatus.FAILED) {
-        message = "Booking cancelled, but refund processing requires assistance";
-      } else {
-        message = "Booking cancelled successfully. Refund is being processed";
-      }
+          reason,
+        });
 
       // ============================================
       // SEND RESPONSE
@@ -73,7 +67,7 @@ export class CancelLiveSessionBookingController {
       res.status(HttpStatusCode.OK).json({
         success: true,
 
-        message,
+        message: "Live session booking cancelled successfully",
 
         data: result,
       });
