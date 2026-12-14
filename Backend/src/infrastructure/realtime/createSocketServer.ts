@@ -9,11 +9,12 @@ import { IUserRepository } from "../../domain/repositories/userRepositories/IUse
 import { ILogger } from "../../application/interfaces/services/ILogger";
 
 import {
-    EducateSocketServer,
-    ClientToServerEvents,
-    ServerToClientEvents,
-    InterServerEvents,
-    AuthenticatedSocketData,
+  EducateSocket,
+  EducateSocketServer,
+  ClientToServerEvents,
+  ServerToClientEvents,
+  InterServerEvents,
+  AuthenticatedSocketData,
 } from "../../presentation/socket/socketTypes";
 
 import { socketAuthMiddleware } from "../../presentation/socket/middlewares/socketAuthMiddleware";
@@ -21,100 +22,119 @@ import { socketAuthMiddleware } from "../../presentation/socket/middlewares/sock
 const MAX_SOCKET_TIMEOUT_MS = 2_147_483_647;
 
 export const createSocketServer = (
-    httpServer: HttpServer,
-    clientOrigin: string,
-    jwtService: IJwtService,
-    userRepository: IUserRepository,
-    logger: ILogger,
+  httpServer: HttpServer,
+
+  clientOrigin: string,
+
+  jwtService: IJwtService,
+
+  userRepository: IUserRepository,
+
+  logger: ILogger,
+
+  registerSocketHandlers: (socket: EducateSocket) => void,
 ): EducateSocketServer => {
-    const io = new Server<
-        ClientToServerEvents,
-        ServerToClientEvents,
-        InterServerEvents,
-        AuthenticatedSocketData
-    >(httpServer, {
-        cors: {
-            origin: clientOrigin,
-            credentials: true,
-        },
+  const io = new Server<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    AuthenticatedSocketData
+  >(httpServer, {
+    cors: {
+      origin: clientOrigin,
 
-        allowRequest: (request, callback) => {
-            const origin = request.headers.origin;
+      credentials: true,
+    },
 
-            const allowed =
-                origin === undefined ||
-                origin === clientOrigin;
+    allowRequest: (request, callback) => {
+      const origin = request.headers.origin;
 
-            callback(null, allowed);
-        },
+      const allowed =
+        origin === undefined ||
+        origin === clientOrigin;
 
-        serveClient: false,
+      callback(null, allowed);
+    },
 
-        maxHttpBufferSize: 128 * 1024,
+    serveClient: false,
+
+    maxHttpBufferSize: 128 * 1024,
+  });
+
+  // ============================================
+  // SOCKET AUTHENTICATION
+  // ============================================
+
+  io.use(
+    socketAuthMiddleware(
+      jwtService,
+      userRepository,
+      logger,
+    ),
+  );
+
+  // ============================================
+  // SOCKET CONNECTION
+  // ============================================
+
+  io.on("connection", (socket) => {
+    const remainingTime =
+      socket.data.tokenExpiresAt - Date.now();
+
+    if (remainingTime <= 0) {
+      socket.disconnect(true);
+
+      return;
+    }
+
+    logger.info("Socket client connected", {
+      socketId: socket.id,
+
+      userId: socket.data.userId,
+
+      role: socket.data.role,
     });
 
     // ============================================
-    // SOCKET AUTHENTICATION
+    // ACCESS TOKEN EXPIRATION
     // ============================================
 
-    io.use(
-        socketAuthMiddleware(
-            jwtService,
-            userRepository,
-            logger,
-        ),
-    );
+    const expirationTimer = setTimeout(() => {
+      logger.info("Socket access token expired", {
+        socketId: socket.id,
+
+        userId: socket.data.userId,
+      });
+
+      socket.disconnect(true);
+    }, Math.min(remainingTime, MAX_SOCKET_TIMEOUT_MS));
+
+    expirationTimer.unref();
 
     // ============================================
-    // SOCKET CONNECTION
+    // SOCKET DISCONNECTION
     // ============================================
 
-    io.on("connection", (socket) => {
-        const remainingTime =
-            socket.data.tokenExpiresAt - Date.now();
+    socket.on("disconnect", (reason) => {
+      clearTimeout(expirationTimer);
 
-        if (remainingTime <= 0) {
-            socket.disconnect(true);
-            return;
-        }
+      logger.info("Socket client disconnected", {
+        socketId: socket.id,
 
-        logger.info("Socket client connected", {
-            socketId: socket.id,
-            userId: socket.data.userId,
-            role: socket.data.role,
-        });
+        userId: socket.data.userId,
 
-        // ============================================
-        // ACCESS TOKEN EXPIRATION
-        // ============================================
-
-        const expirationTimer = setTimeout(() => {
-            logger.info("Socket access token expired", {
-                socketId: socket.id,
-                userId: socket.data.userId,
-            });
-
-            socket.disconnect(true);
-        }, Math.min(remainingTime, MAX_SOCKET_TIMEOUT_MS));
-
-        expirationTimer.unref();
-
-        // ============================================
-        // SOCKET DISCONNECTION
-        // ============================================
-
-        socket.on("disconnect", (reason) => {
-            clearTimeout(expirationTimer);
-
-            logger.info("Socket client disconnected", {
-                socketId: socket.id,
-                userId: socket.data.userId,
-                reason,
-            });
-        });
+        reason,
+      });
     });
 
-    logger.info("Socket.IO server initialized");
+    // ============================================
+    // REGISTER SOCKET EVENT HANDLERS
+    // ============================================
 
-    return io;
+    registerSocketHandlers(socket);
+  });
+
+  logger.info("Socket.IO server initialized");
+
+  return io;
 };

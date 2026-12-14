@@ -8,18 +8,44 @@ import { jwtService } from "./authDependencies";
 
 import { userRepository } from "./repositoryDependencies";
 
+import { getLiveSessionClassroomAccessUseCase } from "./liveSessionDependencies";
+
 import { createSocketServer } from "../realtime/createSocketServer";
 
+import { LiveSessionClassroomHandler } from "../../presentation/socket/handlers/LiveSessionClassroomHandler";
+
 import { EducateSocketServer } from "../../presentation/socket/socketTypes";
+
+// ============================================
+// CLASSROOM EVENT HANDLER
+// ============================================
+
+const liveSessionClassroomHandler =
+  new LiveSessionClassroomHandler(
+    getLiveSessionClassroomAccessUseCase,
+    logger,
+  );
+
+// ============================================
+// SOCKET SERVER FACTORY
+// ============================================
 
 export const createEducateSocketServer = (
   httpServer: HttpServer,
 ): EducateSocketServer => {
   return createSocketServer(
     httpServer,
+
     env.clientUrl,
+
     jwtService,
+
     userRepository,
+
     logger,
+
+    (socket) => {
+      liveSessionClassroomHandler.register(socket);
+    },
   );
 };
