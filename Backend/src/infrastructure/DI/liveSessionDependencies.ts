@@ -5,6 +5,7 @@ import {
     userRepository,
     paymentRepository,
     liveSessionCheckoutIntentRepository,
+    liveSessionAttendanceRepository,
 } from "./repositoryDependencies";
 
 import { s3StorageService } from "./storageDependencies";
@@ -181,6 +182,10 @@ import { GetLiveSessionClassroomAccessUseCase } from "../../application/use-case
 import { GetLiveSessionClassroomAccessController } from "../../presentation/controllers/liveSession/GetLiveSessionClassroomAccessController";
 
 import { liveSessionClassroomNotifier } from "./classroomLifecycleDependencies";
+
+import { GetTeacherLiveSessionAttendanceUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionAttendanceUseCase";
+
+import { GetTeacherLiveSessionAttendanceController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionAttendanceController";
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -661,6 +666,25 @@ export const endLiveSessionController =
         endLiveSessionUseCase,
     );
 
+
+// ============================================
+// GET TEACHER LIVE SESSION ATTENDANCE
+// ============================================
+
+export const getTeacherLiveSessionAttendanceUseCase =
+    new GetTeacherLiveSessionAttendanceUseCase(
+        liveSessionAttendanceRepository,
+
+        userRepository,
+
+        liveSessionValidationService,
+    );
+
+export const getTeacherLiveSessionAttendanceController =
+    new GetTeacherLiveSessionAttendanceController(
+        getTeacherLiveSessionAttendanceUseCase,
+    );
+
 // ============================================
 // TEACHER LIVE SESSION CONTROLLER GROUP
 // ============================================
@@ -683,4 +707,7 @@ export const teacherLiveSessionControllers = {
     start: startLiveSessionController,
 
     end: endLiveSessionController,
+    
+    getAttendance: getTeacherLiveSessionAttendanceController,
+
 };

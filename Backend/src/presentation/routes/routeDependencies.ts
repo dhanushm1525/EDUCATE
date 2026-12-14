@@ -187,6 +187,8 @@ export interface RouteDependencies {
     start: RouteController;
 
     end: RouteController;
+
+    getAttendance: RouteController;
   };
 
   publicLiveSessions: {

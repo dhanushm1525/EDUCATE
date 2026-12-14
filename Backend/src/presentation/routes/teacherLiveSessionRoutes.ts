@@ -17,6 +17,7 @@ import {
     cancelLiveSessionSchema,
     startLiveSessionSchema,
     endLiveSessionSchema,
+    getTeacherLiveSessionAttendanceSchema,
 } from "../../shared/schema/liveSession/liveSessionSchema";
 
 export const createTeacherLiveSessionRoutes = (
@@ -129,6 +130,20 @@ export const createTeacherLiveSessionRoutes = (
 
         teacherLiveSessions.end.handle.bind(
             teacherLiveSessions.end,
+        ),
+    );
+
+    // ============================================
+    // GET TEACHER LIVE SESSION ATTENDANCE
+    // ============================================
+
+    router.get(
+        "/:liveSessionId/attendance",
+
+        validate(getTeacherLiveSessionAttendanceSchema),
+
+        teacherLiveSessions.getAttendance.handle.bind(
+            teacherLiveSessions.getAttendance,
         ),
     );
 

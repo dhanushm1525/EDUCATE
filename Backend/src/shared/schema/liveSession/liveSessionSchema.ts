@@ -207,3 +207,16 @@ export const getLiveSessionClassroomAccessSchema = z.object({
 
   query: z.strictObject({}),
 });
+
+// ============================================
+// TEACHER LIVE SESSION ATTENDANCE
+// ============================================
+
+export const getTeacherLiveSessionAttendanceQuerySchema =
+  paginationSchema.strict();
+
+export const getTeacherLiveSessionAttendanceSchema = z.object({
+  params: liveSessionIdParamsSchema,
+
+  query: getTeacherLiveSessionAttendanceQuerySchema,
+});
