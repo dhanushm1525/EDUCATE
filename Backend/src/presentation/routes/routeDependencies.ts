@@ -178,6 +178,7 @@ export interface RouteDependencies {
   };
 
   teacherLiveSessions: {
+
     create: RouteController;
 
     update: RouteController;
@@ -187,6 +188,8 @@ export interface RouteDependencies {
     getMine: RouteController;
 
     getById: RouteController;
+
+    cancel: RouteController;
   };
 
   publicLiveSessions: {
@@ -212,5 +215,5 @@ export interface RouteDependencies {
     verifyPayment: RouteController;
 
     cancelBooking: RouteController;
-};
+  };
 }

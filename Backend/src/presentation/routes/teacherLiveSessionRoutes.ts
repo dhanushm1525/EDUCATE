@@ -14,6 +14,7 @@ import {
     publishLiveSessionSchema,
     getTeacherLiveSessionsSchema,
     getTeacherLiveSessionDetailsSchema,
+    cancelLiveSessionSchema,
 } from "../../shared/schema/liveSession/liveSessionSchema";
 
 export const createTeacherLiveSessionRoutes = (
@@ -108,6 +109,20 @@ export const createTeacherLiveSessionRoutes = (
 
         teacherLiveSessions.publish.handle.bind(
             teacherLiveSessions.publish,
+        ),
+    );
+
+    // ============================================
+    // CANCEL LIVE SESSION
+    // ============================================
+
+    router.patch(
+        "/:liveSessionId/cancel",
+
+        validate(cancelLiveSessionSchema),
+
+        teacherLiveSessions.cancel.handle.bind(
+            teacherLiveSessions.cancel,
         ),
     );
 

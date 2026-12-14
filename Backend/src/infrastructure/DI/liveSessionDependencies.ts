@@ -162,6 +162,11 @@ import { CancelLiveSessionBookingUseCase } from "../../application/use-cases/liv
 
 import { CancelLiveSessionBookingController } from "../../presentation/controllers/liveSession/CancelLiveSessionBookingController";
 
+import { MongoLiveSessionCancellationTransaction } from "../services/MongoLiveSessionCancellationTransaction";
+
+import { CancelLiveSessionUseCase } from "../../application/use-cases/liveSession/CancelLiveSessionUseCase";
+
+import { CancelLiveSessionController } from "../../presentation/controllers/liveSession/CancelLiveSessionController";
 
 
 // ============================================
@@ -249,18 +254,7 @@ export const getTeacherLiveSessionDetailsController =
         getTeacherLiveSessionDetailsUseCase,
     );
 
-export const teacherLiveSessionControllers = {
 
-    create: createLiveSessionController,
-
-    update: updateLiveSessionController,
-
-    publish: publishLiveSessionController,
-
-    getMine: getTeacherLiveSessionsController,
-
-    getById: getTeacherLiveSessionDetailsController,
-};
 
 // ============================================
 // PUBLIC LIVE SESSION USE CASES
@@ -624,4 +618,62 @@ export const liveSessionBookingControllers = {
 
     cancelBooking:
         cancelLiveSessionBookingController,
+};
+
+// ============================================
+// TEACHER LIVE SESSION CANCELLATION TRANSACTION
+// ============================================
+
+export const liveSessionCancellationTransaction =
+    new MongoLiveSessionCancellationTransaction(
+        teacherEarningTransaction,
+    );
+
+// ============================================
+// TEACHER LIVE SESSION CANCELLATION USE CASE
+// ============================================
+
+export const cancelLiveSessionUseCase =
+    new CancelLiveSessionUseCase(
+
+        liveSessionCancellationTransaction,
+
+        liveSessionRefundProcessingService,
+
+        logger,
+
+    );
+
+// ============================================
+// TEACHER LIVE SESSION CANCELLATION CONTROLLER
+// ============================================
+
+export const cancelLiveSessionController =
+    new CancelLiveSessionController(
+        cancelLiveSessionUseCase,
+    );
+
+// ============================================
+// TEACHER LIVE SESSION CONTROLLER GROUP
+// ============================================
+
+export const teacherLiveSessionControllers = {
+
+    create:
+        createLiveSessionController,
+
+    update:
+        updateLiveSessionController,
+
+    publish:
+        publishLiveSessionController,
+
+    getMine:
+        getTeacherLiveSessionsController,
+
+    getById:
+        getTeacherLiveSessionDetailsController,
+
+    cancel:
+        cancelLiveSessionController,
 };

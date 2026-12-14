@@ -228,3 +228,33 @@ export const getTeacherLiveSessionsSchema =
     z.object({
         query: getTeacherLiveSessionsQuerySchema,
     });
+
+// ============================================
+// CANCEL LIVE SESSION
+// ============================================
+
+export const cancelLiveSessionBodySchema =
+    z.strictObject({
+
+        reason:
+            z.string()
+                .trim()
+                .min(
+                    1,
+                    "Cancellation reason is required",
+                )
+                .max(
+                    500,
+                    "Cancellation reason cannot exceed 500 characters",
+                ),
+    });
+
+export const cancelLiveSessionSchema =
+    z.object({
+
+        params:
+            liveSessionIdParamsSchema,
+
+        body:
+            cancelLiveSessionBodySchema,
+    });
