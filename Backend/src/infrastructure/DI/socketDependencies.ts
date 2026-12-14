@@ -18,6 +18,8 @@ import { LiveSessionClassroomHandler } from "../../presentation/socket/handlers/
 
 import { WebRTCSignalingHandler } from "../../presentation/socket/handlers/WebRTCSignalingHandler";
 
+import { ClassroomChatHandler } from "../../presentation/socket/handlers/ClassroomChatHandler";
+
 import { EducateSocketServer } from "../../presentation/socket/socketTypes";
 
 // ============================================
@@ -46,6 +48,15 @@ const webRTCSignalingHandler =
   );
 
 // ============================================
+// CLASSROOM CHAT HANDLER
+// ============================================
+
+const classroomChatHandler =
+  new ClassroomChatHandler(
+    logger,
+  );
+
+// ============================================
 // SOCKET SERVER FACTORY
 // ============================================
 
@@ -69,6 +80,10 @@ export const createEducateSocketServer = (
       );
 
       webRTCSignalingHandler.register(
+        socket,
+      );
+
+      classroomChatHandler.register(
         socket,
       );
     },

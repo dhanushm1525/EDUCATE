@@ -13,6 +13,9 @@ import type {
 import type {
     ClassroomClosedStatus,
 } from "../../application/interfaces/services/ILiveSessionClassroomNotifier";
+import type {
+    ClassroomChatInput,
+} from "../../shared/schema/socket/classroomChatSchema";
 
 // ============================================
 // CLASSROOM PARTICIPANT
@@ -111,23 +114,56 @@ export interface WebRTCSignalResult {
 }
 
 // ============================================
+// CLASSROOM CHAT CONTRACTS
+// ============================================
+
+export interface ClassroomChatMessage {
+    messageId: string;
+
+    liveSessionId: string;
+
+    sender: ClassroomParticipant;
+
+    message: string;
+
+    sentAt: string;
+}
+
+export interface ClassroomChatResult {
+    messageId: string;
+}
+
+// ============================================
 // CLIENT TO SERVER EVENTS
 // ============================================
 
 export interface ClientToServerEvents {
     "classroom:join": (
         input: ClassroomRoomInput,
-        acknowledgement: SocketAcknowledgement<ClassroomJoinResult>,
+
+        acknowledgement:
+            SocketAcknowledgement<ClassroomJoinResult>,
     ) => void;
 
     "classroom:leave": (
         input: ClassroomRoomInput,
-        acknowledgement: SocketAcknowledgement<ClassroomLeaveResult>,
+
+        acknowledgement:
+            SocketAcknowledgement<ClassroomLeaveResult>,
     ) => void;
 
     "webrtc:signal": (
         input: WebRTCSignalInput,
-        acknowledgement: SocketAcknowledgement<WebRTCSignalResult>,
+
+        acknowledgement:
+            SocketAcknowledgement<WebRTCSignalResult>,
+    ) => void;
+
+    "classroom:chat:send": (
+        input: ClassroomChatInput,
+
+        acknowledgement:
+            SocketAcknowledgement<ClassroomChatResult>,
     ) => void;
 }
 // ============================================
@@ -143,12 +179,16 @@ export interface ServerToClientEvents {
         event: ClassroomParticipantEvent,
     ) => void;
 
+    "classroom:closed": (
+        event: ClassroomClosedEvent,
+    ) => void;
+
     "webrtc:signal": (
         event: WebRTCSignalEvent,
     ) => void;
 
-    "classroom:closed": (
-        event: ClassroomClosedEvent,
+    "classroom:chat:message": (
+        event: ClassroomChatMessage,
     ) => void;
 }
 

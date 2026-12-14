@@ -12,6 +12,8 @@ import {
   WebRTCSignalResult,
 } from "../socketTypes";
 
+import { requireClassroomMembership } from "../utils/requireClassroomMembership";
+
 export class WebRTCSignalingHandler {
   private static readonly RATE_LIMIT_WINDOW_MS = 10_000;
 
@@ -19,7 +21,7 @@ export class WebRTCSignalingHandler {
 
   constructor(
     private readonly _logger: ILogger,
-  ) {}
+  ) { }
 
   // ============================================
   // REGISTER WEBRTC EVENT HANDLER
@@ -156,7 +158,7 @@ export class WebRTCSignalingHandler {
     // ============================================
 
     const senderMembership =
-      this.validateClassroomMembership(
+      requireClassroomMembership(
         socket,
         normalizedSessionId,
       );
@@ -191,10 +193,10 @@ export class WebRTCSignalingHandler {
     // ============================================
 
     const targetMembership =
-      this.validateClassroomMembership(
-        targetSocket,
-        normalizedSessionId,
-      );
+  requireClassroomMembership(
+    targetSocket,
+    normalizedSessionId,
+  );
 
     if (
       senderMembership.roomId !==
@@ -242,37 +244,37 @@ export class WebRTCSignalingHandler {
   // VALIDATE CLASSROOM MEMBERSHIP
   // ============================================
 
-  private validateClassroomMembership(
-    socket: EducateSocket,
+  // private validateClassroomMembership(
+  //   socket: EducateSocket,
 
-    liveSessionId: string,
-  ): ClassroomMembership {
-    if (
-      !socket.connected ||
-      socket.data.tokenExpiresAt <= Date.now()
-    ) {
-      throw new AppError(
-        "Socket connection is no longer authorized",
-        HttpStatusCode.UNAUTHORIZED,
-      );
-    }
+  //   liveSessionId: string,
+  // ): ClassroomMembership {
+  //   if (
+  //     !socket.connected ||
+  //     socket.data.tokenExpiresAt <= Date.now()
+  //   ) {
+  //     throw new AppError(
+  //       "Socket connection is no longer authorized",
+  //       HttpStatusCode.UNAUTHORIZED,
+  //     );
+  //   }
 
-    const membership =
-      socket.data.classroom;
+  //   const membership =
+  //     socket.data.classroom;
 
-    if (
-      !membership ||
-      membership.liveSessionId !== liveSessionId ||
-      !socket.rooms.has(membership.roomId)
-    ) {
-      throw new AppError(
-        "Active classroom membership is required",
-        HttpStatusCode.FORBIDDEN,
-      );
-    }
+  //   if (
+  //     !membership ||
+  //     membership.liveSessionId !== liveSessionId ||
+  //     !socket.rooms.has(membership.roomId)
+  //   ) {
+  //     throw new AppError(
+  //       "Active classroom membership is required",
+  //       HttpStatusCode.FORBIDDEN,
+  //     );
+  //   }
 
-    return membership;
-  }
+  //   return membership;
+  // }
 
   // ============================================
   // VALIDATE SIGNALLING DIRECTION
