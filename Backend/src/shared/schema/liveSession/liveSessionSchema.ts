@@ -197,3 +197,13 @@ export const endLiveSessionSchema = z.object({
 
   body: z.strictObject({}).optional(),
 });
+
+// ============================================
+// LIVE SESSION CLASSROOM ACCESS
+// ============================================
+
+export const getLiveSessionClassroomAccessSchema = z.object({
+  params: liveSessionIdParamsSchema,
+
+  query: z.strictObject({}),
+});

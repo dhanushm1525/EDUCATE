@@ -176,6 +176,9 @@ import { StartLiveSessionController } from "../../presentation/controllers/liveS
 
 import { EndLiveSessionController } from "../../presentation/controllers/liveSession/EndLiveSessionController";
 
+import { GetLiveSessionClassroomAccessUseCase } from "../../application/use-cases/liveSession/GetLiveSessionClassroomAccessUseCase";
+
+import { GetLiveSessionClassroomAccessController } from "../../presentation/controllers/liveSession/GetLiveSessionClassroomAccessController";
 // ============================================
 // POLICIES & VALIDATION SERVICES
 // ============================================
@@ -537,25 +540,54 @@ export const cancelLiveSessionBookingUseCase = new CancelLiveSessionBookingUseCa
 export const cancelLiveSessionBookingController = new CancelLiveSessionBookingController(
     cancelLiveSessionBookingUseCase,
 );
+// ============================================
+// LIVE SESSION CLASSROOM ACCESS USE CASE
+// ============================================
+
+export const getLiveSessionClassroomAccessUseCase =
+    new GetLiveSessionClassroomAccessUseCase(
+        liveSessionRepository,
+
+        liveSessionBookingRepository,
+
+        userRepository,
+
+        paymentRepository,
+
+        liveSessionStatusPolicy,
+
+        liveSessionValidationService,
+    );
+
+// ============================================
+// LIVE SESSION CLASSROOM ACCESS CONTROLLER
+// ============================================
+
+export const getLiveSessionClassroomAccessController =
+    new GetLiveSessionClassroomAccessController(
+        getLiveSessionClassroomAccessUseCase,
+    );
 
 // ============================================
 // LIVE SESSION BOOKING CONTROLLER GROUP
 // ============================================
 
 export const liveSessionBookingControllers = {
-    reserve: reserveLiveSessionController,
+  reserve: reserveLiveSessionController,
 
-    getMine: getMyLiveSessionBookingsController,
+  getMine: getMyLiveSessionBookingsController,
 
-    getById: getMyLiveSessionBookingDetailsController,
+  getById: getMyLiveSessionBookingDetailsController,
 
-    cancelReservation: cancelLiveSessionReservationController,
+  cancelReservation: cancelLiveSessionReservationController,
 
-    createCheckoutOrder: createLiveSessionCheckoutOrderController,
+  createCheckoutOrder: createLiveSessionCheckoutOrderController,
 
-    verifyPayment: verifyLiveSessionPaymentController,
+  verifyPayment: verifyLiveSessionPaymentController,
 
-    cancelBooking: cancelLiveSessionBookingController,
+  cancelBooking: cancelLiveSessionBookingController,
+
+  getClassroomAccess: getLiveSessionClassroomAccessController,
 };
 
 // ============================================

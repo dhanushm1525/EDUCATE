@@ -209,6 +209,8 @@ export interface RouteDependencies {
     verifyPayment: RouteController;
 
     cancelBooking: RouteController;
+
+    getClassroomAccess: RouteController;
   };
 
   refunds: {
