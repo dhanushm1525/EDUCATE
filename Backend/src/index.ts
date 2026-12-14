@@ -10,7 +10,10 @@ import {
   liveSessionCheckoutRecoveryWorker,
 } from "./infrastructure/DI/liveSessionDependencies";
 import { logger } from "./infrastructure/services/logger";
-import { createEducateSocketServer } from "./infrastructure/DI/socketDependencies";
+import {
+  createEducateSocketServer,
+  waitForPendingClassroomOperations,
+} from "./infrastructure/DI/socketDependencies";
 
 import type { EducateSocketServer } from "./presentation/socket/socketTypes";
 
@@ -73,11 +76,18 @@ const closeHttpServer = async (): Promise<void> => {
       if (
         !(error instanceof Error) ||
         (error as NodeJS.ErrnoException).code !==
-          "ERR_SERVER_NOT_RUNNING"
+        "ERR_SERVER_NOT_RUNNING"
       ) {
         throw error;
       }
+    } finally {
+      // Disconnect callbacks may have started asynchronous
+      // attendance writes. Wait before disconnecting MongoDB.
+
+      await waitForPendingClassroomOperations();
     }
+
+    logger.info("Pending classroom operations completed");
 
     logger.info("Socket.IO and HTTP server closed");
 
@@ -94,6 +104,7 @@ const closeHttpServer = async (): Promise<void> => {
     activeServer.close((error) => {
       if (error) {
         reject(error);
+
         return;
       }
 
@@ -103,7 +114,6 @@ const closeHttpServer = async (): Promise<void> => {
 
   logger.info("HTTP server closed");
 };
-
 // ============================================
 // GRACEFUL SHUTDOWN
 // ============================================

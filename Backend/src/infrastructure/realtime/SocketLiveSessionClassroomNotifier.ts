@@ -3,6 +3,7 @@ import {
     ClassroomClosedStatus,
 } from "../../application/interfaces/services/ILiveSessionClassroomNotifier";
 
+import { ILiveSessionAttendanceTransaction } from "../../application/interfaces/services/ILiveSessionAttendanceTransaction";
 import { ILogger } from "../../application/interfaces/services/ILogger";
 
 import {
@@ -12,7 +13,6 @@ import {
 
 interface PendingClassroomJoins {
     count: number;
-
     closed: boolean;
 }
 
@@ -25,6 +25,7 @@ export class SocketLiveSessionClassroomNotifier
 
     constructor(
         private readonly _logger: ILogger,
+        private readonly _attendanceTransaction: ILiveSessionAttendanceTransaction,
     ) { }
 
     // ============================================
@@ -39,27 +40,18 @@ export class SocketLiveSessionClassroomNotifier
     // REGISTER PENDING CLASSROOM JOIN
     // ============================================
 
-    beginJoin(
-        liveSessionId: string,
-    ): ClassroomJoinAttempt {
-        const normalizedSessionId =
-            liveSessionId.toLowerCase();
+    beginJoin(liveSessionId: string): ClassroomJoinAttempt {
+        const normalizedSessionId = liveSessionId.toLowerCase();
 
-        let entry = this._pendingJoins.get(
-            normalizedSessionId,
-        );
+        let entry = this._pendingJoins.get(normalizedSessionId);
 
         if (!entry) {
             entry = {
                 count: 0,
-
                 closed: false,
             };
 
-            this._pendingJoins.set(
-                normalizedSessionId,
-                entry,
-            );
+            this._pendingJoins.set(normalizedSessionId, entry);
         }
 
         const pending = entry;
@@ -81,9 +73,7 @@ export class SocketLiveSessionClassroomNotifier
                 pending.count -= 1;
 
                 if (pending.count === 0) {
-                    this._pendingJoins.delete(
-                        normalizedSessionId,
-                    );
+                    this._pendingJoins.delete(normalizedSessionId);
                 }
             },
         };
@@ -97,16 +87,15 @@ export class SocketLiveSessionClassroomNotifier
         liveSessionId: string,
         status: ClassroomClosedStatus,
     ): Promise<void> {
-        const normalizedSessionId =
-            liveSessionId.toLowerCase();
+        const normalizedSessionId = liveSessionId.toLowerCase();
+
+        const closedAt = new Date();
 
         // ============================================
         // INVALIDATE IN-PROGRESS JOINS
         // ============================================
 
-        const pending = this._pendingJoins.get(
-            normalizedSessionId,
-        );
+        const pending = this._pendingJoins.get(normalizedSessionId);
 
         if (pending) {
             pending.closed = true;
@@ -118,15 +107,13 @@ export class SocketLiveSessionClassroomNotifier
             return;
         }
 
-        const roomId =
-            `live-session:${normalizedSessionId}`;
+        const roomId = `live-session:${normalizedSessionId}`;
 
         // ============================================
         // RETRIEVE CURRENT ROOM MEMBERS
         // ============================================
 
-        const roomSocketIds =
-            io.sockets.adapter.rooms.get(roomId);
+        const roomSocketIds = io.sockets.adapter.rooms.get(roomId);
 
         if (!roomSocketIds?.size) {
             return;
@@ -139,47 +126,45 @@ export class SocketLiveSessionClassroomNotifier
         // ============================================
 
         try {
-            io.to(roomId).emit(
-                "classroom:closed",
-                {
-                    liveSessionId: normalizedSessionId,
-
-                    status,
-                },
-            );
+            io.to(roomId).emit("classroom:closed", {
+                liveSessionId: normalizedSessionId,
+                status,
+            });
         } catch {
-            this._logger.error(
-                "Failed to broadcast classroom closure",
-                {
-                    liveSessionId: normalizedSessionId,
-                },
-            );
+            this._logger.error("Failed to broadcast classroom closure", {
+                liveSessionId: normalizedSessionId,
+            });
         }
 
         // ============================================
-        // REMOVE CLASSROOM MEMBERSHIPS
+        // CAPTURE AND REMOVE MEMBERSHIPS
         // ============================================
 
         const socketsToRemove = socketIds
-            .map((socketId) =>
-                io.sockets.sockets.get(socketId),
-            )
-            .filter((socket) => socket !== undefined);
+            .map((socketId) => io.sockets.sockets.get(socketId))
+            .filter((socket) => socket !== undefined)
+            .map((socket) => {
+                const membership =
+                    socket.data.classroom?.roomId === roomId
+                        ? socket.data.classroom
+                        : undefined;
 
-        for (const socket of socketsToRemove) {
-            if (
-                socket.data.classroom?.roomId === roomId
-            ) {
-                delete socket.data.classroom;
-            }
-        }
+                if (membership) {
+                    delete socket.data.classroom;
+                }
+
+                return {
+                    socket,
+                    membership,
+                };
+            });
 
         // ============================================
-        // REMOVE SOCKETS FROM CLASSROOM ROOM
+        // REMOVE SOCKETS AND FINALIZE ATTENDANCE
         // ============================================
 
         await Promise.allSettled(
-            socketsToRemove.map(async (socket) => {
+            socketsToRemove.map(async ({ socket, membership }) => {
                 try {
                     await socket.leave(roomId);
                 } catch {
@@ -187,27 +172,41 @@ export class SocketLiveSessionClassroomNotifier
                         "Failed to remove socket from closed classroom",
                         {
                             liveSessionId: normalizedSessionId,
-
                             socketId: socket.id,
                         },
                     );
 
-                    // Disconnect if room removal fails.
-
                     socket.disconnect(true);
+                } finally {
+                    if (membership) {
+                        try {
+                            await this._attendanceTransaction.recordLeave({
+                                connectionId: membership.attendanceConnectionId,
+                                leftAt: closedAt,
+                            });
+                        } catch (error: unknown) {
+                            this._logger.error(
+                                "Failed to finalize attendance during classroom closure",
+                                {
+                                    liveSessionId: normalizedSessionId,
+                                    userId: membership.participant.userId,
+                                    connectionId: membership.attendanceConnectionId,
+                                    error:
+                                        error instanceof Error
+                                            ? error.message
+                                            : "Unknown attendance error",
+                                },
+                            );
+                        }
+                    }
                 }
             }),
         );
 
-        this._logger.info(
-            "Live classroom closed",
-            {
-                liveSessionId: normalizedSessionId,
-
-                status,
-
-                removedSockets: socketsToRemove.length,
-            },
-        );
+        this._logger.info("Live classroom closed", {
+            liveSessionId: normalizedSessionId,
+            status,
+            removedSockets: socketsToRemove.length,
+        });
     }
 }

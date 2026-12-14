@@ -36,13 +36,14 @@ export interface ClassroomParticipant {
 // ============================================
 
 export interface ClassroomMembership {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    roomId: string;
+  roomId: string;
 
-    participant: ClassroomParticipant;
+  attendanceConnectionId: string;
+
+  participant: ClassroomParticipant;
 }
-
 // ============================================
 // CLASSROOM EVENT PAYLOADS
 // ============================================

@@ -1,23 +1,22 @@
 import type { Server as HttpServer } from "http";
 
 import { env } from "../config/env";
-
 import { logger } from "../services/logger";
 
 import { jwtService } from "./authDependencies";
-
 import { userRepository } from "./repositoryDependencies";
 
 import { getLiveSessionClassroomAccessUseCase } from "./liveSessionDependencies";
 
-import { liveSessionClassroomNotifier } from "./classroomLifecycleDependencies";
+import {
+  liveSessionClassroomNotifier,
+  liveSessionAttendanceTransaction,
+} from "./classroomLifecycleDependencies";
 
 import { createSocketServer } from "../realtime/createSocketServer";
 
 import { LiveSessionClassroomHandler } from "../../presentation/socket/handlers/LiveSessionClassroomHandler";
-
 import { WebRTCSignalingHandler } from "../../presentation/socket/handlers/WebRTCSignalingHandler";
-
 import { ClassroomChatHandler } from "../../presentation/socket/handlers/ClassroomChatHandler";
 
 import { EducateSocketServer } from "../../presentation/socket/socketTypes";
@@ -29,13 +28,10 @@ import { EducateSocketServer } from "../../presentation/socket/socketTypes";
 const liveSessionClassroomHandler =
   new LiveSessionClassroomHandler(
     getLiveSessionClassroomAccessUseCase,
-
     logger,
-
     (liveSessionId) =>
-      liveSessionClassroomNotifier.beginJoin(
-        liveSessionId,
-      ),
+      liveSessionClassroomNotifier.beginJoin(liveSessionId),
+    liveSessionAttendanceTransaction,
   );
 
 // ============================================
@@ -43,18 +39,14 @@ const liveSessionClassroomHandler =
 // ============================================
 
 const webRTCSignalingHandler =
-  new WebRTCSignalingHandler(
-    logger,
-  );
+  new WebRTCSignalingHandler(logger);
 
 // ============================================
 // CLASSROOM CHAT HANDLER
 // ============================================
 
 const classroomChatHandler =
-  new ClassroomChatHandler(
-    logger,
-  );
+  new ClassroomChatHandler(logger);
 
 // ============================================
 // SOCKET SERVER FACTORY
@@ -65,27 +57,16 @@ export const createEducateSocketServer = (
 ): EducateSocketServer => {
   const io = createSocketServer(
     httpServer,
-
     env.clientUrl,
-
     jwtService,
-
     userRepository,
-
     logger,
-
     (socket) => {
-      liveSessionClassroomHandler.register(
-        socket,
-      );
+      liveSessionClassroomHandler.register(socket);
 
-      webRTCSignalingHandler.register(
-        socket,
-      );
+      webRTCSignalingHandler.register(socket);
 
-      classroomChatHandler.register(
-        socket,
-      );
+      classroomChatHandler.register(socket);
     },
   );
 
@@ -97,3 +78,12 @@ export const createEducateSocketServer = (
 
   return io;
 };
+
+// ============================================
+// WAIT FOR PENDING CLASSROOM OPERATIONS
+// ============================================
+
+export const waitForPendingClassroomOperations =
+  async (): Promise<void> => {
+    await liveSessionClassroomHandler.waitForPendingOperations();
+  };
