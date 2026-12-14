@@ -10,8 +10,12 @@ import {
   liveSessionCheckoutRecoveryWorker,
 } from "./infrastructure/DI/liveSessionDependencies";
 import { logger } from "./infrastructure/services/logger";
+import { createEducateSocketServer } from "./infrastructure/DI/socketDependencies";
+
+import type { EducateSocketServer } from "./presentation/socket/socketTypes";
 
 let server: http.Server | undefined;
+let socketServer: EducateSocketServer | undefined;
 let shutdownRequested = false;
 let shutdownPromise: Promise<void> | undefined;
 
@@ -40,6 +44,7 @@ const startServer = async (): Promise<void> => {
 
   // Create the HTTP server.
   server = http.createServer(app);
+  socketServer = createEducateSocketServer(server);
   const listeningPromise = once(server, "listening");
   server.listen(env.port);
   await listeningPromise;
@@ -59,7 +64,28 @@ const startServer = async (): Promise<void> => {
 // HTTP SERVER SHUTDOWN
 // ============================================
 const closeHttpServer = async (): Promise<void> => {
+  const activeSocketServer = socketServer;
+
+  if (activeSocketServer) {
+    try {
+      await activeSocketServer.close();
+    } catch (error: unknown) {
+      if (
+        !(error instanceof Error) ||
+        (error as NodeJS.ErrnoException).code !==
+          "ERR_SERVER_NOT_RUNNING"
+      ) {
+        throw error;
+      }
+    }
+
+    logger.info("Socket.IO and HTTP server closed");
+
+    return;
+  }
+
   const activeServer = server;
+
   if (!activeServer || !activeServer.listening) {
     return;
   }
@@ -70,6 +96,7 @@ const closeHttpServer = async (): Promise<void> => {
         reject(error);
         return;
       }
+
       resolve();
     });
   });

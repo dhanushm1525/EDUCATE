@@ -1,7 +1,11 @@
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
 import jwt, { SignOptions, JwtPayload } from "jsonwebtoken";
-import { AccessTokenPayload, IJwtService } from "../../application/interfaces/auth/IJwtService";
+import {
+  AccessTokenPayload,
+  VerifiedAccessTokenPayload,
+  IJwtService,
+} from "../../application/interfaces/auth/IJwtService";
 import { env } from "../config/env";
 import { UserRole } from "../../shared/enums/UserRole";
 import { AppError } from "../../shared/errors/AppError";
@@ -20,14 +24,29 @@ export class JwtService implements IJwtService {
     });
   }
 
-  verifyAccessToken(token: string): AccessTokenPayload {
-    const decoded = jwt.verify(token, env.jwtAccessSecret);
+  verifyAccessToken(
+    token: string,
+  ): VerifiedAccessTokenPayload {
+    const decoded = jwt.verify(
+      token,
+      env.jwtAccessSecret,
+    );
 
-    if (typeof decoded === "string" || !this._isAccessTokenPayload(decoded)) {
-      throw new AppError(AUTH_MESSAGES.INVALID_ACCESS_TOKEN, HttpStatusCode.UNAUTHORIZED);
+    if (
+      typeof decoded === "string" ||
+      !this._isAccessTokenPayload(decoded)
+    ) {
+      throw new AppError(
+        AUTH_MESSAGES.INVALID_ACCESS_TOKEN,
+        HttpStatusCode.UNAUTHORIZED,
+      );
     }
 
-    return decoded;
+    return {
+      userId: decoded.userId,
+      role: decoded.role,
+      exp: decoded.exp,
+    };
   }
 
   verifyRefreshToken(token: string): { userId: string } {
@@ -40,12 +59,19 @@ export class JwtService implements IJwtService {
     return { userId: decoded.userId };
   }
 
-  private _isAccessTokenPayload(payload: string | JwtPayload): payload is AccessTokenPayload {
+  private _isAccessTokenPayload(
+    payload: string | JwtPayload,
+  ): payload is VerifiedAccessTokenPayload {
     return (
       typeof payload === "object" &&
       payload !== null &&
       typeof payload.userId === "string" &&
-      Object.values(UserRole).includes(payload.role as UserRole)
+      Object.values(UserRole).includes(
+        payload.role as UserRole,
+      ) &&
+      typeof payload.exp === "number" &&
+      Number.isSafeInteger(payload.exp) &&
+      payload.exp > Math.floor(Date.now() / 1000)
     );
   }
 
