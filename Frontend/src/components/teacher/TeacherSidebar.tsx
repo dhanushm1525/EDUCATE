@@ -11,6 +11,7 @@ import {
   Search,
   GraduationCap,
   Heart,
+  Video,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -67,6 +68,11 @@ const menuItems = [
     name: "My Finance",
     path: "/teacher/finance",
     icon: Wallet,
+  },
+  {
+    name: "Live Sessions",
+    path: "/teacher/live-sessions",
+    icon: Video,
   },
 ];
 

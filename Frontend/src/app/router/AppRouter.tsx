@@ -1,16 +1,23 @@
 import { Routes, Route } from "react-router-dom";
 
-// Public pages
+// ============================================
+// PUBLIC PAGES
+// ============================================
+
 import LandingPage from "../../pages/auth/LandingPage";
 import LoginPage from "../../pages/auth/LoginPage";
 import RegisterPage from "../../pages/auth/RegisterPage";
 import VerifyEmailPage from "../../pages/auth/VerifyEmailPage";
 import ForgotPasswordPage from "../../pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "../../pages/auth/ResetPasswordPage";
+
 import CourseDetailsPage from "../../pages/course/CourseDetailsPage";
 import CoursesPage from "../../pages/course/CoursesPage";
 
-// Student pages
+// ============================================
+// STUDENT PAGES
+// ============================================
+
 import StudentDashboardPage from "../../pages/student/StudentDashboardPage";
 import StudentProfilePage from "../../pages/student/StudentProfilePage";
 import MyLearningPage from "../../pages/student/MyLearningPage";
@@ -19,13 +26,19 @@ import StudentLearningPage from "../../pages/student/StudentLearningPage";
 import BecomeTeacherPage from "../../pages/student/BecomeTeacherPage";
 import StudentWishlistPage from "../../pages/student/StudentWishlistPage";
 
-// Teacher pages
+// ============================================
+// TEACHER PAGES
+// ============================================
+
 import TeacherDashboard from "../../pages/teacher/TeacherDashboard";
 import TeacherProfilePage from "../../pages/teacher/TeacherProfilePafe";
+
 import CreateCoursePage from "../../pages/teacher/CreateCoursePage";
 import MyCoursesPage from "../../pages/teacher/MyCoursesPage";
 import CourseBuilderPage from "../../pages/teacher/CourseBuilderPage";
+
 import LessonManagementPage from "../../pages/teacher/LessonManagementPage";
+
 import AssignmentManagementPage from "../../pages/teacher/AssignmentManagementPage";
 import TeacherAssignmentSubmissionsPage from "../../pages/teacher/TeacherAssignmentSubmissionsPage";
 import TeacherSubmissionDetailPage from "../../pages/teacher/TeacherSubmissionDetailPage";
@@ -38,12 +51,24 @@ import TeacherLearningPage from "../../pages/teacher/TeacherLearningPage";
 import WrittenAssignmentManagementPage from "../../pages/teacher/WrittenAssignmentManagementPage";
 import TeacherWrittenAssignmentSubmissionDetailPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionDetailPage";
 import TeacherWrittenAssignmentSubmissionsPage from "../../pages/teacher/TeacherWrittenAssignmentSubmissionsPage";
-
 import TeacherWrittenAssignmentsPage from "../../pages/teacher/TeacherWrittenAssignmentsPage";
+
 import TeacherWishlistPage from "../../pages/teacher/TeacherWishlistPage";
+
 import TeacherFinancePage from "../../pages/teacher/TeacherFinancePage";
 
-// Admin pages
+// ============================================
+// TEACHER LIVE SESSION PAGES
+// ============================================
+
+import TeacherLiveSessionsPage from "../../pages/teacher/TeacherLiveSessionsPage";
+
+import CreateLiveSessionPage from "../../pages/teacher/CreateLiveSessionPage";
+
+// ============================================
+// ADMIN PAGES
+// ============================================
+
 import AdminDashboard from "../../pages/admin/AdminDashboard";
 import AdminProfilePage from "../../components/admin/AdminProfilePage";
 import CourseApprovalPage from "../../pages/admin/CourseApprovalPage";
@@ -56,36 +81,66 @@ import AdminReviewsPage from "../../pages/admin/AdminReviewsPage";
 import AdminCouponsPage from "../../pages/admin/AdminCouponsPage";
 import AdminFinancePage from "../../pages/admin/AdminFinancePage";
 
-// Layouts
+// ============================================
+// LAYOUTS
+// ============================================
+
 import AdminLayout from "../../components/admin/AdminLayout";
+
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
-// Route guards
+// ============================================
+// ROUTE GUARDS
+// ============================================
+
 import RoleRoute from "./RoleRoute";
+
 import PublicRoute from "./PublicRoute";
+
+// ============================================
+// APPLICATION ROUTER
+// ============================================
 
 export function AppRouter() {
   return (
     <Routes>
-      {/* Public routes */}
+      {/* ============================================
+          PUBLIC AUTH ROUTES
+      ============================================ */}
+
       <Route element={<PublicRoute />}>
         <Route path="/" element={<LandingPage />} />
+
         <Route path="/login" element={<LoginPage />} />
+
         <Route path="/register" element={<RegisterPage />} />
+
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
-      {/* Public course discovery */}
+      {/* ============================================
+          PUBLIC COURSE DISCOVERY
+      ============================================ */}
+
       <Route path="/courses" element={<CoursesPage />} />
+
       <Route path="/courses/:courseId" element={<CourseDetailsPage />} />
 
-      {/* Student routes */}
+      {/* ============================================
+          STUDENT ROUTES
+      ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["student"]} />}>
         <Route path="/student" element={<StudentDashboardPage />} />
+
         <Route path="/student/profile" element={<StudentProfilePage />} />
+
         <Route path="/student/courses" element={<StudentCoursesPage />} />
+
         <Route path="/student/my-courses" element={<MyLearningPage />} />
 
         <Route path="/student/courses/:courseId/learn" element={<StudentLearningPage />} />
@@ -95,18 +150,20 @@ export function AppRouter() {
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
       </Route>
 
-      {/* Teacher routes */}
+      {/* ============================================
+          TEACHER ROUTES
+      ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
+
         <Route path="/teacher/profile" element={<TeacherProfilePage />} />
 
+        {/* ============================================
+            TEACHER COURSE MANAGEMENT
+        ============================================ */}
+
         <Route path="/teacher/courses" element={<MyCoursesPage />} />
-
-        <Route path="/teacher/explore-courses" element={<TeacherCoursesPage />} />
-
-        <Route path="/teacher/my-learning" element={<TeacherMyLearningPage />} />
-
-        <Route path="/teacher/learn/:courseId" element={<TeacherLearningPage />} />
 
         <Route path="/teacher/courses/create" element={<CreateCoursePage />} />
 
@@ -117,10 +174,26 @@ export function AppRouter() {
           element={<LessonManagementPage />}
         />
 
+        {/* ============================================
+            TEACHER LEARNING
+        ============================================ */}
+
+        <Route path="/teacher/explore-courses" element={<TeacherCoursesPage />} />
+
+        <Route path="/teacher/my-learning" element={<TeacherMyLearningPage />} />
+
+        <Route path="/teacher/learn/:courseId" element={<TeacherLearningPage />} />
+
+        {/* ============================================
+            TEACHER MCQ ASSIGNMENTS
+        ============================================ */}
+
         <Route
           path="/teacher/courses/:courseId/chapters/:chapterId/lessons/:lessonId/assignment"
           element={<AssignmentManagementPage />}
         />
+
+        <Route path="/teacher/assignments" element={<TeacherAssignmentOverviewPage />} />
 
         <Route
           path="/teacher/assignments/:assignmentId/submissions"
@@ -132,16 +205,13 @@ export function AppRouter() {
           element={<TeacherSubmissionDetailPage />}
         />
 
-        <Route path="/teacher/assignments" element={<TeacherAssignmentOverviewPage />} />
+        {/* ============================================
+            TEACHER WRITTEN ASSIGNMENTS
+        ============================================ */}
 
         <Route
           path="/teacher/courses/:courseId/chapters/:chapterId/lessons/:lessonId/written-assignments"
           element={<WrittenAssignmentManagementPage />}
-        />
-
-        <Route
-          path="/teacher/written-assignments/:writtenAssignmentId/submissions/:submissionId"
-          element={<TeacherWrittenAssignmentSubmissionDetailPage />}
         />
 
         <Route path="/teacher/written-assignments" element={<TeacherWrittenAssignmentsPage />} />
@@ -151,20 +221,48 @@ export function AppRouter() {
           element={<TeacherWrittenAssignmentSubmissionsPage />}
         />
 
+        <Route
+          path="/teacher/written-assignments/:writtenAssignmentId/submissions/:submissionId"
+          element={<TeacherWrittenAssignmentSubmissionDetailPage />}
+        />
+
+        {/* ============================================
+            TEACHER WISHLIST
+        ============================================ */}
+
         <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
 
-        {/* Teacher finance */}
+        {/* ============================================
+            TEACHER LIVE SESSION MANAGEMENT
+        ============================================ */}
+
+        <Route path="/teacher/live-sessions" element={<TeacherLiveSessionsPage />} />
+
+        <Route path="/teacher/live-sessions/create" element={<CreateLiveSessionPage />} />
+
+        {/* ============================================
+            TEACHER FINANCE
+        ============================================ */}
+
         <Route
           path="/teacher/finance"
           element={
-            <TeacherLayout mainClassName="min-h-screen min-w-0 bg-gray-50 text-gray-900">
+            <TeacherLayout
+              mainClassName="
+                min-h-screen min-w-0
+                bg-gray-50 text-gray-900
+              "
+            >
               <TeacherFinancePage />
             </TeacherLayout>
           }
         />
       </Route>
 
-      {/* Admin routes */}
+      {/* ============================================
+          ADMIN ROUTES
+      ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
@@ -187,11 +285,19 @@ export function AppRouter() {
 
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
 
-          {/* Admin finance */}
+          {/* ============================================
+              ADMIN FINANCE
+          ============================================ */}
+
           <Route
             path="/admin/finance"
             element={
-              <div className="min-h-[70vh] min-w-0 rounded-xl bg-gray-50 text-gray-900">
+              <div
+                className="
+                  min-h-[70vh] min-w-0
+                  rounded-xl bg-gray-50 text-gray-900
+                "
+              >
                 <AdminFinancePage />
               </div>
             }
