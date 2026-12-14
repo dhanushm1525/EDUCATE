@@ -206,4 +206,10 @@ export interface RouteDependencies {
 
     cancelBooking: RouteController;
   };
+
+  refunds: {
+    getMine: RouteController;
+
+    refreshLiveSessionRefund: RouteController;
+  };
 }

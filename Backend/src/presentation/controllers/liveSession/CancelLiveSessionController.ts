@@ -12,49 +12,37 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class CancelLiveSessionController {
-  constructor(
-    private readonly _cancelLiveSessionUseCase: ICancelLiveSessionUseCase,
-  ) {}
+  constructor(private readonly _cancelLiveSessionUseCase: ICancelLiveSessionUseCase) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError(
-          "Unauthorized",
-          HttpStatusCode.UNAUTHORIZED,
-        );
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { liveSessionId } =
-        liveSessionIdParamsSchema.parse(req.params);
+      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
 
-      const { reason } =
-        cancelLiveSessionBodySchema.parse(req.body);
+      const { reason } = cancelLiveSessionBodySchema.parse(req.body);
 
       // ============================================
       // EXECUTE USE CASE
       // ============================================
 
-      const result =
-        await this._cancelLiveSessionUseCase.execute({
-          liveSessionId,
+      const result = await this._cancelLiveSessionUseCase.execute({
+        liveSessionId,
 
-          teacherId: req.user.userId,
+        teacherId: req.user.userId,
 
-          reason,
-        });
+        reason,
+      });
 
       // ============================================
       // SEND RESPONSE

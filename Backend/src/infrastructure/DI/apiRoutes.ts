@@ -119,6 +119,8 @@ import {
 
 import { liveSessionBookingControllers } from "./liveSessionDependencies";
 
+import { refundControllers } from "./refundDependencies";
+
 export const apiRoutes = createApiRouter({
   authenticateUser,
   auth: {
@@ -254,4 +256,6 @@ export const apiRoutes = createApiRouter({
   },
 
   liveSessionBookings: liveSessionBookingControllers,
+
+  refunds: refundControllers,
 });

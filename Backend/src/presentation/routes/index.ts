@@ -28,6 +28,7 @@ import { createAdminFinanceRoutes } from "./adminFinanceRoutes";
 import { createTeacherLiveSessionRoutes } from "./teacherLiveSessionRoutes";
 import { createPublicLiveSessionRoutes } from "./publicLiveSessionRoutes";
 import { createLiveSessionBookingRoutes } from "./liveSessionBookingRoutes";
+import { createRefundRoutes } from "./refundRoutes";
 
 export const createApiRouter = (dependencies: RouteDependencies) => {
   const router = Router();
@@ -82,37 +83,19 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
 
   router.use("/coupons", createCouponRoutes(dependencies));
 
-  // ============================================
-  // FINANCIAL ROUTES
-  // ============================================
-
   router.use("/teacher/finance", createTeacherFinanceRoutes(dependencies));
 
   router.use("/admin/finance", createAdminFinanceRoutes(dependencies));
 
-  // ============================================
-  // LIVE SESSION ROUTES
-  // ============================================
-
   router.use("/teacher/live-sessions", createTeacherLiveSessionRoutes(dependencies));
 
-  // ============================================
-  // PUBLIC LIVE SESSION ROUTES
-  // ============================================
-
   router.use("/live-sessions", createPublicLiveSessionRoutes(dependencies));
-
-  // ============================================
-  // AUTHENTICATED LIVE SESSION BOOKING ROUTES
-  // ============================================
 
   router.use("/live-sessions", createLiveSessionBookingRoutes(dependencies));
 
-  // ============================================
-  // PUBLIC LIVE SESSION ROUTES
-  // ============================================
-
   router.use("/live-sessions", createPublicLiveSessionRoutes(dependencies));
+
+  router.use("/refunds", createRefundRoutes(dependencies));
 
   return router;
 };

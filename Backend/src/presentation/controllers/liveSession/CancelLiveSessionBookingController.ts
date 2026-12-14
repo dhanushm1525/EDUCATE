@@ -16,47 +16,37 @@ export class CancelLiveSessionBookingController {
     private readonly _cancelLiveSessionBookingUseCase: ICancelLiveSessionBookingUseCase,
   ) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError(
-          "Unauthorized",
-          HttpStatusCode.UNAUTHORIZED,
-        );
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { bookingId } =
-        liveSessionBookingIdParamsSchema.parse(req.params);
+      const { bookingId } = liveSessionBookingIdParamsSchema.parse(req.params);
 
-      const { reservationAttemptId, reason } =
-        cancelLiveSessionBookingBodySchema.parse(req.body);
+      const { reservationAttemptId, reason } = cancelLiveSessionBookingBodySchema.parse(req.body);
 
       // ============================================
       // EXECUTE USE CASE
       // ============================================
 
-      const result =
-        await this._cancelLiveSessionBookingUseCase.execute({
-          bookingId,
+      const result = await this._cancelLiveSessionBookingUseCase.execute({
+        bookingId,
 
-          userId: req.user.userId,
+        userId: req.user.userId,
 
-          reservationAttemptId,
+        reservationAttemptId,
 
-          reason,
-        });
+        reason,
+      });
 
       // ============================================
       // SEND RESPONSE

@@ -12,36 +12,25 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class VerifyLiveSessionPaymentController {
-  constructor(
-    private readonly _verifyPaymentUseCase: IVerifyLiveSessionPaymentUseCase,
-  ) {}
+  constructor(private readonly _verifyPaymentUseCase: IVerifyLiveSessionPaymentUseCase) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError(
-          "Unauthorized",
-          HttpStatusCode.UNAUTHORIZED,
-        );
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { bookingId } =
-        liveSessionBookingIdParamsSchema.parse(req.params);
+      const { bookingId } = liveSessionBookingIdParamsSchema.parse(req.params);
 
-      const paymentDetails =
-        verifyLiveSessionPaymentBodySchema.parse(req.body);
+      const paymentDetails = verifyLiveSessionPaymentBodySchema.parse(req.body);
 
       // ============================================
       // EXECUTE USE CASE

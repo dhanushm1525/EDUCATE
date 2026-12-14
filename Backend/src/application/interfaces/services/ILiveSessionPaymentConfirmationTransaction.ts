@@ -43,11 +43,8 @@ export interface RefundRequiredLiveSessionPaymentResult {
 }
 
 export type ConfirmLiveSessionPaymentResult =
-  | ConfirmedLiveSessionPaymentResult
-  | RefundRequiredLiveSessionPaymentResult;
+  ConfirmedLiveSessionPaymentResult | RefundRequiredLiveSessionPaymentResult;
 
 export interface ILiveSessionPaymentConfirmationTransaction {
-  execute(
-    input: ConfirmLiveSessionPaymentInput,
-  ): Promise<ConfirmLiveSessionPaymentResult>;
+  execute(input: ConfirmLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult>;
 }
