@@ -251,4 +251,32 @@ export const API_ROUTES = {
 
     settlePayout: (payoutId: string) => `/admin/finance/payouts/${payoutId}/settle`,
   },
+
+
+  // ============================================
+  // TEACHER LIVE SESSIONS
+  // ============================================
+
+  teacherLiveSessions: {
+    base: "/teacher/live-sessions",
+
+    byId: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}`,
+
+    publish: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/publish`,
+
+    cancel: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/cancel`,
+
+    start: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/start`,
+
+    end: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/end`,
+
+    attendance: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/attendance`,
+  },
+
 } as const;
