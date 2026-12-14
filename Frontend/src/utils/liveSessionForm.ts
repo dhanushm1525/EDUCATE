@@ -1,6 +1,9 @@
 import type {
     CreateLiveSessionRequest,
+    LiveSession
 } from "../types/liveSession";
+
+
 
 // ============================================
 // FORM VALUES
@@ -321,5 +324,71 @@ export function toLiveSessionRequest(
         requirements: parseLiveSessionTextList(
             values.requirements,
         ),
+    };
+}
+
+
+// ============================================
+// FORMAT DATE FOR LOCAL DATETIME INPUT
+// ============================================
+
+function formatLocalDateTime(
+    value: string,
+): string {
+    const date = new Date(value);
+
+    if (!Number.isFinite(date.getTime())) {
+        return "";
+    }
+
+    const pad = (number: number): string =>
+        String(number).padStart(2, "0");
+
+    const year = date.getFullYear();
+
+    const month = pad(date.getMonth() + 1);
+
+    const day = pad(date.getDate());
+
+    const hours = pad(date.getHours());
+
+    const minutes = pad(date.getMinutes());
+
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+// ============================================
+// MAP EXISTING SESSION TO FORM VALUES
+// ============================================
+
+export function toLiveSessionFormValues(
+    session: LiveSession,
+): LiveSessionFormValues {
+    return {
+        title: session.title,
+
+        description: session.description,
+
+        categoryId: session.categoryId,
+
+        language: session.language,
+
+        scheduledStartAt: formatLocalDateTime(
+            session.scheduledStartAt,
+        ),
+
+        durationMinutes: String(
+            session.durationMinutes,
+        ),
+
+        price: (session.price / 100).toFixed(2),
+
+        maxParticipants: String(
+            session.maxParticipants,
+        ),
+
+        objectives: session.objectives.join("\n"),
+
+        requirements: session.requirements.join("\n"),
     };
 }

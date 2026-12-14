@@ -65,6 +65,8 @@ import TeacherLiveSessionsPage from "../../pages/teacher/TeacherLiveSessionsPage
 
 import CreateLiveSessionPage from "../../pages/teacher/CreateLiveSessionPage";
 
+import EditLiveSessionPage from "../../pages/teacher/EditLiveSessionPage";
+
 // ============================================
 // ADMIN PAGES
 // ============================================
@@ -239,6 +241,11 @@ export function AppRouter() {
         <Route path="/teacher/live-sessions" element={<TeacherLiveSessionsPage />} />
 
         <Route path="/teacher/live-sessions/create" element={<CreateLiveSessionPage />} />
+
+        <Route
+          path="/teacher/live-sessions/:liveSessionId/edit"
+          element={<EditLiveSessionPage />}
+        />
 
         {/* ============================================
             TEACHER FINANCE
