@@ -183,6 +183,10 @@ export interface RouteDependencies {
     getById: RouteController;
 
     cancel: RouteController;
+
+    start: RouteController;
+
+    end: RouteController;
   };
 
   publicLiveSessions: {

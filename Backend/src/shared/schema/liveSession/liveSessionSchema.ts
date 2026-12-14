@@ -176,3 +176,24 @@ export const cancelLiveSessionSchema = z.object({
 
   body: cancelLiveSessionBodySchema,
 });
+
+
+// ============================================
+// START LIVE SESSION
+// ============================================
+
+export const startLiveSessionSchema = z.object({
+  params: liveSessionIdParamsSchema,
+
+  body: z.strictObject({}).optional(),
+});
+
+// ============================================
+// END LIVE SESSION
+// ============================================
+
+export const endLiveSessionSchema = z.object({
+  params: liveSessionIdParamsSchema,
+
+  body: z.strictObject({}).optional(),
+});
