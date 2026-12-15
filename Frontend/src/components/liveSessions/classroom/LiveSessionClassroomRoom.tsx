@@ -8,6 +8,8 @@ import ClassroomParticipantList from "./ClassroomParticipantList";
 
 import ClassroomMediaPanel from "./ClassroomMediaPanel";
 
+import ClassroomChatPanel from "./ClassroomChatPanel";
+
 import type { LiveSessionClassroomAccess } from "../../../types/learnerLiveSession";
 
 interface LiveSessionClassroomRoomProps {
@@ -205,12 +207,24 @@ export default function LiveSessionClassroomRoom({
 
         <ClassroomMediaPanel connection={connection} liveSessionId={access.liveSessionId} />
 
-        {/* Participant listing */}
+        {/* Classroom sidebar */}
 
-        <ClassroomParticipantList
-          participants={connection.participants}
-          currentSocketId={connection.participant.socketId}
-        />
+        <aside className="min-w-0 space-y-5">
+          {/* Participant listing */}
+
+          <ClassroomParticipantList
+            participants={connection.participants}
+            currentSocketId={connection.participant.socketId}
+          />
+
+          {/* Real-time classroom chat */}
+
+          <ClassroomChatPanel
+            socket={connection.socket}
+            liveSessionId={access.liveSessionId}
+            currentUserId={connection.participant.userId}
+          />
+        </aside>
       </div>
     </div>
   );
