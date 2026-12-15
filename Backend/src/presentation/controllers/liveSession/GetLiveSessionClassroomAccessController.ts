@@ -1,8 +1,4 @@
-import {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetLiveSessionClassroomAccessUseCase } from "../../../application/interfaces/liveSession/IGetLiveSessionClassroomAccessUseCase";
 
@@ -13,44 +9,33 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetLiveSessionClassroomAccessController {
-  constructor(
-    private readonly _getClassroomAccessUseCase: IGetLiveSessionClassroomAccessUseCase,
-  ) {}
+  constructor(private readonly _getClassroomAccessUseCase: IGetLiveSessionClassroomAccessUseCase) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       // ============================================
       // VALIDATE AUTHENTICATED USER
       // ============================================
 
       if (!req.user) {
-        throw new AppError(
-          "Unauthorized",
-          HttpStatusCode.UNAUTHORIZED,
-        );
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
       }
 
       // ============================================
       // PARSE REQUEST
       // ============================================
 
-      const { liveSessionId } =
-        liveSessionIdParamsSchema.parse(req.params);
+      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
 
       // ============================================
       // EXECUTE USE CASE
       // ============================================
 
-      const result =
-        await this._getClassroomAccessUseCase.execute(
-          liveSessionId,
+      const result = await this._getClassroomAccessUseCase.execute(
+        liveSessionId,
 
-          req.user.userId,
-        );
+        req.user.userId,
+      );
 
       // ============================================
       // SEND RESPONSE

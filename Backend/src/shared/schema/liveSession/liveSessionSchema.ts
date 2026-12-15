@@ -177,7 +177,6 @@ export const cancelLiveSessionSchema = z.object({
   body: cancelLiveSessionBodySchema,
 });
 
-
 // ============================================
 // START LIVE SESSION
 // ============================================
@@ -212,8 +211,7 @@ export const getLiveSessionClassroomAccessSchema = z.object({
 // TEACHER LIVE SESSION ATTENDANCE
 // ============================================
 
-export const getTeacherLiveSessionAttendanceQuerySchema =
-  paginationSchema.strict();
+export const getTeacherLiveSessionAttendanceQuerySchema = paginationSchema.strict();
 
 export const getTeacherLiveSessionAttendanceSchema = z.object({
   params: liveSessionIdParamsSchema,

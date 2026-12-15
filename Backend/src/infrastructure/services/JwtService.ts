@@ -24,22 +24,11 @@ export class JwtService implements IJwtService {
     });
   }
 
-  verifyAccessToken(
-    token: string,
-  ): VerifiedAccessTokenPayload {
-    const decoded = jwt.verify(
-      token,
-      env.jwtAccessSecret,
-    );
+  verifyAccessToken(token: string): VerifiedAccessTokenPayload {
+    const decoded = jwt.verify(token, env.jwtAccessSecret);
 
-    if (
-      typeof decoded === "string" ||
-      !this._isAccessTokenPayload(decoded)
-    ) {
-      throw new AppError(
-        AUTH_MESSAGES.INVALID_ACCESS_TOKEN,
-        HttpStatusCode.UNAUTHORIZED,
-      );
+    if (typeof decoded === "string" || !this._isAccessTokenPayload(decoded)) {
+      throw new AppError(AUTH_MESSAGES.INVALID_ACCESS_TOKEN, HttpStatusCode.UNAUTHORIZED);
     }
 
     return {
@@ -66,9 +55,7 @@ export class JwtService implements IJwtService {
       typeof payload === "object" &&
       payload !== null &&
       typeof payload.userId === "string" &&
-      Object.values(UserRole).includes(
-        payload.role as UserRole,
-      ) &&
+      Object.values(UserRole).includes(payload.role as UserRole) &&
       typeof payload.exp === "number" &&
       Number.isSafeInteger(payload.exp) &&
       payload.exp > Math.floor(Date.now() / 1000)

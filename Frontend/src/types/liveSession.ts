@@ -2,18 +2,10 @@
 // LIVE SESSION STATUS
 // ============================================
 
-export type LiveSessionStatus =
-  | "draft"
-  | "scheduled"
-  | "live"
-  | "completed"
-  | "cancelled";
+export type LiveSessionStatus = "draft" | "scheduled" | "live" | "completed" | "cancelled";
 
 export type LiveSessionCompletionStatus =
-  | "not_evaluated"
-  | "validated"
-  | "review_required"
-  | "rejected";
+  "not_evaluated" | "validated" | "review_required" | "rejected";
 
 // ============================================
 // LIVE SESSION
@@ -113,8 +105,7 @@ export interface CreateLiveSessionRequest {
 // UPDATE LIVE SESSION
 // ============================================
 
-export type UpdateLiveSessionRequest =
-  Partial<CreateLiveSessionRequest>;
+export type UpdateLiveSessionRequest = Partial<CreateLiveSessionRequest>;
 
 // ============================================
 // PAGINATION
@@ -140,9 +131,7 @@ export interface LiveSessionPagination {
 // TEACHER LIVE SESSION FILTERS
 // ============================================
 
-export interface TeacherLiveSessionFilters
-  extends LiveSessionPaginationQuery {
-
+export interface TeacherLiveSessionFilters extends LiveSessionPaginationQuery {
   search?: string;
 
   categoryId?: string;

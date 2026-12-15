@@ -8,15 +8,13 @@ import { SocketLiveSessionClassroomNotifier } from "../realtime/SocketLiveSessio
 // ATTENDANCE TRANSACTION
 // ============================================
 
-export const liveSessionAttendanceTransaction =
-  new MongoLiveSessionAttendanceTransaction();
+export const liveSessionAttendanceTransaction = new MongoLiveSessionAttendanceTransaction();
 
 // ============================================
 // CLASSROOM LIFECYCLE NOTIFIER
 // ============================================
 
-export const liveSessionClassroomNotifier =
-  new SocketLiveSessionClassroomNotifier(
-    logger,
-    liveSessionAttendanceTransaction,
-  );
+export const liveSessionClassroomNotifier = new SocketLiveSessionClassroomNotifier(
+  logger,
+  liveSessionAttendanceTransaction,
+);

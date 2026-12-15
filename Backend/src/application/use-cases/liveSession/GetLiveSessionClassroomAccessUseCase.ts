@@ -33,9 +33,7 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class GetLiveSessionClassroomAccessUseCase
-  implements IGetLiveSessionClassroomAccessUseCase
-{
+export class GetLiveSessionClassroomAccessUseCase implements IGetLiveSessionClassroomAccessUseCase {
   constructor(
     private readonly _liveSessionRepository: ILiveSessionRepository,
 
@@ -50,10 +48,7 @@ export class GetLiveSessionClassroomAccessUseCase
     private readonly _validationService: LiveSessionValidationService,
   ) {}
 
-  async execute(
-    liveSessionId: string,
-    userId: string,
-  ): Promise<LiveSessionClassroomAccessDTO> {
+  async execute(liveSessionId: string, userId: string): Promise<LiveSessionClassroomAccessDTO> {
     // ============================================
     // VALIDATE RESOURCE IDENTITIES
     // ============================================
@@ -70,55 +65,32 @@ export class GetLiveSessionClassroomAccessUseCase
     // VALIDATE USER ACCOUNT
     // ============================================
 
-    const user = await this._userRepository.findById(
-      normalizedUserId,
-    );
+    const user = await this._userRepository.findById(normalizedUserId);
 
     if (!user || !user.id) {
-      throw new AppError(
-        "User account not found",
-        HttpStatusCode.UNAUTHORIZED,
-      );
+      throw new AppError("User account not found", HttpStatusCode.UNAUTHORIZED);
     }
 
     if (user.status !== UserStatus.ACTIVE) {
-      throw new AppError(
-        "Your account is not active",
-        HttpStatusCode.FORBIDDEN,
-      );
+      throw new AppError("Your account is not active", HttpStatusCode.FORBIDDEN);
     }
 
     if (!user.isVerified) {
-      throw new AppError(
-        "Please verify your account before joining",
-        HttpStatusCode.FORBIDDEN,
-      );
+      throw new AppError("Please verify your account before joining", HttpStatusCode.FORBIDDEN);
     }
 
-    if (
-      user.role !== UserRole.STUDENT &&
-      user.role !== UserRole.TEACHER
-    ) {
-      throw new AppError(
-        "You are not authorized to join live sessions",
-        HttpStatusCode.FORBIDDEN,
-      );
+    if (user.role !== UserRole.STUDENT && user.role !== UserRole.TEACHER) {
+      throw new AppError("You are not authorized to join live sessions", HttpStatusCode.FORBIDDEN);
     }
 
     // ============================================
     // FIND LIVE SESSION
     // ============================================
 
-    const session =
-      await this._liveSessionRepository.findById(
-        normalizedSessionId,
-      );
+    const session = await this._liveSessionRepository.findById(normalizedSessionId);
 
     if (!session || !session.liveSessionId) {
-      throw new AppError(
-        "Live session not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
     }
 
     // ============================================
@@ -126,10 +98,7 @@ export class GetLiveSessionClassroomAccessUseCase
     // ============================================
 
     if (!this._statusPolicy.canJoin(session.status)) {
-      throw new AppError(
-        "This classroom is not currently live",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("This classroom is not currently live", HttpStatusCode.CONFLICT);
     }
 
     if (
@@ -138,10 +107,7 @@ export class GetLiveSessionClassroomAccessUseCase
       session.startedAt.getTime() > Date.now() ||
       session.endedAt
     ) {
-      throw new AppError(
-        "Invalid live session lifecycle state",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid live session lifecycle state", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -175,20 +141,14 @@ export class GetLiveSessionClassroomAccessUseCase
     // RECHECK LIVE SESSION STATUS
     // ============================================
 
-    const currentSession =
-      await this._liveSessionRepository.findById(
-        normalizedSessionId,
-      );
+    const currentSession = await this._liveSessionRepository.findById(normalizedSessionId);
 
     if (
       !currentSession ||
       !this._statusPolicy.canJoin(currentSession.status) ||
       currentSession.endedAt
     ) {
-      throw new AppError(
-        "This classroom is no longer live",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("This classroom is no longer live", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -206,8 +166,7 @@ export class GetLiveSessionClassroomAccessUseCase
 
       teacherId: session.teacherId,
 
-      displayName:
-        `${user.firstName} ${user.lastName}`.trim(),
+      displayName: `${user.firstName} ${user.lastName}`.trim(),
 
       classroomRole,
 
@@ -223,16 +182,12 @@ export class GetLiveSessionClassroomAccessUseCase
   // VALIDATE PAID PARTICIPANT ACCESS
   // ============================================
 
-  private async validateParticipantAccess(
-    liveSessionId: string,
-    userId: string,
-  ): Promise<string> {
-    const booking =
-      await this._bookingRepository.findBySessionAndUser(
-        liveSessionId,
+  private async validateParticipantAccess(liveSessionId: string, userId: string): Promise<string> {
+    const booking = await this._bookingRepository.findBySessionAndUser(
+      liveSessionId,
 
-        userId,
-      );
+      userId,
+    );
 
     if (
       !booking ||
@@ -255,10 +210,7 @@ export class GetLiveSessionClassroomAccessUseCase
     // VALIDATE ASSOCIATED PAYMENT
     // ============================================
 
-    const payment =
-      await this._paymentRepository.findById(
-        booking.paymentId,
-      );
+    const payment = await this._paymentRepository.findById(booking.paymentId);
 
     if (
       !payment ||
@@ -269,8 +221,7 @@ export class GetLiveSessionClassroomAccessUseCase
       payment.sourceId !== liveSessionId ||
       payment.liveSessionId !== liveSessionId ||
       payment.bookingId !== booking.bookingId ||
-      payment.reservationAttemptId !==
-        booking.reservationAttemptId ||
+      payment.reservationAttemptId !== booking.reservationAttemptId ||
       payment.amount !== booking.amount ||
       payment.currency !== booking.currency ||
       !payment.razorpayPaymentId ||

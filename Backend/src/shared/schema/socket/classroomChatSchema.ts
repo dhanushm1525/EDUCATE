@@ -20,6 +20,4 @@ export const classroomChatSchema = z.strictObject({
 // INFERRED CHAT REQUEST TYPE
 // ============================================
 
-export type ClassroomChatInput = z.infer<
-  typeof classroomChatSchema
->;
+export type ClassroomChatInput = z.infer<typeof classroomChatSchema>;

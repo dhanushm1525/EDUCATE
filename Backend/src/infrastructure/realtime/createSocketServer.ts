@@ -49,9 +49,7 @@ export const createSocketServer = (
     allowRequest: (request, callback) => {
       const origin = request.headers.origin;
 
-      const allowed =
-        origin === undefined ||
-        origin === clientOrigin;
+      const allowed = origin === undefined || origin === clientOrigin;
 
       callback(null, allowed);
     },
@@ -65,21 +63,14 @@ export const createSocketServer = (
   // SOCKET AUTHENTICATION
   // ============================================
 
-  io.use(
-    socketAuthMiddleware(
-      jwtService,
-      userRepository,
-      logger,
-    ),
-  );
+  io.use(socketAuthMiddleware(jwtService, userRepository, logger));
 
   // ============================================
   // SOCKET CONNECTION
   // ============================================
 
   io.on("connection", (socket) => {
-    const remainingTime =
-      socket.data.tokenExpiresAt - Date.now();
+    const remainingTime = socket.data.tokenExpiresAt - Date.now();
 
     if (remainingTime <= 0) {
       socket.disconnect(true);
@@ -99,15 +90,18 @@ export const createSocketServer = (
     // ACCESS TOKEN EXPIRATION
     // ============================================
 
-    const expirationTimer = setTimeout(() => {
-      logger.info("Socket access token expired", {
-        socketId: socket.id,
+    const expirationTimer = setTimeout(
+      () => {
+        logger.info("Socket access token expired", {
+          socketId: socket.id,
 
-        userId: socket.data.userId,
-      });
+          userId: socket.data.userId,
+        });
 
-      socket.disconnect(true);
-    }, Math.min(remainingTime, MAX_SOCKET_TIMEOUT_MS));
+        socket.disconnect(true);
+      },
+      Math.min(remainingTime, MAX_SOCKET_TIMEOUT_MS),
+    );
 
     expirationTimer.unref();
 

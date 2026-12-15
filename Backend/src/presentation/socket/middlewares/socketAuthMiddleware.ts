@@ -17,18 +17,13 @@ export const socketAuthMiddleware = (
   userRepository: IUserRepository,
   logger: ILogger,
 ) => {
-  return async (
-    socket: EducateSocket,
-    next: (error?: Error) => void,
-  ): Promise<void> => {
+  return async (socket: EducateSocket, next: (error?: Error) => void): Promise<void> => {
     try {
       // ============================================
       // VALIDATE HANDSHAKE
       // ============================================
 
-      const result = socketAuthSchema.safeParse(
-        socket.handshake.auth,
-      );
+      const result = socketAuthSchema.safeParse(socket.handshake.auth);
 
       if (!result.success) {
         next(new Error("Authentication token is required"));
@@ -42,9 +37,7 @@ export const socketAuthMiddleware = (
       let payload;
 
       try {
-        payload = jwtService.verifyAccessToken(
-          result.data.token,
-        );
+        payload = jwtService.verifyAccessToken(result.data.token);
       } catch {
         next(new Error("Invalid or expired access token"));
         return;
@@ -54,16 +47,9 @@ export const socketAuthMiddleware = (
       // VALIDATE CURRENT USER ACCOUNT
       // ============================================
 
-      const user = await userRepository.findById(
-        payload.userId,
-      );
+      const user = await userRepository.findById(payload.userId);
 
-      if (
-        !user ||
-        !user.id ||
-        user.status !== UserStatus.ACTIVE ||
-        !user.isVerified
-      ) {
+      if (!user || !user.id || user.status !== UserStatus.ACTIVE || !user.isVerified) {
         next(new Error("Socket connection is not permitted"));
         return;
       }
@@ -72,10 +58,7 @@ export const socketAuthMiddleware = (
       // VALIDATE CURRENT USER ROLE
       // ============================================
 
-      if (
-        user.role !== UserRole.STUDENT &&
-        user.role !== UserRole.TEACHER
-      ) {
+      if (user.role !== UserRole.STUDENT && user.role !== UserRole.TEACHER) {
         next(new Error("Socket connection is not permitted"));
         return;
       }

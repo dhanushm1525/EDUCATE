@@ -1,20 +1,17 @@
-import type {
-    LiveSessionPagination,
-    LiveSessionPaginationQuery,
-} from "./liveSession";
+import type { LiveSessionPagination, LiveSessionPaginationQuery } from "./liveSession";
 
 // ============================================
 // PUBLIC LIVE SESSION TEACHER
 // ============================================
 
 export interface PublicLiveSessionTeacher {
-    teacherId: string;
+  teacherId: string;
 
-    firstName: string;
+  firstName: string;
 
-    lastName: string;
+  lastName: string;
 
-    profileImageUrl: string | null;
+  profileImageUrl: string | null;
 }
 
 // ============================================
@@ -22,9 +19,9 @@ export interface PublicLiveSessionTeacher {
 // ============================================
 
 export interface PublicLiveSessionCategory {
-    categoryId: string;
+  categoryId: string;
 
-    name: string;
+  name: string;
 }
 
 // ============================================
@@ -32,82 +29,77 @@ export interface PublicLiveSessionCategory {
 // ============================================
 
 export interface PublicLiveSession {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    teacherId: string;
+  teacherId: string;
 
-    categoryId: string;
+  categoryId: string;
 
-    teacher: PublicLiveSessionTeacher | null;
+  teacher: PublicLiveSessionTeacher | null;
 
-    category: PublicLiveSessionCategory | null;
+  category: PublicLiveSessionCategory | null;
 
-    title: string;
+  title: string;
 
-    description: string;
+  description: string;
 
-    thumbnailUrl: string | null;
+  thumbnailUrl: string | null;
 
-    language: string;
+  language: string;
 
-    objectives: string[];
+  objectives: string[];
 
-    requirements: string[];
+  requirements: string[];
 
-    // Monetary values are stored in paise.
+  // Monetary values are stored in paise.
 
-    price: number;
+  price: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    scheduledStartAt: string;
+  scheduledStartAt: string;
 
-    scheduledEndAt: string;
+  scheduledEndAt: string;
 
-    durationMinutes: number;
+  durationMinutes: number;
 
-    maxParticipants: number;
+  maxParticipants: number;
 
-    availableSeats: number;
+  availableSeats: number;
 
-    isSoldOut: boolean;
+  isSoldOut: boolean;
 }
 
 // ============================================
 // PUBLIC LIVE SESSION SORT OPTIONS
 // ============================================
 
-export type PublicLiveSessionSortBy =
-    | "upcoming"
-    | "price_asc"
-    | "price_desc";
+export type PublicLiveSessionSortBy = "upcoming" | "price_asc" | "price_desc";
 
 // ============================================
 // PUBLIC LIVE SESSION FILTERS
 // ============================================
 
-export interface PublicLiveSessionFilters
-    extends LiveSessionPaginationQuery {
+export interface PublicLiveSessionFilters extends LiveSessionPaginationQuery {
+  search?: string;
 
-    search?: string;
+  categoryId?: string;
 
-    categoryId?: string;
+  language?: string;
 
-    language?: string;
+  // Price filters use paise.
 
-    // Price filters use paise.
+  minPrice?: number;
 
-    minPrice?: number;
+  maxPrice?: number;
 
-    maxPrice?: number;
+  scheduledFrom?: string;
 
-    scheduledFrom?: string;
+  scheduledTo?: string;
 
-    scheduledTo?: string;
+  availableSeatsOnly?: boolean;
 
-    availableSeatsOnly?: boolean;
-
-    sortBy?: PublicLiveSessionSortBy;
+  sortBy?: PublicLiveSessionSortBy;
 }
 
 // ============================================
@@ -115,9 +107,9 @@ export interface PublicLiveSessionFilters
 // ============================================
 
 export interface PublicLiveSessionListResult {
-    sessions: PublicLiveSession[];
+  sessions: PublicLiveSession[];
 
-    pagination: LiveSessionPagination;
+  pagination: LiveSessionPagination;
 }
 
 // ============================================
@@ -125,55 +117,46 @@ export interface PublicLiveSessionListResult {
 // ============================================
 
 export type LiveSessionBookingStatus =
-    | "reserved"
-    | "confirmed"
-    | "expired"
-    | "cancelled"
-    | "refund_pending"
-    | "refunded";
+  "reserved" | "confirmed" | "expired" | "cancelled" | "refund_pending" | "refunded";
 
 // ============================================
 // REFUND STATUS
 // ============================================
 
-export type LiveSessionRefundStatus =
-    | "requested"
-    | "processing"
-    | "processed"
-    | "failed";
+export type LiveSessionRefundStatus = "requested" | "processing" | "processed" | "failed";
 
 // ============================================
 // LIVE SESSION BOOKING
 // ============================================
 
 export interface LiveSessionBooking {
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: LiveSessionBookingStatus;
+  status: LiveSessionBookingStatus;
 
-    reservationExpiresAt: string | null;
+  reservationExpiresAt: string | null;
 
-    isReservationExpired: boolean;
+  isReservationExpired: boolean;
 
-    bookedAt: string | null;
+  bookedAt: string | null;
 
-    cancelledAt: string | null;
+  cancelledAt: string | null;
 
-    cancellationReason: string | null;
+  cancellationReason: string | null;
 
-    refundedAt: string | null;
+  refundedAt: string | null;
 
-    createdAt: string;
+  createdAt: string;
 
-    updatedAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -181,31 +164,29 @@ export interface LiveSessionBooking {
 // ============================================
 
 export interface LiveSessionReservation {
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: "reserved";
+  status: "reserved";
 
-    reservationExpiresAt: string;
+  reservationExpiresAt: string;
 
-    alreadyReserved: boolean;
+  alreadyReserved: boolean;
 }
 
 // ============================================
 // MY BOOKING FILTERS
 // ============================================
 
-export interface MyLiveSessionBookingFilters
-    extends LiveSessionPaginationQuery {
-
-    status?: LiveSessionBookingStatus;
+export interface MyLiveSessionBookingFilters extends LiveSessionPaginationQuery {
+  status?: LiveSessionBookingStatus;
 }
 
 // ============================================
@@ -213,9 +194,9 @@ export interface MyLiveSessionBookingFilters
 // ============================================
 
 export interface MyLiveSessionBookingsResult {
-    bookings: LiveSessionBooking[];
+  bookings: LiveSessionBooking[];
 
-    pagination: LiveSessionPagination;
+  pagination: LiveSessionPagination;
 }
 
 // ============================================
@@ -223,7 +204,7 @@ export interface MyLiveSessionBookingsResult {
 // ============================================
 
 export interface CreateLiveSessionCheckoutRequest {
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 }
 
 // ============================================
@@ -231,27 +212,27 @@ export interface CreateLiveSessionCheckoutRequest {
 // ============================================
 
 export interface LiveSessionCheckoutOrder {
-    checkoutIntentId: string;
+  checkoutIntentId: string;
 
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    paymentId: string;
+  paymentId: string;
 
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayKeyId: string;
+  razorpayKeyId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    reservationExpiresAt: string;
+  reservationExpiresAt: string;
 
-    alreadyCreated: boolean;
+  alreadyCreated: boolean;
 }
 
 // ============================================
@@ -259,11 +240,11 @@ export interface LiveSessionCheckoutOrder {
 // ============================================
 
 export interface VerifyLiveSessionPaymentRequest {
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayPaymentId: string;
+  razorpayPaymentId: string;
 
-    razorpaySignature: string;
+  razorpaySignature: string;
 }
 
 // ============================================
@@ -271,39 +252,33 @@ export interface VerifyLiveSessionPaymentRequest {
 // ============================================
 
 interface BaseLiveSessionPaymentResult {
-    paymentId: string;
+  paymentId: string;
 
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    alreadyProcessed: boolean;
+  alreadyProcessed: boolean;
 }
 
 // ============================================
 // PAYMENT CONFIRMED
 // ============================================
 
-export interface ConfirmedLiveSessionPaymentResult
-    extends BaseLiveSessionPaymentResult {
-
-    outcome: "confirmed";
+export interface ConfirmedLiveSessionPaymentResult extends BaseLiveSessionPaymentResult {
+  outcome: "confirmed";
 }
 
 // ============================================
 // PAYMENT REQUIRES REFUND
 // ============================================
 
-export interface RefundRequiredLiveSessionPaymentResult
-    extends BaseLiveSessionPaymentResult {
+export interface RefundRequiredLiveSessionPaymentResult extends BaseLiveSessionPaymentResult {
+  outcome: "refund_pending" | "refunded";
 
-    outcome:
-    | "refund_pending"
-    | "refunded";
+  refundId: string;
 
-    refundId: string;
-
-    refundStatus: LiveSessionRefundStatus;
+  refundStatus: LiveSessionRefundStatus;
 }
 
 // ============================================
@@ -311,17 +286,16 @@ export interface RefundRequiredLiveSessionPaymentResult
 // ============================================
 
 export type VerifyLiveSessionPaymentResult =
-    | ConfirmedLiveSessionPaymentResult
-    | RefundRequiredLiveSessionPaymentResult;
+  ConfirmedLiveSessionPaymentResult | RefundRequiredLiveSessionPaymentResult;
 
 // ============================================
 // CANCEL UNPAID RESERVATION RESULT
 // ============================================
 
 export interface CancelLiveSessionReservationResult {
-    booking: LiveSessionBooking;
+  booking: LiveSessionBooking;
 
-    alreadyReleased: boolean;
+  alreadyReleased: boolean;
 }
 
 // ============================================
@@ -329,9 +303,9 @@ export interface CancelLiveSessionReservationResult {
 // ============================================
 
 export interface CancelLiveSessionBookingRequest {
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    reason: string;
+  reason: string;
 }
 
 // ============================================
@@ -339,51 +313,47 @@ export interface CancelLiveSessionBookingRequest {
 // ============================================
 
 export interface CancelLiveSessionBookingResult {
-    bookingId: string;
+  bookingId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    refundId: string;
+  refundId: string;
 
-    bookingStatus:
-    | "refund_pending"
-    | "refunded";
+  bookingStatus: "refund_pending" | "refunded";
 
-    refundStatus: LiveSessionRefundStatus;
+  refundStatus: LiveSessionRefundStatus;
 
-    alreadyCancelled: boolean;
+  alreadyCancelled: boolean;
 }
 
 // ============================================
 // CLASSROOM ROLE
 // ============================================
 
-export type LiveSessionClassroomRole =
-    | "host"
-    | "participant";
+export type LiveSessionClassroomRole = "host" | "participant";
 
 // ============================================
 // CLASSROOM ACCESS
 // ============================================
 
 export interface LiveSessionClassroomAccess {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    roomId: string;
+  roomId: string;
 
-    title: string;
+  title: string;
 
-    userId: string;
+  userId: string;
 
-    teacherId: string;
+  teacherId: string;
 
-    displayName: string;
+  displayName: string;
 
-    classroomRole: LiveSessionClassroomRole;
+  classroomRole: LiveSessionClassroomRole;
 
-    bookingId: string | null;
+  bookingId: string | null;
 
-    status: "live";
+  status: "live";
 
-    startedAt: string;
+  startedAt: string;
 }

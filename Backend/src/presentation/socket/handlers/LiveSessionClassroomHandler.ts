@@ -24,9 +24,7 @@ export class LiveSessionClassroomHandler {
   constructor(
     private readonly _classroomAccessUseCase: IGetLiveSessionClassroomAccessUseCase,
     private readonly _logger: ILogger,
-    private readonly _beginJoin: (
-      liveSessionId: string,
-    ) => ClassroomJoinAttempt,
+    private readonly _beginJoin: (liveSessionId: string) => ClassroomJoinAttempt,
     private readonly _attendanceTransaction: ILiveSessionAttendanceTransaction,
   ) {}
 
@@ -85,10 +83,7 @@ export class LiveSessionClassroomHandler {
         this._logger.error("Classroom socket operation failed", {
           socketId: socket.id,
           userId: socket.data.userId,
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown classroom operation error",
+          error: error instanceof Error ? error.message : "Unknown classroom operation error",
         });
 
         acknowledgement({
@@ -107,9 +102,7 @@ export class LiveSessionClassroomHandler {
 
     socket.on("classroom:join", (input, acknowledgement) => {
       this.trackOperation(
-        executeOperation(acknowledgement, () =>
-          this.joinClassroom(socket, input),
-        ),
+        executeOperation(acknowledgement, () => this.joinClassroom(socket, input)),
       );
     });
 
@@ -119,9 +112,7 @@ export class LiveSessionClassroomHandler {
 
     socket.on("classroom:leave", (input, acknowledgement) => {
       this.trackOperation(
-        executeOperation(acknowledgement, () =>
-          this.leaveClassroom(socket, input),
-        ),
+        executeOperation(acknowledgement, () => this.leaveClassroom(socket, input)),
       );
     });
 
@@ -140,9 +131,7 @@ export class LiveSessionClassroomHandler {
 
       delete socket.data.classroom;
 
-      this.trackOperation(
-        this.recordAttendanceLeave(membership, leftAt),
-      );
+      this.trackOperation(this.recordAttendanceLeave(membership, leftAt));
 
       this.notifyParticipantLeft(socket, membership);
     });
@@ -152,18 +141,12 @@ export class LiveSessionClassroomHandler {
   // JOIN CLASSROOM
   // ============================================
 
-  private async joinClassroom(
-    socket: EducateSocket,
-    input: unknown,
-  ): Promise<ClassroomJoinResult> {
+  private async joinClassroom(socket: EducateSocket, input: unknown): Promise<ClassroomJoinResult> {
     const liveSessionId = this.validateInput(input);
 
     const existingMembership = socket.data.classroom;
 
-    if (
-      existingMembership &&
-      existingMembership.liveSessionId !== liveSessionId
-    ) {
+    if (existingMembership && existingMembership.liveSessionId !== liveSessionId) {
       throw new AppError(
         "Leave your current classroom before joining another",
         HttpStatusCode.CONFLICT,
@@ -182,10 +165,7 @@ export class LiveSessionClassroomHandler {
       let access;
 
       try {
-        access = await this._classroomAccessUseCase.execute(
-          liveSessionId,
-          socket.data.userId,
-        );
+        access = await this._classroomAccessUseCase.execute(liveSessionId, socket.data.userId);
       } catch (error: unknown) {
         if (socket.data.classroom?.liveSessionId === liveSessionId) {
           await this.leaveCurrentClassroom(socket);
@@ -223,10 +203,7 @@ export class LiveSessionClassroomHandler {
           title: access.title,
           startedAt: access.startedAt,
           participant,
-          participants: this.getRoomParticipants(
-            socket,
-            access.roomId,
-          ),
+          participants: this.getRoomParticipants(socket, access.roomId),
         };
       }
 
@@ -313,10 +290,7 @@ export class LiveSessionClassroomHandler {
         // Close any attendance interval created by an interrupted join.
 
         if (attendanceWriteAttempted) {
-          await this.recordAttendanceLeave(
-            membership,
-            disconnectedAt ?? new Date(),
-          );
+          await this.recordAttendanceLeave(membership, disconnectedAt ?? new Date());
         }
 
         try {
@@ -336,10 +310,7 @@ export class LiveSessionClassroomHandler {
       // NOTIFY EXISTING PARTICIPANTS
       // ============================================
 
-      const participants = this.getRoomParticipants(
-        socket,
-        access.roomId,
-      );
+      const participants = this.getRoomParticipants(socket, access.roomId);
 
       socket.to(access.roomId).emit("classroom:participant-joined", {
         liveSessionId: access.liveSessionId,
@@ -386,10 +357,7 @@ export class LiveSessionClassroomHandler {
     }
 
     if (membership.liveSessionId !== liveSessionId) {
-      throw new AppError(
-        "You are not a member of this classroom",
-        HttpStatusCode.FORBIDDEN,
-      );
+      throw new AppError("You are not a member of this classroom", HttpStatusCode.FORBIDDEN);
     }
 
     await this.leaveCurrentClassroom(socket);
@@ -404,9 +372,7 @@ export class LiveSessionClassroomHandler {
   // REMOVE CURRENT CLASSROOM MEMBERSHIP
   // ============================================
 
-  private async leaveCurrentClassroom(
-    socket: EducateSocket,
-  ): Promise<void> {
+  private async leaveCurrentClassroom(socket: EducateSocket): Promise<void> {
     const membership = socket.data.classroom;
 
     if (!membership) {
@@ -426,10 +392,7 @@ export class LiveSessionClassroomHandler {
 
     delete socket.data.classroom;
 
-    const attendanceOperation = this.recordAttendanceLeave(
-      membership,
-      leftAt,
-    );
+    const attendanceOperation = this.recordAttendanceLeave(membership, leftAt);
 
     try {
       this.notifyParticipantLeft(socket, membership);
@@ -456,10 +419,7 @@ export class LiveSessionClassroomHandler {
         liveSessionId: membership.liveSessionId,
         userId: membership.participant.userId,
         connectionId: membership.attendanceConnectionId,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unknown attendance error",
+        error: error instanceof Error ? error.message : "Unknown attendance error",
       });
     }
   }
@@ -468,10 +428,7 @@ export class LiveSessionClassroomHandler {
   // NOTIFY REMAINING PARTICIPANTS
   // ============================================
 
-  private notifyParticipantLeft(
-    socket: EducateSocket,
-    membership: ClassroomMembership,
-  ): void {
+  private notifyParticipantLeft(socket: EducateSocket, membership: ClassroomMembership): void {
     socket.to(membership.roomId).emit("classroom:participant-left", {
       liveSessionId: membership.liveSessionId,
       participant: membership.participant,
@@ -488,10 +445,7 @@ export class LiveSessionClassroomHandler {
   // RETRIEVE CURRENT ROOM PARTICIPANTS
   // ============================================
 
-  private getRoomParticipants(
-    socket: EducateSocket,
-    roomId: string,
-  ): ClassroomParticipant[] {
+  private getRoomParticipants(socket: EducateSocket, roomId: string): ClassroomParticipant[] {
     const roomSocketIds = socket.nsp.adapter.rooms.get(roomId);
 
     if (!roomSocketIds) {
@@ -528,10 +482,7 @@ export class LiveSessionClassroomHandler {
         this._pendingOperations.delete(operation);
 
         this._logger.error("Unhandled classroom operation failure", {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown classroom operation error",
+          error: error instanceof Error ? error.message : "Unknown classroom operation error",
         });
       },
     );
@@ -551,10 +502,7 @@ export class LiveSessionClassroomHandler {
     const result = classroomSocketSchema.safeParse(input);
 
     if (!result.success) {
-      throw new AppError(
-        "Invalid classroom request",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid classroom request", HttpStatusCode.BAD_REQUEST);
     }
 
     return result.data.liveSessionId.toLowerCase();
@@ -565,14 +513,8 @@ export class LiveSessionClassroomHandler {
   // ============================================
 
   private ensureActiveConnection(socket: EducateSocket): void {
-    if (
-      !socket.connected ||
-      socket.data.tokenExpiresAt <= Date.now()
-    ) {
-      throw new AppError(
-        "Socket connection is no longer authorized",
-        HttpStatusCode.UNAUTHORIZED,
-      );
+    if (!socket.connected || socket.data.tokenExpiresAt <= Date.now()) {
+      throw new AppError("Socket connection is no longer authorized", HttpStatusCode.UNAUTHORIZED);
     }
   }
 
@@ -580,14 +522,9 @@ export class LiveSessionClassroomHandler {
   // VALIDATE CLASSROOM LIFECYCLE
   // ============================================
 
-  private ensureClassroomOpen(
-    joinAttempt: ClassroomJoinAttempt,
-  ): void {
+  private ensureClassroomOpen(joinAttempt: ClassroomJoinAttempt): void {
     if (joinAttempt.isClosed()) {
-      throw new AppError(
-        "This classroom is no longer live",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("This classroom is no longer live", HttpStatusCode.CONFLICT);
     }
   }
 }

@@ -1,8 +1,8 @@
 import { IGetTeacherLiveSessionAttendanceUseCase } from "../../interfaces/liveSession/IGetTeacherLiveSessionAttendanceUseCase";
 
 import {
-    GetTeacherLiveSessionAttendanceDTO,
-    LiveSessionAttendanceListResponseDTO,
+  GetTeacherLiveSessionAttendanceDTO,
+  LiveSessionAttendanceListResponseDTO,
 } from "../../dtos/liveSessions/LiveSessionAttendanceDTO";
 
 import { ILiveSessionAttendanceRepository } from "../../../domain/repositories/liveSessionRepositories/ILiveSessionAttendanceRepository";
@@ -13,83 +13,65 @@ import { LiveSessionValidationService } from "../../services/LiveSessionValidati
 
 import { LiveSessionAttendanceResponseMapper } from "../../mappers/LiveSessionAttendanceResponseMapper";
 
-export class GetTeacherLiveSessionAttendanceUseCase
-    implements IGetTeacherLiveSessionAttendanceUseCase {
-    constructor(
-        private readonly _attendanceRepository: ILiveSessionAttendanceRepository,
+export class GetTeacherLiveSessionAttendanceUseCase implements IGetTeacherLiveSessionAttendanceUseCase {
+  constructor(
+    private readonly _attendanceRepository: ILiveSessionAttendanceRepository,
 
-        private readonly _userRepository: IUserRepository,
+    private readonly _userRepository: IUserRepository,
 
-        private readonly _validationService: LiveSessionValidationService,
-    ) { }
+    private readonly _validationService: LiveSessionValidationService,
+  ) {}
 
-    async execute(
-        liveSessionId: string,
-        teacherId: string,
-        dto: GetTeacherLiveSessionAttendanceDTO,
-    ): Promise<LiveSessionAttendanceListResponseDTO> {
-        // ============================================
-        // VALIDATE PAGINATION
-        // ============================================
+  async execute(
+    liveSessionId: string,
+    teacherId: string,
+    dto: GetTeacherLiveSessionAttendanceDTO,
+  ): Promise<LiveSessionAttendanceListResponseDTO> {
+    // ============================================
+    // VALIDATE PAGINATION
+    // ============================================
 
-        this._validationService.validatePagination(
-            dto.page,
-            dto.limit,
-        );
+    this._validationService.validatePagination(dto.page, dto.limit);
 
-        // ============================================
-        // VALIDATE LIVE SESSION OWNERSHIP
-        // ============================================
+    // ============================================
+    // VALIDATE LIVE SESSION OWNERSHIP
+    // ============================================
 
-        await this._validationService.getOwnedSession(
-            liveSessionId,
-            teacherId,
-        );
+    await this._validationService.getOwnedSession(liveSessionId, teacherId);
 
-        const normalizedSessionId = liveSessionId.toLowerCase();
+    const normalizedSessionId = liveSessionId.toLowerCase();
 
-        // ============================================
-        // RETRIEVE LEARNER ATTENDANCE
-        // ============================================
+    // ============================================
+    // RETRIEVE LEARNER ATTENDANCE
+    // ============================================
 
-        const result = await this._attendanceRepository.findBySessionId(
-            normalizedSessionId,
-            {
-                page: dto.page,
+    const result = await this._attendanceRepository.findBySessionId(normalizedSessionId, {
+      page: dto.page,
 
-                limit: dto.limit,
+      limit: dto.limit,
 
-                isHost: false,
-            },
-        );
+      isHost: false,
+    });
 
-        // ============================================
-        // RETRIEVE PARTICIPANT IDENTITIES
-        // ============================================
+    // ============================================
+    // RETRIEVE PARTICIPANT IDENTITIES
+    // ============================================
 
-        const participantIds = [
-            ...new Set(
-                result.attendance.map(
-                    (attendance) => attendance.userId,
-                ),
-            ),
-        ];
+    const participantIds = [...new Set(result.attendance.map((attendance) => attendance.userId))];
 
-        const participants =
-            participantIds.length > 0
-                ? await this._userRepository.findByIds(participantIds)
-                : [];
+    const participants =
+      participantIds.length > 0 ? await this._userRepository.findByIds(participantIds) : [];
 
-        // ============================================
-        // MAP ATTENDANCE RESPONSE
-        // ============================================
+    // ============================================
+    // MAP ATTENDANCE RESPONSE
+    // ============================================
 
-        return LiveSessionAttendanceResponseMapper.toListDTO(
-            normalizedSessionId,
-            result,
-            participants,
-            dto.page,
-            dto.limit,
-        );
-    }
+    return LiveSessionAttendanceResponseMapper.toListDTO(
+      normalizedSessionId,
+      result,
+      participants,
+      dto.page,
+      dto.limit,
+    );
+  }
 }

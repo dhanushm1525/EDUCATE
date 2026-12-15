@@ -5,27 +5,18 @@ export interface AccessTokenPayload {
   role: UserRole;
 }
 
-export interface VerifiedAccessTokenPayload
-  extends AccessTokenPayload {
+export interface VerifiedAccessTokenPayload extends AccessTokenPayload {
   exp: number;
 }
 
 export interface IJwtService {
-  generateAccessToken(
-    payload: AccessTokenPayload,
-  ): string;
+  generateAccessToken(payload: AccessTokenPayload): string;
 
-  generateRefreshToken(
-    userId: string,
-  ): string;
+  generateRefreshToken(userId: string): string;
 
-  verifyAccessToken(
-    token: string,
-  ): VerifiedAccessTokenPayload;
+  verifyAccessToken(token: string): VerifiedAccessTokenPayload;
 
-  verifyRefreshToken(
-    token: string,
-  ): {
+  verifyRefreshToken(token: string): {
     userId: string;
   };
 }

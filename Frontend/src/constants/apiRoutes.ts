@@ -252,7 +252,6 @@ export const API_ROUTES = {
     settlePayout: (payoutId: string) => `/admin/finance/payouts/${payoutId}/settle`,
   },
 
-
   // ============================================
   // TEACHER LIVE SESSIONS
   // ============================================
@@ -260,25 +259,18 @@ export const API_ROUTES = {
   teacherLiveSessions: {
     base: "/teacher/live-sessions",
 
-    byId: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}`,
+    byId: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}`,
 
-    publish: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/publish`,
+    publish: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/publish`,
 
-    cancel: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/cancel`,
+    cancel: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/cancel`,
 
-    start: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/start`,
+    start: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/start`,
 
-    end: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/end`,
+    end: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/end`,
 
-    attendance: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/attendance`,
+    attendance: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/attendance`,
   },
-
 
   // ============================================
   // PUBLIC LIVE SESSIONS
@@ -287,31 +279,22 @@ export const API_ROUTES = {
   liveSessions: {
     base: "/live-sessions",
 
-    byId: (liveSessionId: string) =>
-      `/live-sessions/${liveSessionId}`,
+    byId: (liveSessionId: string) => `/live-sessions/${liveSessionId}`,
 
-    reserve: (liveSessionId: string) =>
-      `/live-sessions/${liveSessionId}/reserve`,
+    reserve: (liveSessionId: string) => `/live-sessions/${liveSessionId}/reserve`,
 
-    myBookings:
-      "/live-sessions/my-bookings",
+    myBookings: "/live-sessions/my-bookings",
 
-    bookingById: (bookingId: string) =>
-      `/live-sessions/bookings/${bookingId}`,
+    bookingById: (bookingId: string) => `/live-sessions/bookings/${bookingId}`,
 
-    checkout: (bookingId: string) =>
-      `/live-sessions/bookings/${bookingId}/checkout`,
+    checkout: (bookingId: string) => `/live-sessions/bookings/${bookingId}/checkout`,
 
-    verifyPayment: (bookingId: string) =>
-      `/live-sessions/bookings/${bookingId}/verify`,
+    verifyPayment: (bookingId: string) => `/live-sessions/bookings/${bookingId}/verify`,
 
-    cancelReservation: (bookingId: string) =>
-      `/live-sessions/bookings/${bookingId}/reservation`,
+    cancelReservation: (bookingId: string) => `/live-sessions/bookings/${bookingId}/reservation`,
 
-    cancelBooking: (bookingId: string) =>
-      `/live-sessions/bookings/${bookingId}/cancel`,
+    cancelBooking: (bookingId: string) => `/live-sessions/bookings/${bookingId}/cancel`,
 
-    classroomAccess: (liveSessionId: string) =>
-      `/live-sessions/${liveSessionId}/classroom-access`,
+    classroomAccess: (liveSessionId: string) => `/live-sessions/${liveSessionId}/classroom-access`,
   },
 } as const;

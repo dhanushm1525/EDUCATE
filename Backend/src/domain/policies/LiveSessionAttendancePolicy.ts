@@ -4,36 +4,24 @@ interface AttendanceTimeInterval {
 }
 
 export class LiveSessionAttendancePolicy {
-  static calculateIntervalDuration(
-    joinedAt: Date,
-    leftAt: Date,
-  ): number {
+  static calculateIntervalDuration(joinedAt: Date, leftAt: Date): number {
     const start = joinedAt.getTime();
     const end = leftAt.getTime();
 
-    if (
-      !Number.isFinite(start) ||
-      !Number.isFinite(end) ||
-      end < start
-    ) {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
       throw new Error("Invalid attendance interval");
     }
 
     return Math.floor((end - start) / 1000);
   }
 
-  static calculateTotalDuration(
-    intervals: AttendanceTimeInterval[],
-  ): number {
+  static calculateTotalDuration(intervals: AttendanceTimeInterval[]): number {
     const closedIntervals = intervals.flatMap((interval) => {
       if (!interval.leftAt) {
         return [];
       }
 
-      this.calculateIntervalDuration(
-        interval.joinedAt,
-        interval.leftAt,
-      );
+      this.calculateIntervalDuration(interval.joinedAt, interval.leftAt);
 
       return [
         {

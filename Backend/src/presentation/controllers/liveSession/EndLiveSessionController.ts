@@ -1,8 +1,4 @@
-import {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IEndLiveSessionUseCase } from "../../../application/interfaces/liveSession/IEndLiveSessionUseCase";
 
@@ -13,32 +9,21 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class EndLiveSessionController {
-  constructor(
-    private readonly _endLiveSessionUseCase: IEndLiveSessionUseCase,
-  ) {}
+  constructor(private readonly _endLiveSessionUseCase: IEndLiveSessionUseCase) {}
 
-  async handle(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) {
-        throw new AppError(
-          "Unauthorized",
-          HttpStatusCode.UNAUTHORIZED,
-        );
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
       }
 
-      const { liveSessionId } =
-        liveSessionIdParamsSchema.parse(req.params);
+      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
 
-      const result =
-        await this._endLiveSessionUseCase.execute(
-          liveSessionId,
+      const result = await this._endLiveSessionUseCase.execute(
+        liveSessionId,
 
-          req.user.userId,
-        );
+        req.user.userId,
+      );
 
       res.setHeader("Cache-Control", "no-store");
 

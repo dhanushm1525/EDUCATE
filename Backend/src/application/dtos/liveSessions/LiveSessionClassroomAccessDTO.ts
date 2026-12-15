@@ -1,8 +1,6 @@
 import { LiveSessionStatus } from "../../../shared/enums/LiveSessionStatus";
 
-export type LiveSessionClassroomRole =
-  | "host"
-  | "participant";
+export type LiveSessionClassroomRole = "host" | "participant";
 
 export interface LiveSessionClassroomAccessDTO {
   liveSessionId: string;

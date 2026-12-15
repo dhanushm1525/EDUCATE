@@ -75,8 +75,7 @@ const closeHttpServer = async (): Promise<void> => {
     } catch (error: unknown) {
       if (
         !(error instanceof Error) ||
-        (error as NodeJS.ErrnoException).code !==
-        "ERR_SERVER_NOT_RUNNING"
+        (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING"
       ) {
         throw error;
       }

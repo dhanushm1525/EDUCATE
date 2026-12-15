@@ -3,193 +3,142 @@ import { apiClient } from "./apiClient";
 import { API_ROUTES } from "../constants/apiRoutes";
 
 import type {
-    LiveSession,
-    LiveSessionApiResponse,
-    LiveSessionListResult,
-    TeacherLiveSessionFilters,
-    CreateLiveSessionRequest,
-    UpdateLiveSessionRequest,
-    CancelLiveSessionRequest,
-    CancelLiveSessionResult,
-    LiveSessionPaginationQuery,
-    LiveSessionAttendanceListResult,
+  LiveSession,
+  LiveSessionApiResponse,
+  LiveSessionListResult,
+  TeacherLiveSessionFilters,
+  CreateLiveSessionRequest,
+  UpdateLiveSessionRequest,
+  CancelLiveSessionRequest,
+  CancelLiveSessionResult,
+  LiveSessionPaginationQuery,
+  LiveSessionAttendanceListResult,
 } from "../types/liveSession";
 
 export const teacherLiveSessionService = {
-    // ============================================
-    // CREATE LIVE SESSION
-    // ============================================
+  // ============================================
+  // CREATE LIVE SESSION
+  // ============================================
 
-    create: async (
-        payload: CreateLiveSessionRequest,
-    ): Promise<LiveSession> => {
+  create: async (payload: CreateLiveSessionRequest): Promise<LiveSession> => {
+    const response = await apiClient.post<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.base,
+      payload,
+    );
 
-        const response = await apiClient.post<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.base,
-            payload,
-        );
+    return response.data.data;
+  },
 
-        return response.data.data;
-    },
+  // ============================================
+  // GET MY LIVE SESSIONS
+  // ============================================
 
-    // ============================================
-    // GET MY LIVE SESSIONS
-    // ============================================
+  getMine: async (filters: TeacherLiveSessionFilters = {}): Promise<LiveSessionListResult> => {
+    const response = await apiClient.get<LiveSessionApiResponse<LiveSessionListResult>>(
+      API_ROUTES.teacherLiveSessions.base,
+      {
+        params: filters,
+      },
+    );
 
-    getMine: async (
-        filters: TeacherLiveSessionFilters = {},
-    ): Promise<LiveSessionListResult> => {
+    return response.data.data;
+  },
 
-        const response = await apiClient.get<
-            LiveSessionApiResponse<LiveSessionListResult>
-        >(
-            API_ROUTES.teacherLiveSessions.base,
-            {
-                params: filters,
-            },
-        );
+  // ============================================
+  // GET LIVE SESSION DETAILS
+  // ============================================
 
-        return response.data.data;
-    },
+  getById: async (liveSessionId: string): Promise<LiveSession> => {
+    const response = await apiClient.get<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.byId(liveSessionId),
+    );
 
-    // ============================================
-    // GET LIVE SESSION DETAILS
-    // ============================================
+    return response.data.data;
+  },
 
-    getById: async (
-        liveSessionId: string,
-    ): Promise<LiveSession> => {
+  // ============================================
+  // UPDATE LIVE SESSION
+  // ============================================
 
-        const response = await apiClient.get<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.byId(
-                liveSessionId,
-            ),
-        );
+  update: async (
+    liveSessionId: string,
+    payload: UpdateLiveSessionRequest,
+  ): Promise<LiveSession> => {
+    const response = await apiClient.patch<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.byId(liveSessionId),
+      payload,
+    );
 
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 
-    // ============================================
-    // UPDATE LIVE SESSION
-    // ============================================
+  // ============================================
+  // PUBLISH LIVE SESSION
+  // ============================================
 
-    update: async (
-        liveSessionId: string,
-        payload: UpdateLiveSessionRequest,
-    ): Promise<LiveSession> => {
+  publish: async (liveSessionId: string): Promise<LiveSession> => {
+    const response = await apiClient.patch<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.publish(liveSessionId),
+    );
 
-        const response = await apiClient.patch<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.byId(
-                liveSessionId,
-            ),
-            payload,
-        );
+    return response.data.data;
+  },
 
-        return response.data.data;
-    },
+  // ============================================
+  // CANCEL LIVE SESSION
+  // ============================================
 
-    // ============================================
-    // PUBLISH LIVE SESSION
-    // ============================================
+  cancel: async (
+    liveSessionId: string,
+    payload: CancelLiveSessionRequest,
+  ): Promise<CancelLiveSessionResult> => {
+    const response = await apiClient.patch<LiveSessionApiResponse<CancelLiveSessionResult>>(
+      API_ROUTES.teacherLiveSessions.cancel(liveSessionId),
+      payload,
+    );
 
-    publish: async (
-        liveSessionId: string,
-    ): Promise<LiveSession> => {
+    return response.data.data;
+  },
 
-        const response = await apiClient.patch<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.publish(
-                liveSessionId,
-            ),
-        );
+  // ============================================
+  // START LIVE SESSION
+  // ============================================
 
-        return response.data.data;
-    },
+  start: async (liveSessionId: string): Promise<LiveSession> => {
+    const response = await apiClient.patch<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.start(liveSessionId),
+    );
 
-    // ============================================
-    // CANCEL LIVE SESSION
-    // ============================================
+    return response.data.data;
+  },
 
-    cancel: async (
-        liveSessionId: string,
-        payload: CancelLiveSessionRequest,
-    ): Promise<CancelLiveSessionResult> => {
+  // ============================================
+  // END LIVE SESSION
+  // ============================================
 
-        const response = await apiClient.patch<
-            LiveSessionApiResponse<CancelLiveSessionResult>
-        >(
-            API_ROUTES.teacherLiveSessions.cancel(
-                liveSessionId,
-            ),
-            payload,
-        );
+  end: async (liveSessionId: string): Promise<LiveSession> => {
+    const response = await apiClient.patch<LiveSessionApiResponse<LiveSession>>(
+      API_ROUTES.teacherLiveSessions.end(liveSessionId),
+    );
 
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 
-    // ============================================
-    // START LIVE SESSION
-    // ============================================
+  // ============================================
+  // GET LIVE SESSION ATTENDANCE
+  // ============================================
 
-    start: async (
-        liveSessionId: string,
-    ): Promise<LiveSession> => {
-        const response = await apiClient.patch<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.start(
-                liveSessionId,
-            ),
-        );
+  getAttendance: async (
+    liveSessionId: string,
+    query: LiveSessionPaginationQuery = {},
+  ): Promise<LiveSessionAttendanceListResult> => {
+    const response = await apiClient.get<LiveSessionApiResponse<LiveSessionAttendanceListResult>>(
+      API_ROUTES.teacherLiveSessions.attendance(liveSessionId),
+      {
+        params: query,
+      },
+    );
 
-        return response.data.data;
-    },
-
-    // ============================================
-    // END LIVE SESSION
-    // ============================================
-
-    end: async (
-        liveSessionId: string,
-    ): Promise<LiveSession> => {
-        const response = await apiClient.patch<
-            LiveSessionApiResponse<LiveSession>
-        >(
-            API_ROUTES.teacherLiveSessions.end(
-                liveSessionId,
-            ),
-        );
-
-        return response.data.data;
-    },
-
-    // ============================================
-    // GET LIVE SESSION ATTENDANCE
-    // ============================================
-
-    getAttendance: async (
-        liveSessionId: string,
-        query: LiveSessionPaginationQuery = {},
-    ): Promise<LiveSessionAttendanceListResult> => {
-
-        const response = await apiClient.get<
-            LiveSessionApiResponse<LiveSessionAttendanceListResult>
-        >(
-            API_ROUTES.teacherLiveSessions.attendance(
-                liveSessionId,
-            ),
-            {
-                params: query,
-            },
-        );
-
-        return response.data.data;
-    },
+    return response.data.data;
+  },
 };

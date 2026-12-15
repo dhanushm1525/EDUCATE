@@ -16,9 +16,7 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class StartLiveSessionUseCase
-  implements IStartLiveSessionUseCase
-{
+export class StartLiveSessionUseCase implements IStartLiveSessionUseCase {
   constructor(
     private readonly _liveSessionRepository: ILiveSessionRepository,
 
@@ -27,29 +25,18 @@ export class StartLiveSessionUseCase
     private readonly _validationService: LiveSessionValidationService,
   ) {}
 
-  async execute(
-    liveSessionId: string,
-    teacherId: string,
-  ): Promise<LiveSessionResponseDTO> {
+  async execute(liveSessionId: string, teacherId: string): Promise<LiveSessionResponseDTO> {
     // ============================================
     // VALIDATE SESSION OWNERSHIP
     // ============================================
 
-    const session =
-      await this._validationService.getOwnedSession(
-        liveSessionId,
-        teacherId,
-      );
+    const session = await this._validationService.getOwnedSession(liveSessionId, teacherId);
 
     // ============================================
     // HANDLE REPEATED START REQUEST
     // ============================================
 
-    if (
-      session.status === LiveSessionStatus.LIVE &&
-      session.startedAt &&
-      !session.endedAt
-    ) {
+    if (session.status === LiveSessionStatus.LIVE && session.startedAt && !session.endedAt) {
       return LiveSessionResponseMapper.toDTO(session);
     }
 
@@ -58,10 +45,7 @@ export class StartLiveSessionUseCase
     // ============================================
 
     if (!this._statusPolicy.canStart(session.status)) {
-      throw new AppError(
-        "Only scheduled live sessions can be started",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Only scheduled live sessions can be started", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -84,14 +68,13 @@ export class StartLiveSessionUseCase
     // START SESSION
     // ============================================
 
-    const startedSession =
-      await this._liveSessionRepository.start(
-        liveSessionId,
+    const startedSession = await this._liveSessionRepository.start(
+      liveSessionId,
 
-        session.teacherId,
+      session.teacherId,
 
-        session.updatedAt,
-      );
+      session.updatedAt,
+    );
 
     if (!startedSession) {
       throw new AppError(

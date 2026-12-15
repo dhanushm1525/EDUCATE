@@ -25,36 +25,30 @@ import { EducateSocketServer } from "../../presentation/socket/socketTypes";
 // CLASSROOM EVENT HANDLER
 // ============================================
 
-const liveSessionClassroomHandler =
-  new LiveSessionClassroomHandler(
-    getLiveSessionClassroomAccessUseCase,
-    logger,
-    (liveSessionId) =>
-      liveSessionClassroomNotifier.beginJoin(liveSessionId),
-    liveSessionAttendanceTransaction,
-  );
+const liveSessionClassroomHandler = new LiveSessionClassroomHandler(
+  getLiveSessionClassroomAccessUseCase,
+  logger,
+  (liveSessionId) => liveSessionClassroomNotifier.beginJoin(liveSessionId),
+  liveSessionAttendanceTransaction,
+);
 
 // ============================================
 // WEBRTC SIGNALLING HANDLER
 // ============================================
 
-const webRTCSignalingHandler =
-  new WebRTCSignalingHandler(logger);
+const webRTCSignalingHandler = new WebRTCSignalingHandler(logger);
 
 // ============================================
 // CLASSROOM CHAT HANDLER
 // ============================================
 
-const classroomChatHandler =
-  new ClassroomChatHandler(logger);
+const classroomChatHandler = new ClassroomChatHandler(logger);
 
 // ============================================
 // SOCKET SERVER FACTORY
 // ============================================
 
-export const createEducateSocketServer = (
-  httpServer: HttpServer,
-): EducateSocketServer => {
+export const createEducateSocketServer = (httpServer: HttpServer): EducateSocketServer => {
   const io = createSocketServer(
     httpServer,
     env.clientUrl,
@@ -83,7 +77,6 @@ export const createEducateSocketServer = (
 // WAIT FOR PENDING CLASSROOM OPERATIONS
 // ============================================
 
-export const waitForPendingClassroomOperations =
-  async (): Promise<void> => {
-    await liveSessionClassroomHandler.waitForPendingOperations();
-  };
+export const waitForPendingClassroomOperations = async (): Promise<void> => {
+  await liveSessionClassroomHandler.waitForPendingOperations();
+};

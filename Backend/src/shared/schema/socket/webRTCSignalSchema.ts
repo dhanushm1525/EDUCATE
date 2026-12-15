@@ -31,19 +31,9 @@ const iceCandidateSchema = z.strictObject({
 
   sdpMid: z.string().max(256).nullable().optional(),
 
-  sdpMLineIndex: z
-    .number()
-    .int()
-    .min(0)
-    .max(65_535)
-    .nullable()
-    .optional(),
+  sdpMLineIndex: z.number().int().min(0).max(65_535).nullable().optional(),
 
-  usernameFragment: z
-    .string()
-    .max(256)
-    .nullable()
-    .optional(),
+  usernameFragment: z.string().max(256).nullable().optional(),
 });
 
 const iceSignalSchema = z.strictObject({
@@ -56,12 +46,11 @@ const iceSignalSchema = z.strictObject({
 // WEBRTC SIGNAL PAYLOAD
 // ============================================
 
-export const webRTCSignalPayloadSchema =
-  z.discriminatedUnion("type", [
-    offerSchema,
-    answerSchema,
-    iceSignalSchema,
-  ]);
+export const webRTCSignalPayloadSchema = z.discriminatedUnion("type", [
+  offerSchema,
+  answerSchema,
+  iceSignalSchema,
+]);
 
 // ============================================
 // WEBRTC SIGNAL REQUEST
@@ -79,10 +68,6 @@ export const webRTCSignalSchema = z.strictObject({
 // INFERRED TYPES
 // ============================================
 
-export type WebRTCSignalPayload = z.infer<
-  typeof webRTCSignalPayloadSchema
->;
+export type WebRTCSignalPayload = z.infer<typeof webRTCSignalPayloadSchema>;
 
-export type WebRTCSignalInput = z.infer<
-  typeof webRTCSignalSchema
->;
+export type WebRTCSignalInput = z.infer<typeof webRTCSignalSchema>;

@@ -1,7 +1,4 @@
-import {
-  EducateSocket,
-  ClassroomMembership,
-} from "../socketTypes";
+import { EducateSocket, ClassroomMembership } from "../socketTypes";
 
 import { AppError } from "../../../shared/errors/AppError";
 
@@ -20,10 +17,7 @@ export const requireClassroomMembership = (
   // VALIDATE SOCKET AUTHENTICATION
   // ============================================
 
-  if (
-    !socket.connected ||
-    socket.data.tokenExpiresAt <= Date.now()
-  ) {
+  if (!socket.connected || socket.data.tokenExpiresAt <= Date.now()) {
     throw new AppError(
       "Socket connection is no longer authorized",
 
@@ -35,13 +29,11 @@ export const requireClassroomMembership = (
   // VALIDATE CLASSROOM MEMBERSHIP
   // ============================================
 
-  const membership =
-    socket.data.classroom;
+  const membership = socket.data.classroom;
 
   if (
     !membership ||
-    membership.liveSessionId !==
-      liveSessionId.toLowerCase() ||
+    membership.liveSessionId !== liveSessionId.toLowerCase() ||
     !socket.rooms.has(membership.roomId)
   ) {
     throw new AppError(
