@@ -13,6 +13,7 @@ import ResetPasswordPage from "../../pages/auth/ResetPasswordPage";
 
 import CourseDetailsPage from "../../pages/course/CourseDetailsPage";
 import CoursesPage from "../../pages/course/CoursesPage";
+import ExploreLiveSessionsPage from "../../pages/liveSessions/ExploreLiveSessionsPage";
 
 // ============================================
 // STUDENT PAGES
@@ -154,6 +155,7 @@ export function AppRouter() {
         <Route path="/student/become-teacher" element={<BecomeTeacherPage />} />
 
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
+        <Route path="/student/live-sessions" element={<ExploreLiveSessionsPage role="student" />} />
       </Route>
 
       {/* ============================================
@@ -162,6 +164,10 @@ export function AppRouter() {
 
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
+        <Route
+          path="/teacher/explore-live-sessions"
+          element={<ExploreLiveSessionsPage role="teacher" />}
+        />
 
         <Route path="/teacher/profile" element={<TeacherProfilePage />} />
 

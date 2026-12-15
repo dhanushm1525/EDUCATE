@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { LogOut, GraduationCap, Heart } from "lucide-react";
+import { LogOut, GraduationCap, Heart, Video } from "lucide-react";
 
 import { useLogout } from "../../hooks/useLogout";
 import { useAuthStore } from "../../store/authStore";
@@ -71,6 +71,13 @@ export function StudentNavbar() {
 
               <NavLink to="/student/courses" className={navLinkClass}>
                 Explore Courses
+              </NavLink>
+
+              <NavLink to="/student/live-sessions" className={navLinkClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Video size={16} />
+                  Live Sessions
+                </span>
               </NavLink>
 
               <NavLink to="/student/my-courses" className={navLinkClass}>

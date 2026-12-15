@@ -34,6 +34,15 @@ const menuItems = [
     path: "/teacher/explore-courses",
     icon: Search,
   },
+
+  {
+    name: "Explore Live Sessions",
+
+    path: "/teacher/explore-live-sessions",
+
+    icon: Search,
+  },
+
   {
     name: "My Learning",
     path: "/teacher/my-learning",
