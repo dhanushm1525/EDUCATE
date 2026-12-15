@@ -93,8 +93,6 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
 
   router.use("/live-sessions", createLiveSessionBookingRoutes(dependencies));
 
-  router.use("/live-sessions", createPublicLiveSessionRoutes(dependencies));
-
   router.use("/refunds", createRefundRoutes(dependencies));
 
   return router;
