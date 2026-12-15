@@ -75,6 +75,7 @@ import ExploreLiveSessionsPage from "../../pages/liveSessions/ExploreLiveSession
 import PublicLiveSessionDetailsPage from "../../pages/liveSessions/PublicLiveSessionDetailsPage";
 import MyLiveSessionsPage from "../../pages/liveSessions/MyLiveSessionsPage";
 import MyLiveSessionBookingDetailsPage from "../../pages/liveSessions/MyLiveSessionBookingDetailsPage";
+import LiveSessionClassroomPage from "../../pages/liveSessions/LiveSessionClassroomPage";
 
 // ============================================
 // ADMIN PAGES
@@ -165,6 +166,15 @@ export function AppRouter() {
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
 
         {/* ============================================
+    STUDENT LIVE CLASSROOM
+============================================ */}
+
+        <Route
+          path="/student/my-live-sessions/classroom/:liveSessionId"
+          element={<LiveSessionClassroomPage role="student" entryRole="participant" />}
+        />
+
+        {/* ============================================
     STUDENT REFUNDS
 ============================================ */}
 
@@ -199,6 +209,24 @@ export function AppRouter() {
 
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
+
+        {/* ============================================
+    TEACHER HOST CLASSROOM
+============================================ */}
+
+        <Route
+          path="/teacher/live-sessions/:liveSessionId/classroom"
+          element={<LiveSessionClassroomPage role="teacher" entryRole="host" />}
+        />
+
+        {/* ============================================
+    TEACHER PARTICIPANT CLASSROOM
+============================================ */}
+
+        <Route
+          path="/teacher/my-live-sessions/classroom/:liveSessionId"
+          element={<LiveSessionClassroomPage role="teacher" entryRole="participant" />}
+        />
 
         {/* ============================================
     TEACHER REFUNDS

@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  Video,
+  XCircle,
+} from "lucide-react";
 
 import { StudentNavbar } from "../../components/student/StudentNavbar";
 
@@ -318,6 +326,26 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
   };
 
   // ============================================
+  // JOIN LIVE CLASSROOM
+  // ============================================
+
+  const handleJoinClassroom = (): void => {
+    if (
+      !booking ||
+      booking.status !== "confirmed" ||
+      booking.session?.status !== "live" ||
+      hasCancellationOutcome ||
+      mutationLockRef.current ||
+      isMutating ||
+      checkout.hasPendingVerification
+    ) {
+      return;
+    }
+
+    navigate(`${bookingsPath}/classroom/${booking.liveSessionId}`);
+  };
+
+  // ============================================
   // REFRESH BOOKING
   // ============================================
 
@@ -492,7 +520,8 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
       return;
     }
 
-    // Recheck the current cancellation deadline before submission.
+    // Recheck the current cancellation deadline
+    // before submission.
 
     if (!canCancelPaidBooking(booking)) {
       setCancellationError(
@@ -555,8 +584,9 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
 
       addToast(message, "error");
     } finally {
-      // Reload even when the API fails, because cancellation
-      // may have been committed before refund processing failed.
+      // Reload even when the API fails, because
+      // cancellation may have been committed before
+      // refund processing failed.
 
       setRefreshKey((previous) => previous + 1);
 
@@ -656,7 +686,10 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  className="mt-3 text-sm font-semibold text-red-800 underline"
+                  className="
+                    mt-3 text-sm font-semibold
+                    text-red-800 underline
+                  "
                 >
                   Try Again
                 </button>
@@ -672,9 +705,9 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
         <div
           role="alert"
           className="
-            mb-6 rounded-xl border border-red-200
-            bg-red-50 p-4 text-sm text-red-700
-          "
+              mb-6 rounded-xl border border-red-200
+              bg-red-50 p-4 text-sm text-red-700
+            "
         >
           <p>{cancellationError}</p>
 
@@ -738,6 +771,45 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
             {booking && <LiveSessionBookingCard booking={booking} />}
+
+            {/* LIVE CLASSROOM ACCESS */}
+
+            {booking?.status === "confirmed" &&
+              booking.session?.status === "live" &&
+              !hasCancellationOutcome && (
+                <section className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Video size={24} className="mt-0.5 shrink-0 text-indigo-600" />
+
+                      <div>
+                        <h2 className="font-semibold text-indigo-900">Your Session Is Live</h2>
+
+                        <p className="mt-1 text-sm text-indigo-700">
+                          Join the classroom using your confirmed booking.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleJoinClassroom}
+                      disabled={isMutating || checkout.hasPendingVerification}
+                      className="
+                        inline-flex items-center gap-2
+                        rounded-lg bg-indigo-600
+                        px-4 py-2.5 text-sm font-semibold
+                        text-white hover:bg-indigo-700
+                        disabled:cursor-not-allowed
+                        disabled:opacity-50
+                      "
+                    >
+                      <Video size={17} />
+                      Join Classroom
+                    </button>
+                  </div>
+                </section>
+              )}
 
             {/* Unavailable reservation */}
 
