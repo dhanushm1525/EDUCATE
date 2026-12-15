@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Play, UserRound } from "lucide-react";
+import { Play, UserRound, VideoOff } from "lucide-react";
 
 import type { ClassroomRemotePeer } from "../../../services/classroomWebRTC.service";
 
@@ -57,7 +57,15 @@ export default function ClassroomRemoteVideo({ peer }: ClassroomRemoteVideoProps
     connectionState,
 
     errorMessage,
+
+    isRemoteCameraEnabled,
   } = peer;
+
+  // ============================================
+  // REMOTE CAMERA VISIBILITY
+  // ============================================
+
+  const shouldShowVideo = stream !== null && isRemoteCameraEnabled === true;
 
   // ============================================
   // ATTACH REMOTE MEDIA STREAM
@@ -112,20 +120,44 @@ export default function ClassroomRemoteVideo({ peer }: ClassroomRemoteVideoProps
     }
   };
 
+  // ============================================
+  // REMOTE PARTICIPANT MEDIA
+  // ============================================
+
   return (
     <article className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
       {/* Remote media */}
 
       <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-slate-950">
-        {stream ? (
-          <video ref={videoRef} autoPlay playsInline className="h-full w-full object-contain" />
-        ) : (
-          <div className="flex flex-col items-center justify-center p-4">
+        {/* Keep the media element mounted to preserve audio */}
+
+        {stream && (
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            className={`
+              absolute inset-0 h-full w-full object-contain
+              ${shouldShowVideo ? "opacity-100" : "opacity-0"}
+            `}
+          />
+        )}
+
+        {/* Remote camera disabled or unavailable */}
+
+        {!shouldShowVideo && (
+          <div className="flex flex-col items-center justify-center p-4 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-800">
-              <UserRound size={30} className="text-slate-400" />
+              {isRemoteCameraEnabled === false ? (
+                <VideoOff size={30} className="text-slate-400" />
+              ) : (
+                <UserRound size={30} className="text-slate-400" />
+              )}
             </div>
 
-            <p className="mt-3 text-sm text-slate-400">Waiting for remote media</p>
+            <p className="mt-3 text-sm text-slate-400">
+              {isRemoteCameraEnabled === false ? "Camera is off" : "Waiting for remote media"}
+            </p>
           </div>
         )}
 
@@ -141,7 +173,8 @@ export default function ClassroomRemoteVideo({ peer }: ClassroomRemoteVideoProps
               className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
             >
               <Play size={17} />
-              Play Audio and Video
+
+              {shouldShowVideo ? "Play Audio and Video" : "Play Audio"}
             </button>
           </div>
         )}
@@ -151,6 +184,15 @@ export default function ClassroomRemoteVideo({ peer }: ClassroomRemoteVideoProps
         <span className="absolute bottom-3 left-3 rounded-md bg-black/70 px-2.5 py-1.5 text-xs font-medium text-white">
           {participant.displayName}
         </span>
+
+        {/* Remote camera status */}
+
+        {isRemoteCameraEnabled === false && (
+          <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-md bg-black/70 px-2.5 py-1.5 text-xs font-medium text-slate-300">
+            <VideoOff size={14} />
+            Camera Off
+          </span>
+        )}
       </div>
 
       {/* Connection details */}
@@ -164,6 +206,8 @@ export default function ClassroomRemoteVideo({ peer }: ClassroomRemoteVideoProps
           {CONNECTION_STATUS_LABELS[connectionState]}
         </span>
       </div>
+
+      {/* Remote connection errors */}
 
       {errorMessage && (
         <p role="alert" className="border-t border-slate-800 px-4 py-3 text-xs text-red-400">

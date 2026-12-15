@@ -12,6 +12,9 @@ const MAX_PENDING_CANDIDATES = 256;
 
 const MAX_PENDING_SIGNALS = 512;
 
+const MEDIA_STATE_CHANNEL_LABEL =
+    "classroom-media-state";
+
 // ============================================
 // PEER CONNECTION CONFIGURATION
 // ============================================
@@ -35,6 +38,8 @@ export interface ClassroomRemotePeer {
 
     connectionState: RTCPeerConnectionState;
 
+    isRemoteCameraEnabled: boolean;
+
     errorMessage: string | null;
 }
 
@@ -48,6 +53,10 @@ interface ClassroomPeer {
     pendingCandidates: WebRTCIceCandidate[];
 
     operations: Promise<void>;
+
+    mediaStateChannel: RTCDataChannel | null;
+
+    isRemoteCameraEnabled: boolean;
 
     errorMessage: string | null;
 }
@@ -107,7 +116,8 @@ export class ClassroomWebRTCService {
 
         this.liveSessionId = liveSessionId;
 
-        this.currentParticipant = currentParticipant;
+        this.currentParticipant =
+            currentParticipant;
 
         this.onPeersChanged = onPeersChanged;
 
@@ -160,7 +170,8 @@ export class ClassroomWebRTCService {
         // ============================================
 
         if (
-            this.currentParticipant.classroomRole === "host"
+            this.currentParticipant.classroomRole ===
+            "host"
         ) {
             for (
                 const participant of this.participants.values()
@@ -230,6 +241,10 @@ export class ClassroomWebRTCService {
 
                 operations: Promise.resolve(),
 
+                mediaStateChannel: null,
+
+                isRemoteCameraEnabled: false,
+
                 errorMessage: null,
             };
 
@@ -238,6 +253,34 @@ export class ClassroomWebRTCService {
 
                 peer,
             );
+
+            // ============================================
+            // RECEIVE MEDIA STATE DATA CHANNEL
+            // ============================================
+
+            connection.ondatachannel = (event) => {
+                if (
+                    !this.isPeerActive(peer) ||
+
+                    this.currentParticipant.classroomRole !==
+                    "participant" ||
+
+                    event.channel.label !==
+                    MEDIA_STATE_CHANNEL_LABEL ||
+
+                    peer.mediaStateChannel
+                ) {
+                    event.channel.close();
+
+                    return;
+                }
+
+                this.bindMediaStateChannel(
+                    peer,
+
+                    event.channel,
+                );
+            };
 
             // ============================================
             // SEND LOCAL ICE CANDIDATE
@@ -275,7 +318,11 @@ export class ClassroomWebRTCService {
                             candidate.usernameFragment ?? null,
                     },
                 }).catch((error: unknown) => {
-                    this.reportPeerError(peer, error);
+                    this.reportPeerError(
+                        peer,
+
+                        error,
+                    );
                 });
             };
 
@@ -291,10 +338,11 @@ export class ClassroomWebRTCService {
                 const tracks =
                     peer.remoteStream?.getTracks() ?? [];
 
-                const updatedTracks = tracks.filter(
-                    (track) =>
-                        track.id !== event.track.id,
-                );
+                const updatedTracks =
+                    tracks.filter(
+                        (track) =>
+                            track.id !== event.track.id,
+                    );
 
                 peer.remoteStream = new MediaStream([
                     ...updatedTracks,
@@ -315,7 +363,8 @@ export class ClassroomWebRTCService {
                 }
 
                 if (
-                    connection.connectionState === "failed"
+                    connection.connectionState ===
+                    "failed"
                 ) {
                     peer.errorMessage =
                         "Media connection failed. Please rejoin the classroom.";
@@ -354,7 +403,27 @@ export class ClassroomWebRTCService {
             return;
         }
 
-        const connection = peer.connection;
+        const connection =
+            peer.connection;
+
+        // ============================================
+        // CREATE MEDIA STATE DATA CHANNEL
+        // ============================================
+
+        const mediaStateChannel =
+            connection.createDataChannel(
+                MEDIA_STATE_CHANNEL_LABEL,
+
+                {
+                    ordered: true,
+                },
+            );
+
+        this.bindMediaStateChannel(
+            peer,
+
+            mediaStateChannel,
+        );
 
         // ============================================
         // RESERVE AUDIO AND VIDEO TRANSCEIVERS
@@ -395,6 +464,143 @@ export class ClassroomWebRTCService {
 
             sdp,
         });
+    }
+
+    // ============================================
+    // BIND MEDIA STATE DATA CHANNEL
+    // ============================================
+
+    private bindMediaStateChannel(
+        peer: ClassroomPeer,
+
+        channel: RTCDataChannel,
+    ): void {
+        peer.mediaStateChannel = channel;
+
+        // ============================================
+        // SYNCHRONIZE INITIAL CAMERA STATE
+        // ============================================
+
+        channel.onopen = () => {
+            this.sendCameraState(peer);
+        };
+
+        // ============================================
+        // RECEIVE REMOTE CAMERA STATE
+        // ============================================
+
+        channel.onmessage = (event) => {
+            if (!this.isPeerActive(peer)) {
+                return;
+            }
+
+            if (
+                typeof event.data !== "string" ||
+
+                event.data.length > 256
+            ) {
+                return;
+            }
+
+            try {
+                const payload: unknown =
+                    JSON.parse(event.data);
+
+                if (
+                    typeof payload !== "object" ||
+
+                    payload === null ||
+
+                    !("type" in payload) ||
+
+                    payload.type !== "camera-state" ||
+
+                    !("enabled" in payload) ||
+
+                    typeof payload.enabled !== "boolean"
+                ) {
+                    return;
+                }
+
+                peer.isRemoteCameraEnabled =
+                    payload.enabled;
+
+                this.publishPeers();
+            } catch {
+                // Ignore malformed media state messages.
+            }
+        };
+
+        // ============================================
+        // HANDLE DATA CHANNEL CLOSURE
+        // ============================================
+
+        channel.onclose = () => {
+            if (!this.isPeerActive(peer)) {
+                return;
+            }
+
+            peer.isRemoteCameraEnabled = false;
+
+            this.publishPeers();
+        };
+
+        // Handle channels that are already open.
+
+        if (channel.readyState === "open") {
+            this.sendCameraState(peer);
+        }
+    }
+
+    // ============================================
+    // SEND CURRENT CAMERA STATE
+    // ============================================
+
+    private sendCameraState(
+        peer: ClassroomPeer,
+    ): void {
+        if (!this.isPeerActive(peer)) {
+            return;
+        }
+
+        const channel =
+            peer.mediaStateChannel;
+
+        if (
+            !channel ||
+
+            channel.readyState !== "open"
+        ) {
+            return;
+        }
+
+        const isCameraEnabled =
+            peer.connection
+                .getSenders()
+                .some(
+                    (sender) =>
+                        sender.track?.kind === "video" &&
+
+                        sender.track.readyState === "live" &&
+
+                        sender.track.enabled,
+                );
+
+        try {
+            channel.send(
+                JSON.stringify({
+                    type: "camera-state",
+
+                    enabled: isCameraEnabled,
+                }),
+            );
+        } catch (error: unknown) {
+            this.reportPeerError(
+                peer,
+
+                error,
+            );
+        }
     }
 
     // ============================================
@@ -468,7 +674,8 @@ export class ClassroomWebRTCService {
 
         signal: WebRTCSignalPayload,
     ): Promise<void> {
-        const connection = peer.connection;
+        const connection =
+            peer.connection;
 
         switch (signal.type) {
             // ============================================
@@ -492,7 +699,7 @@ export class ClassroomWebRTCService {
                     sdp: signal.sdp,
                 });
 
-                // Configure the participant's media channels.
+                // Configure participant media channels.
 
                 for (
                     const transceiver of connection.getTransceivers()
@@ -673,6 +880,12 @@ export class ClassroomWebRTCService {
                 );
             }
         }
+
+        // ============================================
+        // SYNCHRONIZE CAMERA STATE AFTER TRACK UPDATE
+        // ============================================
+
+        this.sendCameraState(peer);
     }
 
     // ============================================
@@ -803,14 +1016,20 @@ export class ClassroomWebRTCService {
                 this.peers.values(),
 
                 (peer): ClassroomRemotePeer => ({
-                    participant: peer.participant,
+                    participant:
+                        peer.participant,
 
-                    stream: peer.remoteStream,
+                    stream:
+                        peer.remoteStream,
 
                     connectionState:
                         peer.connection.connectionState,
 
-                    errorMessage: peer.errorMessage,
+                    isRemoteCameraEnabled:
+                        peer.isRemoteCameraEnabled,
+
+                    errorMessage:
+                        peer.errorMessage,
                 }),
             ),
         );
@@ -832,6 +1051,10 @@ export class ClassroomWebRTCService {
 
         this.peers.delete(socketId);
 
+        // ============================================
+        // REMOVE PEER EVENT HANDLERS
+        // ============================================
+
         peer.connection.onicecandidate = null;
 
         peer.connection.ontrack = null;
@@ -839,11 +1062,38 @@ export class ClassroomWebRTCService {
         peer.connection.onconnectionstatechange =
             null;
 
+        peer.connection.ondatachannel = null;
+
+        // ============================================
+        // CLOSE MEDIA STATE DATA CHANNEL
+        // ============================================
+
+        const channel =
+            peer.mediaStateChannel;
+
+        if (channel) {
+            channel.onopen = null;
+
+            channel.onmessage = null;
+
+            channel.onclose = null;
+
+            channel.close();
+
+            peer.mediaStateChannel = null;
+        }
+
+        // ============================================
+        // RELEASE PEER RESOURCES
+        // ============================================
+
         peer.pendingCandidates.length = 0;
 
         peer.connection.close();
 
         peer.remoteStream = null;
+
+        peer.isRemoteCameraEnabled = false;
     }
 
     // ============================================
