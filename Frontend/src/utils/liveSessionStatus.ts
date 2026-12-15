@@ -27,3 +27,17 @@ export function canPublishLiveSession(
 ): boolean {
   return session.status === "draft";
 }
+
+// ============================================
+// CANCELLATION ELIGIBILITY
+// ============================================
+
+export function canCancelLiveSession(
+  session: LiveSession,
+): boolean {
+  return (
+    session.status === "draft" ||
+    session.status === "scheduled" ||
+    session.status === "live"
+  );
+}

@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
-import { ArrowLeft, Pencil, Send, RefreshCw, AlertCircle } from "lucide-react";
+import { ArrowLeft, Pencil, Send, RefreshCw, AlertCircle, XCircle } from "lucide-react";
 
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
 import LiveSessionDetails from "../../components/teacher/liveSessions/LiveSessionDetails";
 
 import LiveSessionStatusBadge from "../../components/teacher/liveSessions/LiveSessionStatusBadge";
+
+import CancelLiveSessionModal from "../../components/teacher/liveSessions/CancelLiveSessionModal";
+
+import LiveSessionRefundSummary from "../../components/teacher/liveSessions/LiveSessionRefundSummary";
 
 import { Button } from "../../components/common/ui/Button";
 
@@ -24,9 +28,13 @@ import { useToastStore } from "../../store/toastStore";
 
 import { getApiErrorMessage } from "../../utils/apiError";
 
-import { canEditLiveSession, canPublishLiveSession } from "../../utils/liveSessionStatus";
+import {
+  canEditLiveSession,
+  canPublishLiveSession,
+  canCancelLiveSession,
+} from "../../utils/liveSessionStatus";
 
-import type { LiveSession } from "../../types/liveSession";
+import type { LiveSession, CancelLiveSessionResult } from "../../types/liveSession";
 
 // ============================================
 // PAGE LOAD STATE
@@ -53,12 +61,16 @@ export default function TeacherLiveSessionDetailsPage() {
 }
 
 // ============================================
-// DETAILS PAGE CONTENT
+// PAGE CONTENT PROPS
 // ============================================
 
 interface TeacherLiveSessionDetailsContentProps {
   liveSessionId?: string;
 }
+
+// ============================================
+// DETAILS PAGE CONTENT
+// ============================================
 
 function TeacherLiveSessionDetailsContent({
   liveSessionId,
@@ -71,13 +83,31 @@ function TeacherLiveSessionDetailsContent({
 
   const [loadState, setLoadState] = useState<LiveSessionDetailsLoadState | null>(null);
 
+  // PUBLISH STATE
+
   const [showPublishModal, setShowPublishModal] = useState(false);
 
   const [isPublishing, setIsPublishing] = useState(false);
 
   const [publishError, setPublishError] = useState<string | null>(null);
 
-  const publishLock = useRef(false);
+  // CANCELLATION STATE
+
+  const [showCancelModal, setShowCancelModal] = useState(false);
+
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const [cancellationResult, setCancellationResult] = useState<CancelLiveSessionResult | null>(
+    null,
+  );
+
+  // PREVENT CONCURRENT SESSION MUTATIONS
+
+  const mutationLock = useRef(false);
+
+  const isMutating = isPublishing || isCancelling;
 
   const requestKey = `${liveSessionId ?? ""}:${refreshKey}`;
 
@@ -149,11 +179,15 @@ function TeacherLiveSessionDetailsContent({
   // ============================================
 
   const handleBack = (): void => {
+    if (mutationLock.current) {
+      return;
+    }
+
     navigate("/teacher/live-sessions");
   };
 
   const handleEdit = (): void => {
-    if (!session || !canEditLiveSession(session)) {
+    if (!session || !canEditLiveSession(session) || mutationLock.current) {
       return;
     }
 
@@ -165,7 +199,7 @@ function TeacherLiveSessionDetailsContent({
   // ============================================
 
   const handleRefresh = (): void => {
-    if (publishLock.current) {
+    if (mutationLock.current) {
       return;
     }
 
@@ -177,7 +211,7 @@ function TeacherLiveSessionDetailsContent({
   // ============================================
 
   const handleOpenPublishModal = (): void => {
-    if (!session || !canPublishLiveSession(session)) {
+    if (!session || !canPublishLiveSession(session) || mutationLock.current) {
       return;
     }
 
@@ -187,7 +221,7 @@ function TeacherLiveSessionDetailsContent({
   };
 
   const handleClosePublishModal = (): void => {
-    if (publishLock.current) {
+    if (mutationLock.current) {
       return;
     }
 
@@ -201,11 +235,11 @@ function TeacherLiveSessionDetailsContent({
   // ============================================
 
   const handlePublish = async (): Promise<void> => {
-    if (!session || !canPublishLiveSession(session) || publishLock.current) {
+    if (!session || !canPublishLiveSession(session) || mutationLock.current) {
       return;
     }
 
-    publishLock.current = true;
+    mutationLock.current = true;
 
     setIsPublishing(true);
 
@@ -228,9 +262,84 @@ function TeacherLiveSessionDetailsContent({
     } catch (error: unknown) {
       setPublishError(getApiErrorMessage(error));
     } finally {
-      publishLock.current = false;
+      mutationLock.current = false;
 
       setIsPublishing(false);
+    }
+  };
+
+  // ============================================
+  // CANCEL MODAL
+  // ============================================
+
+  const handleOpenCancelModal = (): void => {
+    if (!session || !canCancelLiveSession(session) || mutationLock.current || cancellationResult) {
+      return;
+    }
+
+    setCancelError(null);
+
+    setShowCancelModal(true);
+  };
+
+  const handleCloseCancelModal = (): void => {
+    if (mutationLock.current) {
+      return;
+    }
+
+    setShowCancelModal(false);
+
+    setCancelError(null);
+  };
+
+  // ============================================
+  // CANCEL LIVE SESSION
+  // ============================================
+
+  const handleCancel = async (reason: string): Promise<void> => {
+    if (!session || !canCancelLiveSession(session) || mutationLock.current || cancellationResult) {
+      return;
+    }
+
+    mutationLock.current = true;
+
+    setIsCancelling(true);
+
+    setCancelError(null);
+
+    try {
+      const result = await teacherLiveSessionService.cancel(
+        session.liveSessionId,
+
+        {
+          reason,
+        },
+      );
+
+      // Preserve the refund summary returned
+      // by the cancellation operation.
+
+      setCancellationResult(result);
+
+      setShowCancelModal(false);
+
+      addToast(
+        result.alreadyCancelled
+          ? "Live session is already cancelled"
+          : "Live session cancelled successfully",
+        result.alreadyCancelled ? "info" : "success",
+      );
+
+      // Retrieve the authoritative updated
+      // session from the backend.
+
+      setRefreshKey((previous) => previous + 1);
+    } catch (error: unknown) {
+      setCancelError(getApiErrorMessage(error));
+    } finally {
+      mutationLock.current = false;
+
+      setIsCancelling(false);
     }
   };
 
@@ -244,18 +353,13 @@ function TeacherLiveSessionDetailsContent({
         {/* NAVIGATION */}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button type="button" variant="ghost" onClick={handleBack} disabled={isPublishing}>
+          <Button type="button" variant="ghost" onClick={handleBack} disabled={isMutating}>
             <ArrowLeft size={18} />
             Back to Live Sessions
           </Button>
 
           {session && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleRefresh}
-              disabled={isPublishing}
-            >
+            <Button type="button" variant="secondary" onClick={handleRefresh} disabled={isMutating}>
               <RefreshCw size={16} />
               Refresh
             </Button>
@@ -265,6 +369,10 @@ function TeacherLiveSessionDetailsContent({
         {/* INVALID SESSION ID */}
 
         {!hasValidSessionId && <ErrorState message="Invalid live session identifier." />}
+
+        {/* REFUND SUMMARY */}
+
+        {cancellationResult && <LiveSessionRefundSummary result={cancellationResult} />}
 
         {/* LOADING */}
 
@@ -281,9 +389,7 @@ function TeacherLiveSessionDetailsContent({
             <section className="rounded-xl border border-slate-800 bg-slate-900 p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <div>
-                    <LiveSessionStatusBadge status={session.status} />
-                  </div>
+                  <LiveSessionStatusBadge status={session.status} />
 
                   <h1 className="mt-4 wrap-break-word text-2xl font-bold text-white">
                     {session.title}
@@ -297,26 +403,46 @@ function TeacherLiveSessionDetailsContent({
 
               {/* SESSION ACTIONS */}
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                {canEditLiveSession(session) && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleEdit}
-                    disabled={isPublishing}
-                  >
-                    <Pencil size={16} />
-                    Edit Session
-                  </Button>
-                )}
+              {!cancellationResult && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {/* EDIT SESSION */}
 
-                {canPublishLiveSession(session) && (
-                  <Button type="button" onClick={handleOpenPublishModal} disabled={isPublishing}>
-                    <Send size={16} />
-                    Publish Session
-                  </Button>
-                )}
-              </div>
+                  {canEditLiveSession(session) && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleEdit}
+                      disabled={isMutating}
+                    >
+                      <Pencil size={16} />
+                      Edit Session
+                    </Button>
+                  )}
+
+                  {/* PUBLISH SESSION */}
+
+                  {canPublishLiveSession(session) && (
+                    <Button type="button" onClick={handleOpenPublishModal} disabled={isMutating}>
+                      <Send size={16} />
+                      Publish Session
+                    </Button>
+                  )}
+
+                  {/* CANCEL SESSION */}
+
+                  {canCancelLiveSession(session) && (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={handleOpenCancelModal}
+                      disabled={isMutating}
+                    >
+                      <XCircle size={16} />
+                      Cancel Session
+                    </Button>
+                  )}
+                </div>
+              )}
 
               {/* DRAFT INFORMATION */}
 
@@ -379,7 +505,7 @@ function TeacherLiveSessionDetailsContent({
               type="button"
               variant="secondary"
               onClick={handleClosePublishModal}
-              disabled={isPublishing}
+              disabled={isMutating}
             >
               Back
             </Button>
@@ -387,7 +513,7 @@ function TeacherLiveSessionDetailsContent({
             <Button
               type="button"
               loading={isPublishing}
-              disabled={!session || !canPublishLiveSession(session)}
+              disabled={!session || !canPublishLiveSession(session) || isMutating}
               onClick={() => {
                 void handlePublish();
               }}
@@ -399,6 +525,20 @@ function TeacherLiveSessionDetailsContent({
           </div>
         </div>
       </Modal>
+
+      {/* ============================================
+          CANCELLATION CONFIRMATION MODAL
+      ============================================ */}
+
+      {showCancelModal && session && (
+        <CancelLiveSessionModal
+          session={session}
+          isCancelling={isCancelling}
+          error={cancelError}
+          onClose={handleCloseCancelModal}
+          onConfirm={handleCancel}
+        />
+      )}
     </TeacherLayout>
   );
 }
