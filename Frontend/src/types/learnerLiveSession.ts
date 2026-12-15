@@ -1,5 +1,5 @@
 import type { LiveSessionPagination, LiveSessionPaginationQuery } from "./liveSession";
-
+import type { LiveSessionStatus } from "./liveSession";
 // ============================================
 // PUBLIC LIVE SESSION TEACHER
 // ============================================
@@ -194,7 +194,7 @@ export interface MyLiveSessionBookingFilters extends LiveSessionPaginationQuery 
 // ============================================
 
 export interface MyLiveSessionBookingsResult {
-  bookings: LiveSessionBooking[];
+  bookings: MyLiveSessionBooking[];
 
   pagination: LiveSessionPagination;
 }
@@ -356,4 +356,40 @@ export interface LiveSessionClassroomAccess {
   status: "live";
 
   startedAt: string;
+}
+
+
+// ============================================
+// BOOKED LIVE SESSION SUMMARY
+// ============================================
+
+export interface BookedLiveSessionSummary {
+  liveSessionId: string;
+
+  teacherId: string;
+
+  teacherName: string | null;
+
+  title: string;
+
+  language: string;
+
+  scheduledStartAt: string;
+
+  scheduledEndAt: string;
+
+  durationMinutes: number;
+
+  status: LiveSessionStatus;
+}
+
+// ============================================
+// ENRICHED LEARNER BOOKING
+// ============================================
+
+export interface MyLiveSessionBooking
+  extends LiveSessionBooking {
+  hasCheckoutIntent: boolean;
+
+  session: BookedLiveSessionSummary | null;
 }

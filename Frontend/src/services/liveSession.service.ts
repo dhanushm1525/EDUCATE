@@ -2,18 +2,19 @@ import { apiClient } from "./apiClient";
 
 import { API_ROUTES } from "../constants/apiRoutes";
 
-import type { LiveSessionApiResponse } from "../types/liveSession";
+import type {
+  LiveSessionApiResponse,
+  LiveSessionPagination,
+} from "../types/liveSession";
 
 import type {
   PublicLiveSession,
   PublicLiveSessionFilters,
-  PublicLiveSessionListResult,
-  LiveSessionReservation,
-  LiveSessionBooking,
+  MyLiveSessionBooking,
   MyLiveSessionBookingFilters,
-  MyLiveSessionBookingsResult,
-  CreateLiveSessionCheckoutRequest,
+  LiveSessionReservation,
   LiveSessionCheckoutOrder,
+  CreateLiveSessionCheckoutRequest,
   VerifyLiveSessionPaymentRequest,
   VerifyLiveSessionPaymentResult,
   CancelLiveSessionReservationResult,
@@ -24,19 +25,25 @@ import type {
 
 export const liveSessionService = {
   // ============================================
-  // DISCOVER PUBLISHED LIVE SESSIONS
+  // GET PUBLISHED LIVE SESSIONS
   // ============================================
 
-  getPublished: async (
+  async getPublished(
     filters: PublicLiveSessionFilters = {},
-  ): Promise<PublicLiveSessionListResult> => {
-    const response = await apiClient.get<LiveSessionApiResponse<PublicLiveSessionListResult>>(
-      API_ROUTES.liveSessions.base,
+  ): Promise<{
+    sessions: PublicLiveSession[];
 
-      {
-        params: filters,
-      },
-    );
+    pagination: LiveSessionPagination;
+  }> {
+    const response = await apiClient.get<
+      LiveSessionApiResponse<{
+        sessions: PublicLiveSession[];
+
+        pagination: LiveSessionPagination;
+      }>
+    >(API_ROUTES.liveSessions.base, {
+      params: filters,
+    });
 
     return response.data.data;
   },
@@ -45,8 +52,12 @@ export const liveSessionService = {
   // GET PUBLISHED LIVE SESSION DETAILS
   // ============================================
 
-  getPublishedById: async (liveSessionId: string): Promise<PublicLiveSession> => {
-    const response = await apiClient.get<LiveSessionApiResponse<PublicLiveSession>>(
+  async getPublishedById(
+    liveSessionId: string,
+  ): Promise<PublicLiveSession> {
+    const response = await apiClient.get<
+      LiveSessionApiResponse<PublicLiveSession>
+    >(
       API_ROUTES.liveSessions.byId(liveSessionId),
     );
 
@@ -54,11 +65,15 @@ export const liveSessionService = {
   },
 
   // ============================================
-  // RESERVE A LIVE SESSION SEAT
+  // RESERVE LIVE SESSION
   // ============================================
 
-  reserve: async (liveSessionId: string): Promise<LiveSessionReservation> => {
-    const response = await apiClient.post<LiveSessionApiResponse<LiveSessionReservation>>(
+  async reserve(
+    liveSessionId: string,
+  ): Promise<LiveSessionReservation> {
+    const response = await apiClient.post<
+      LiveSessionApiResponse<LiveSessionReservation>
+    >(
       API_ROUTES.liveSessions.reserve(liveSessionId),
     );
 
@@ -69,10 +84,20 @@ export const liveSessionService = {
   // GET MY LIVE SESSION BOOKINGS
   // ============================================
 
-  getMyBookings: async (
+  async getMyBookings(
     filters: MyLiveSessionBookingFilters = {},
-  ): Promise<MyLiveSessionBookingsResult> => {
-    const response = await apiClient.get<LiveSessionApiResponse<MyLiveSessionBookingsResult>>(
+  ): Promise<{
+    bookings: MyLiveSessionBooking[];
+
+    pagination: LiveSessionPagination;
+  }> {
+    const response = await apiClient.get<
+      LiveSessionApiResponse<{
+        bookings: MyLiveSessionBooking[];
+
+        pagination: LiveSessionPagination;
+      }>
+    >(
       API_ROUTES.liveSessions.myBookings,
 
       {
@@ -87,8 +112,12 @@ export const liveSessionService = {
   // GET MY BOOKING DETAILS
   // ============================================
 
-  getBookingById: async (bookingId: string): Promise<LiveSessionBooking> => {
-    const response = await apiClient.get<LiveSessionApiResponse<LiveSessionBooking>>(
+  async getBookingById(
+    bookingId: string,
+  ): Promise<MyLiveSessionBooking> {
+    const response = await apiClient.get<
+      LiveSessionApiResponse<MyLiveSessionBooking>
+    >(
       API_ROUTES.liveSessions.bookingById(bookingId),
     );
 
@@ -99,12 +128,14 @@ export const liveSessionService = {
   // CREATE LIVE SESSION CHECKOUT ORDER
   // ============================================
 
-  createCheckoutOrder: async (
+  async createCheckoutOrder(
     bookingId: string,
 
     payload: CreateLiveSessionCheckoutRequest,
-  ): Promise<LiveSessionCheckoutOrder> => {
-    const response = await apiClient.post<LiveSessionApiResponse<LiveSessionCheckoutOrder>>(
+  ): Promise<LiveSessionCheckoutOrder> {
+    const response = await apiClient.post<
+      LiveSessionApiResponse<LiveSessionCheckoutOrder>
+    >(
       API_ROUTES.liveSessions.checkout(bookingId),
 
       payload,
@@ -117,12 +148,14 @@ export const liveSessionService = {
   // VERIFY LIVE SESSION PAYMENT
   // ============================================
 
-  verifyPayment: async (
+  async verifyPayment(
     bookingId: string,
 
     payload: VerifyLiveSessionPaymentRequest,
-  ): Promise<VerifyLiveSessionPaymentResult> => {
-    const response = await apiClient.post<LiveSessionApiResponse<VerifyLiveSessionPaymentResult>>(
+  ): Promise<VerifyLiveSessionPaymentResult> {
+    const response = await apiClient.post<
+      LiveSessionApiResponse<VerifyLiveSessionPaymentResult>
+    >(
       API_ROUTES.liveSessions.verifyPayment(bookingId),
 
       payload,
@@ -132,14 +165,14 @@ export const liveSessionService = {
   },
 
   // ============================================
-  // CANCEL UNPAID RESERVATION
+  // RELEASE UNPAID RESERVATION
   // ============================================
 
-  cancelReservation: async (
+  async cancelReservation(
     bookingId: string,
 
     reservationAttemptId: string,
-  ): Promise<CancelLiveSessionReservationResult> => {
+  ): Promise<CancelLiveSessionReservationResult> {
     const response = await apiClient.delete<
       LiveSessionApiResponse<CancelLiveSessionReservationResult>
     >(
@@ -156,15 +189,17 @@ export const liveSessionService = {
   },
 
   // ============================================
-  // CANCEL PAID LIVE SESSION BOOKING
+  // CANCEL PAID BOOKING
   // ============================================
 
-  cancelBooking: async (
+  async cancelBooking(
     bookingId: string,
 
     payload: CancelLiveSessionBookingRequest,
-  ): Promise<CancelLiveSessionBookingResult> => {
-    const response = await apiClient.post<LiveSessionApiResponse<CancelLiveSessionBookingResult>>(
+  ): Promise<CancelLiveSessionBookingResult> {
+    const response = await apiClient.post<
+      LiveSessionApiResponse<CancelLiveSessionBookingResult>
+    >(
       API_ROUTES.liveSessions.cancelBooking(bookingId),
 
       payload,
@@ -174,11 +209,15 @@ export const liveSessionService = {
   },
 
   // ============================================
-  // AUTHORIZE CLASSROOM ACCESS
+  // GET CLASSROOM ACCESS
   // ============================================
 
-  getClassroomAccess: async (liveSessionId: string): Promise<LiveSessionClassroomAccess> => {
-    const response = await apiClient.get<LiveSessionApiResponse<LiveSessionClassroomAccess>>(
+  async getClassroomAccess(
+    liveSessionId: string,
+  ): Promise<LiveSessionClassroomAccess> {
+    const response = await apiClient.get<
+      LiveSessionApiResponse<LiveSessionClassroomAccess>
+    >(
       API_ROUTES.liveSessions.classroomAccess(liveSessionId),
     );
 

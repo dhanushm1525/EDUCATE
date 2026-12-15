@@ -54,11 +54,10 @@ import TeacherWrittenAssignmentSubmissionsPage from "../../pages/teacher/Teacher
 import TeacherWrittenAssignmentsPage from "../../pages/teacher/TeacherWrittenAssignmentsPage";
 
 import TeacherWishlistPage from "../../pages/teacher/TeacherWishlistPage";
-
 import TeacherFinancePage from "../../pages/teacher/TeacherFinancePage";
 
 // ============================================
-// TEACHER LIVE SESSION PAGES
+// TEACHER LIVE SESSION MANAGEMENT
 // ============================================
 
 import TeacherLiveSessionsPage from "../../pages/teacher/TeacherLiveSessionsPage";
@@ -73,6 +72,7 @@ import TeacherLiveSessionAttendancePage from "../../pages/teacher/TeacherLiveSes
 
 import ExploreLiveSessionsPage from "../../pages/liveSessions/ExploreLiveSessionsPage";
 import PublicLiveSessionDetailsPage from "../../pages/liveSessions/PublicLiveSessionDetailsPage";
+import MyLiveSessionsPage from "../../pages/liveSessions/MyLiveSessionsPage";
 
 // ============================================
 // ADMIN PAGES
@@ -167,6 +167,12 @@ export function AppRouter() {
           path="/student/live-sessions/:liveSessionId"
           element={<PublicLiveSessionDetailsPage role="student" />}
         />
+
+        {/* ============================================
+            STUDENT LIVE SESSION BOOKINGS
+        ============================================ */}
+
+        <Route path="/student/my-live-sessions" element={<MyLiveSessionsPage role="student" />} />
       </Route>
 
       {/* ============================================
@@ -287,6 +293,12 @@ export function AppRouter() {
           path="/teacher/explore-live-sessions/:liveSessionId"
           element={<PublicLiveSessionDetailsPage role="teacher" />}
         />
+
+        {/* ============================================
+            TEACHER LIVE SESSION BOOKINGS
+        ============================================ */}
+
+        <Route path="/teacher/my-live-sessions" element={<MyLiveSessionsPage role="teacher" />} />
 
         {/* ============================================
             TEACHER FINANCE

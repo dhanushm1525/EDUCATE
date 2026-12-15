@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+
 import { Link, NavLink } from "react-router-dom";
+
 import { LogOut, GraduationCap, Heart, Video } from "lucide-react";
 
 import { useLogout } from "../../hooks/useLogout";
+
 import { useAuthStore } from "../../store/authStore";
+
 import { userService } from "../../services/user.service";
+
 import { logger } from "../../services/logger";
 
 import type { UserProfile } from "../../types/user";
@@ -20,8 +25,14 @@ export function StudentNavbar() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
+  // ============================================
+  // LOAD USER PROFILE
+  // ============================================
+
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn) {
+      return;
+    }
 
     let isMounted = true;
 
@@ -33,7 +44,13 @@ export function StudentNavbar() {
           setProfile(response.data);
         }
       } catch (error) {
-        logger.error("Failed to load navbar profile", { error });
+        logger.error(
+          "Failed to load navbar profile",
+
+          {
+            error,
+          },
+        );
       }
     };
 
@@ -44,27 +61,38 @@ export function StudentNavbar() {
     };
   }, [isLoggedIn]);
 
+  // ============================================
+  // NAVIGATION STYLES
+  // ============================================
+
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `border-b-2 pb-1 transition ${
+    `shrink-0 border-b-2 pb-1 transition ${
       isActive
         ? "border-indigo-600 text-indigo-600"
         : "border-transparent text-slate-500 hover:text-slate-900"
     }`;
 
+  // ============================================
+  // STUDENT NAVIGATION
+  // ============================================
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        {/* Logo and navigation */}
-        <div className="flex items-center gap-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-6">
+        {/* ============================================
+            LOGO AND NAVIGATION
+        ============================================ */}
+
+        <div className="flex min-w-0 items-center gap-8">
           <Link
             to={isLoggedIn ? "/student" : "/"}
-            className="text-xl font-black tracking-tight text-indigo-600"
+            className="shrink-0 text-xl font-black tracking-tight text-indigo-600"
           >
             EDUCATE
           </Link>
 
           {isLoggedIn && (
-            <nav className="flex items-center gap-6 text-sm font-medium">
+            <nav className="flex min-w-0 items-center gap-5 overflow-x-auto whitespace-nowrap text-sm font-medium">
               <NavLink to="/student" end className={navLinkClass}>
                 Home
               </NavLink>
@@ -73,6 +101,14 @@ export function StudentNavbar() {
                 Explore Courses
               </NavLink>
 
+              <NavLink to="/student/my-courses" className={navLinkClass}>
+                My Courses
+              </NavLink>
+
+              {/* ============================================
+                  EXPLORE LIVE SESSIONS
+              ============================================ */}
+
               <NavLink to="/student/live-sessions" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1.5">
                   <Video size={16} />
@@ -80,17 +116,28 @@ export function StudentNavbar() {
                 </span>
               </NavLink>
 
-              <NavLink to="/student/my-courses" className={navLinkClass}>
-                My Courses
+              {/* ============================================
+                  MY LIVE SESSION BOOKINGS
+              ============================================ */}
+
+              <NavLink to="/student/my-live-sessions" className={navLinkClass}>
+                My Live Sessions
               </NavLink>
 
-              {/* Wishlist */}
+              {/* ============================================
+                  WISHLIST
+              ============================================ */}
+
               <NavLink to="/student/wishlist" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1.5">
                   <Heart size={16} />
                   Wishlist
                 </span>
               </NavLink>
+
+              {/* ============================================
+                  BECOME A TEACHER
+              ============================================ */}
 
               <NavLink to="/student/become-teacher" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1.5">
@@ -102,8 +149,11 @@ export function StudentNavbar() {
           )}
         </div>
 
-        {/* Authentication and profile */}
-        <div className="flex items-center gap-3">
+        {/* ============================================
+            AUTHENTICATION AND PROFILE
+        ============================================ */}
+
+        <div className="flex shrink-0 items-center gap-3">
           {isLoggedIn ? (
             <>
               {profile && (
@@ -127,6 +177,7 @@ export function StudentNavbar() {
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
               >
                 <LogOut className="h-4 w-4" />
+
                 <span>Logout</span>
               </button>
             </>
