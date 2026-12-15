@@ -279,4 +279,39 @@ export const API_ROUTES = {
       `/teacher/live-sessions/${liveSessionId}/attendance`,
   },
 
+
+  // ============================================
+  // PUBLIC LIVE SESSIONS
+  // ============================================
+
+  liveSessions: {
+    base: "/live-sessions",
+
+    byId: (liveSessionId: string) =>
+      `/live-sessions/${liveSessionId}`,
+
+    reserve: (liveSessionId: string) =>
+      `/live-sessions/${liveSessionId}/reserve`,
+
+    myBookings:
+      "/live-sessions/my-bookings",
+
+    bookingById: (bookingId: string) =>
+      `/live-sessions/bookings/${bookingId}`,
+
+    checkout: (bookingId: string) =>
+      `/live-sessions/bookings/${bookingId}/checkout`,
+
+    verifyPayment: (bookingId: string) =>
+      `/live-sessions/bookings/${bookingId}/verify`,
+
+    cancelReservation: (bookingId: string) =>
+      `/live-sessions/bookings/${bookingId}/reservation`,
+
+    cancelBooking: (bookingId: string) =>
+      `/live-sessions/bookings/${bookingId}/cancel`,
+
+    classroomAccess: (liveSessionId: string) =>
+      `/live-sessions/${liveSessionId}/classroom-access`,
+  },
 } as const;
