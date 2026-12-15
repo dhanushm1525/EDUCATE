@@ -1,5 +1,9 @@
 import type { LiveSession } from "../types/liveSession";
 
+// ============================================
+// EDIT ELIGIBILITY
+// ============================================
+
 export function canEditLiveSession(
   session: LiveSession,
 ): boolean {
@@ -12,4 +16,14 @@ export function canEditLiveSession(
     session.reservedSeats === 0 &&
     session.confirmedSeats === 0
   );
+}
+
+// ============================================
+// PUBLISH ELIGIBILITY
+// ============================================
+
+export function canPublishLiveSession(
+  session: LiveSession,
+): boolean {
+  return session.status === "draft";
 }

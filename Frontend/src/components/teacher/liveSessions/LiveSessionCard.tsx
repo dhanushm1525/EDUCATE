@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Globe, Users, Video, Pencil } from "lucide-react";
+import { CalendarDays, Clock, Globe, Users, Video, Pencil, Eye } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
@@ -55,14 +55,11 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
         flex h-full flex-col
         overflow-hidden rounded-xl
         border border-slate-800
-        bg-slate-900
-        transition
+        bg-slate-900 transition
         hover:border-slate-700
       "
     >
-      {/* ============================================
-          CARD CONTENT
-      ============================================ */}
+      {/* CARD CONTENT */}
 
       <div className="flex flex-1 flex-col p-5">
         {/* SESSION ICON AND STATUS */}
@@ -137,10 +134,7 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
 
           <div className="h-2 overflow-hidden rounded-full bg-slate-800">
             <div
-              className="
-                h-full rounded-full
-                bg-blue-500 transition-all
-              "
+              className="h-full rounded-full bg-blue-500 transition-all"
               style={{
                 width: `${occupancyPercentage}%`,
               }}
@@ -155,13 +149,9 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
         </div>
       </div>
 
-      {/* ============================================
-          CARD FOOTER
-      ============================================ */}
+      {/* CARD FOOTER */}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-5 py-4">
-        {/* SESSION PRICE */}
-
+      <div className="space-y-4 border-t border-slate-800 px-5 py-4">
         <div>
           <p className="text-xs text-slate-500">Session price</p>
 
@@ -170,26 +160,41 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
           </p>
         </div>
 
-        {/* EDIT LIVE SESSION */}
+        {/* SESSION ACTIONS */}
 
-        {isEditable && (
+        <div className="flex flex-wrap items-center gap-2">
           <Link
-            to={`/teacher/live-sessions/${session.liveSessionId}/edit`}
+            to={`/teacher/live-sessions/${session.liveSessionId}`}
             className="
-              inline-flex items-center
+              inline-flex flex-1 items-center
               justify-center gap-2
-              rounded-md bg-slate-800
-              px-3 py-2
-              text-sm font-medium
-              text-slate-200
-              transition
-              hover:bg-slate-700
+              rounded-md bg-blue-500
+              px-3 py-2 text-sm
+              font-medium text-white
+              transition hover:bg-blue-600
             "
           >
-            <Pencil size={15} />
-            Edit Session
+            <Eye size={16} />
+            View Details
           </Link>
-        )}
+
+          {isEditable && (
+            <Link
+              to={`/teacher/live-sessions/${session.liveSessionId}/edit`}
+              className="
+                inline-flex flex-1 items-center
+                justify-center gap-2
+                rounded-md bg-slate-800
+                px-3 py-2 text-sm
+                font-medium text-slate-200
+                transition hover:bg-slate-700
+              "
+            >
+              <Pencil size={15} />
+              Edit
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );
