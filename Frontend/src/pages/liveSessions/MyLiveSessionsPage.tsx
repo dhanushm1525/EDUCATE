@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import {
   AlertCircle,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -45,37 +46,30 @@ const PAGE_SIZE = 10;
 const BOOKING_STATUS_OPTIONS: BookingStatusOption[] = [
   {
     value: "all",
-
     label: "All Bookings",
   },
   {
     value: "reserved",
-
     label: "Reserved",
   },
   {
     value: "confirmed",
-
     label: "Confirmed",
   },
   {
     value: "expired",
-
     label: "Expired",
   },
   {
     value: "cancelled",
-
     label: "Cancelled",
   },
   {
     value: "refund_pending",
-
     label: "Refund Pending",
   },
   {
     value: "refunded",
-
     label: "Refunded",
   },
 ];
@@ -129,6 +123,9 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
 
   const explorePath =
     role === "teacher" ? "/teacher/explore-live-sessions" : "/student/live-sessions";
+
+  const bookingsPath =
+    role === "teacher" ? "/teacher/my-live-sessions" : "/student/my-live-sessions";
 
   const totalPages = pagination?.totalPages ?? 0;
 
@@ -322,7 +319,19 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             {bookings.map((booking) => (
-              <LiveSessionBookingCard key={booking.bookingId} booking={booking} />
+              <div key={booking.bookingId} className="flex min-w-0 flex-col gap-3">
+                <div className="flex-1">
+                  <LiveSessionBookingCard booking={booking} />
+                </div>
+
+                <Link
+                  to={`${bookingsPath}/${booking.bookingId}`}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                >
+                  View Booking
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
             ))}
           </div>
         </>
