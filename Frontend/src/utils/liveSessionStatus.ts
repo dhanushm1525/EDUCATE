@@ -41,3 +41,23 @@ export function canCancelLiveSession(
     session.status === "live"
   );
 }
+
+// ============================================
+// START ELIGIBILITY
+// ============================================
+
+export function canStartLiveSession(
+  session: LiveSession,
+): boolean {
+  return session.status === "scheduled";
+}
+
+// ============================================
+// END ELIGIBILITY
+// ============================================
+
+export function canEndLiveSession(
+  session: LiveSession,
+): boolean {
+  return session.status === "live";
+}
