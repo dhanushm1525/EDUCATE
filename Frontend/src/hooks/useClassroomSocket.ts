@@ -4,40 +4,47 @@ import { createClassroomSocket } from "../services/classroomSocket.service";
 
 import { useAuthStore } from "../store/authStore";
 
-import type {
-    LiveSessionClassroomAccess,
-} from "../types/learnerLiveSession";
+import type { LiveSessionClassroomAccess } from "../types/learnerLiveSession";
 
 import type {
     ClassroomSocket,
     ClassroomParticipant,
     ClassroomParticipantEvent,
     ClassroomClosedStatus,
+    WebRTCSignalEvent,
 } from "../types/classroomSocket";
 
-// ============================================
-// CONNECTION CONFIGURATION
-// ============================================
-
 const JOIN_TIMEOUT_MS = 15_000;
+
+const MAX_PENDING_SIGNALS = 512;
+
+type SignalListener = (
+    event: WebRTCSignalEvent,
+) => void;
 
 // ============================================
 // CLASSROOM CONNECTION STATE
 // ============================================
 
+export interface JoinedClassroomConnection {
+    status: "joined";
+
+    socket: ClassroomSocket;
+
+    participant: ClassroomParticipant;
+
+    participants: ClassroomParticipant[];
+
+    subscribeToSignals: (
+        listener: SignalListener,
+    ) => () => void;
+}
+
 export type ClassroomConnectionState =
     | {
         status: "connecting" | "joining";
     }
-    | {
-        status: "joined";
-
-        socket: ClassroomSocket;
-
-        participant: ClassroomParticipant;
-
-        participants: ClassroomParticipant[];
-    }
+    | JoinedClassroomConnection
     | {
         status: "error" | "disconnected";
 
@@ -71,20 +78,18 @@ export function useClassroomSocket(
         let currentParticipant: ClassroomParticipant | null =
             null;
 
-        // Participants are identified by socket ID,
-        // matching the backend room membership.
-
         const participantMap =
             new Map<string, ClassroomParticipant>();
-
-        // Buffer participant changes received before
-        // completion of the initial join acknowledgement.
 
         const pendingParticipantChanges =
             new Map<string, ClassroomParticipant | null>();
 
+        const pendingSignals: WebRTCSignalEvent[] = [];
+
+        let signalListener: SignalListener | null = null;
+
         // ============================================
-        // TERMINATE CURRENT CONNECTION
+        // TERMINATE CONNECTION
         // ============================================
 
         const terminateConnection = (
@@ -98,9 +103,13 @@ export function useClassroomSocket(
 
             currentParticipant = null;
 
+            signalListener = null;
+
             participantMap.clear();
 
             pendingParticipantChanges.clear();
+
+            pendingSignals.length = 0;
 
             setState(nextState);
 
@@ -108,7 +117,71 @@ export function useClassroomSocket(
         };
 
         // ============================================
-        // PUBLISH CURRENT PARTICIPANT STATE
+        // SIGNAL SUBSCRIPTION
+        // ============================================
+
+        const subscribeToSignals = (
+            listener: SignalListener,
+        ): (() => void) => {
+            if (!isActive || isTerminal) {
+                return () => { };
+            }
+
+            signalListener = listener;
+
+            const bufferedSignals =
+                pendingSignals.splice(0);
+
+            for (const event of bufferedSignals) {
+                listener(event);
+            }
+
+            return () => {
+                if (signalListener === listener) {
+                    signalListener = null;
+                }
+            };
+        };
+
+        // ============================================
+        // RECEIVE OR BUFFER WEBRTC SIGNAL
+        // ============================================
+
+        const handleWebRTCSignal = (
+            event: WebRTCSignalEvent,
+        ): void => {
+            if (
+                !isActive ||
+                isTerminal ||
+                event.liveSessionId !== access.liveSessionId
+            ) {
+                return;
+            }
+
+            if (signalListener) {
+                signalListener(event);
+
+                return;
+            }
+
+            if (
+                pendingSignals.length >= MAX_PENDING_SIGNALS
+            ) {
+                terminateConnection({
+                    status: "error",
+
+                    message:
+                        "Unable to initialize classroom media. Please reconnect.",
+                });
+
+                return;
+            }
+
+            pendingSignals.push(event);
+        };
+
+        // ============================================
+        // PUBLISH PARTICIPANTS
         // ============================================
 
         const publishParticipants = (): void => {
@@ -132,6 +205,8 @@ export function useClassroomSocket(
                 participants: Array.from(
                     participantMap.values(),
                 ),
+
+                subscribeToSignals,
             });
         };
 
@@ -186,8 +261,7 @@ export function useClassroomSocket(
                 return;
             }
 
-            const socketId =
-                event.participant.socketId;
+            const socketId = event.participant.socketId;
 
             if (!currentParticipant) {
                 pendingParticipantChanges.set(
@@ -205,7 +279,7 @@ export function useClassroomSocket(
         };
 
         // ============================================
-        // INITIALIZE CLASSROOM CONNECTION
+        // INITIALIZE CONNECTION
         // ============================================
 
         const initializeConnection = (): void => {
@@ -214,9 +288,6 @@ export function useClassroomSocket(
             }
 
             try {
-                // Read the latest token after HTTP access
-                // authorization has completed.
-
                 const accessToken =
                     useAuthStore.getState().accessToken;
 
@@ -231,9 +302,9 @@ export function useClassroomSocket(
 
                 socket = client;
 
-                // ========================================
+                // ============================================
                 // SOCKET CONNECTED
-                // ========================================
+                // ============================================
 
                 client.on("connect", () => {
                     if (!isActive || isTerminal) {
@@ -243,10 +314,6 @@ export function useClassroomSocket(
                     setState({
                         status: "joining",
                     });
-
-                    // ======================================
-                    // JOIN AUTHORIZED CLASSROOM ROOM
-                    // ======================================
 
                     client
                         .timeout(JOIN_TIMEOUT_MS)
@@ -267,10 +334,6 @@ export function useClassroomSocket(
                                     return;
                                 }
 
-                                // ==================================
-                                // JOIN ACKNOWLEDGEMENT TIMEOUT
-                                // ==================================
-
                                 if (error || !result) {
                                     terminateConnection({
                                         status: "error",
@@ -281,10 +344,6 @@ export function useClassroomSocket(
 
                                     return;
                                 }
-
-                                // ==================================
-                                // BACKEND REJECTED CLASSROOM JOIN
-                                // ==================================
 
                                 if (!result.success) {
                                     terminateConnection({
@@ -298,9 +357,9 @@ export function useClassroomSocket(
 
                                 const data = result.data;
 
-                                // ==================================
-                                // VALIDATE JOIN RESPONSE IDENTITY
-                                // ==================================
+                                // ====================================
+                                // VALIDATE JOIN RESPONSE
+                                // ====================================
 
                                 if (
                                     data.liveSessionId !==
@@ -327,9 +386,9 @@ export function useClassroomSocket(
                                     return;
                                 }
 
-                                // ==================================
+                                // ====================================
                                 // INITIALIZE PARTICIPANT LIST
-                                // ==================================
+                                // ====================================
 
                                 participantMap.clear();
 
@@ -342,8 +401,6 @@ export function useClassroomSocket(
                                         participant,
                                     );
                                 }
-
-                                // Apply updates received while joining.
 
                                 for (
                                     const [
@@ -358,19 +415,13 @@ export function useClassroomSocket(
                                             participant,
                                         );
                                     } else {
-                                        participantMap.delete(
-                                            socketId,
-                                        );
+                                        participantMap.delete(socketId);
                                     }
                                 }
 
                                 pendingParticipantChanges.clear();
 
-                                currentParticipant =
-                                    data.participant;
-
-                                // Ensure the current connection is
-                                // included in the participant list.
+                                currentParticipant = data.participant;
 
                                 participantMap.set(
                                     currentParticipant.socketId,
@@ -383,27 +434,19 @@ export function useClassroomSocket(
                         );
                 });
 
-                // ========================================
-                // CONNECTION ERROR
-                // ========================================
+                // ============================================
+                // CONNECTION EVENTS
+                // ============================================
 
-                client.on(
-                    "connect_error",
+                client.on("connect_error", (error) => {
+                    terminateConnection({
+                        status: "error",
 
-                    (error) => {
-                        terminateConnection({
-                            status: "error",
-
-                            message:
-                                error.message ||
-                                "Unable to connect to the classroom.",
-                        });
-                    },
-                );
-
-                // ========================================
-                // SOCKET DISCONNECTED
-                // ========================================
+                        message:
+                            error.message ||
+                            "Unable to connect to the classroom.",
+                    });
+                });
 
                 client.on("disconnect", () => {
                     terminateConnection({
@@ -414,9 +457,9 @@ export function useClassroomSocket(
                     });
                 });
 
-                // ========================================
+                // ============================================
                 // PARTICIPANT EVENTS
-                // ========================================
+                // ============================================
 
                 client.on(
                     "classroom:participant-joined",
@@ -430,31 +473,33 @@ export function useClassroomSocket(
                     handleParticipantLeft,
                 );
 
-                // ========================================
-                // CLASSROOM CLOSED
-                // ========================================
+                // ============================================
+                // WEBRTC SIGNALS
+                // ============================================
 
                 client.on(
-                    "classroom:closed",
+                    "webrtc:signal",
 
-                    (event) => {
-                        if (
-                            event.liveSessionId !==
-                            access.liveSessionId
-                        ) {
-                            return;
-                        }
-
-                        terminateConnection({
-                            status: "closed",
-
-                            closedStatus: event.status,
-                        });
-                    },
+                    handleWebRTCSignal,
                 );
 
-                // All listeners are registered before
-                // connecting the socket.
+                // ============================================
+                // CLASSROOM CLOSED
+                // ============================================
+
+                client.on("classroom:closed", (event) => {
+                    if (
+                        event.liveSessionId !== access.liveSessionId
+                    ) {
+                        return;
+                    }
+
+                    terminateConnection({
+                        status: "closed",
+
+                        closedStatus: event.status,
+                    });
+                });
 
                 client.connect();
             } catch (error: unknown) {
@@ -469,14 +514,10 @@ export function useClassroomSocket(
             }
         };
 
-        // Start initialization after effect setup.
-        // This also enables cleanup before an interrupted
-        // React StrictMode initialization proceeds.
-
         queueMicrotask(initializeConnection);
 
         // ============================================
-        // CLEANUP ON UNMOUNT
+        // CLEANUP
         // ============================================
 
         return () => {
@@ -486,9 +527,13 @@ export function useClassroomSocket(
 
             currentParticipant = null;
 
+            signalListener = null;
+
             participantMap.clear();
 
             pendingParticipantChanges.clear();
+
+            pendingSignals.length = 0;
 
             if (socket) {
                 socket.removeAllListeners();

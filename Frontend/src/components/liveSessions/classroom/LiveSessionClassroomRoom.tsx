@@ -24,7 +24,9 @@ interface LiveSessionClassroomRoomProps {
 
 export default function LiveSessionClassroomRoom({
   access,
+
   backPath,
+
   onRetry,
 }: LiveSessionClassroomRoomProps) {
   const connection = useClassroomSocket(access);
@@ -199,9 +201,9 @@ export default function LiveSessionClassroomRoom({
       {/* Classroom workspace */}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* Local media workspace */}
+        {/* Classroom media */}
 
-        <ClassroomMediaPanel displayName={connection.participant.displayName} />
+        <ClassroomMediaPanel connection={connection} liveSessionId={access.liveSessionId} />
 
         {/* Participant listing */}
 
