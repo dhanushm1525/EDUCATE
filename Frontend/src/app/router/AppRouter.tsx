@@ -13,7 +13,6 @@ import ResetPasswordPage from "../../pages/auth/ResetPasswordPage";
 
 import CourseDetailsPage from "../../pages/course/CourseDetailsPage";
 import CoursesPage from "../../pages/course/CoursesPage";
-import ExploreLiveSessionsPage from "../../pages/liveSessions/ExploreLiveSessionsPage";
 
 // ============================================
 // STUDENT PAGES
@@ -63,14 +62,17 @@ import TeacherFinancePage from "../../pages/teacher/TeacherFinancePage";
 // ============================================
 
 import TeacherLiveSessionsPage from "../../pages/teacher/TeacherLiveSessionsPage";
-
 import CreateLiveSessionPage from "../../pages/teacher/CreateLiveSessionPage";
-
 import EditLiveSessionPage from "../../pages/teacher/EditLiveSessionPage";
-
 import TeacherLiveSessionDetailsPage from "../../pages/teacher/TeacherLiveSessionDetailsPage";
-
 import TeacherLiveSessionAttendancePage from "../../pages/teacher/TeacherLiveSessionAttendancePage";
+
+// ============================================
+// SHARED LEARNER LIVE SESSION PAGES
+// ============================================
+
+import ExploreLiveSessionsPage from "../../pages/liveSessions/ExploreLiveSessionsPage";
+import PublicLiveSessionDetailsPage from "../../pages/liveSessions/PublicLiveSessionDetailsPage";
 
 // ============================================
 // ADMIN PAGES
@@ -101,7 +103,6 @@ import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 // ============================================
 
 import RoleRoute from "./RoleRoute";
-
 import PublicRoute from "./PublicRoute";
 
 // ============================================
@@ -155,7 +156,17 @@ export function AppRouter() {
         <Route path="/student/become-teacher" element={<BecomeTeacherPage />} />
 
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
+
+        {/* ============================================
+            STUDENT LIVE SESSION DISCOVERY
+        ============================================ */}
+
         <Route path="/student/live-sessions" element={<ExploreLiveSessionsPage role="student" />} />
+
+        <Route
+          path="/student/live-sessions/:liveSessionId"
+          element={<PublicLiveSessionDetailsPage role="student" />}
+        />
       </Route>
 
       {/* ============================================
@@ -164,10 +175,6 @@ export function AppRouter() {
 
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
-        <Route
-          path="/teacher/explore-live-sessions"
-          element={<ExploreLiveSessionsPage role="teacher" />}
-        />
 
         <Route path="/teacher/profile" element={<TeacherProfilePage />} />
 
@@ -245,8 +252,8 @@ export function AppRouter() {
         <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
 
         {/* ============================================
-    TEACHER LIVE SESSION MANAGEMENT
-============================================ */}
+            TEACHER LIVE SESSION MANAGEMENT
+        ============================================ */}
 
         <Route path="/teacher/live-sessions" element={<TeacherLiveSessionsPage />} />
 
@@ -268,18 +275,27 @@ export function AppRouter() {
         />
 
         {/* ============================================
+            TEACHER LIVE SESSION DISCOVERY
+        ============================================ */}
+
+        <Route
+          path="/teacher/explore-live-sessions"
+          element={<ExploreLiveSessionsPage role="teacher" />}
+        />
+
+        <Route
+          path="/teacher/explore-live-sessions/:liveSessionId"
+          element={<PublicLiveSessionDetailsPage role="teacher" />}
+        />
+
+        {/* ============================================
             TEACHER FINANCE
         ============================================ */}
 
         <Route
           path="/teacher/finance"
           element={
-            <TeacherLayout
-              mainClassName="
-                min-h-screen min-w-0
-                bg-gray-50 text-gray-900
-              "
-            >
+            <TeacherLayout mainClassName="min-h-screen min-w-0 bg-gray-50 text-gray-900">
               <TeacherFinancePage />
             </TeacherLayout>
           }
@@ -319,12 +335,7 @@ export function AppRouter() {
           <Route
             path="/admin/finance"
             element={
-              <div
-                className="
-                  min-h-[70vh] min-w-0
-                  rounded-xl bg-gray-50 text-gray-900
-                "
-              >
+              <div className="min-h-[70vh] min-w-0 rounded-xl bg-gray-50 text-gray-900">
                 <AdminFinancePage />
               </div>
             }

@@ -1,23 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  LoaderCircle,
-  RefreshCw,
-  Video,
-} from "lucide-react";
-
-import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, RefreshCw, Video } from "lucide-react";
 
 import { StudentNavbar } from "../../components/student/StudentNavbar";
+
+import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
 import PublicLiveSessionCard from "../../components/liveSessions/PublicLiveSessionCard";
 
 import PublicLiveSessionFilters from "../../components/liveSessions/PublicLiveSessionFilters";
-
-import type { PublicLiveSessionFilterValues } from "../../components/liveSessions/PublicLiveSessionFilters";
 
 import { usePublishedLiveSessions } from "../../hooks/usePublishedLiveSessions";
 
@@ -27,7 +18,24 @@ import { getApiErrorMessage } from "../../utils/apiError";
 
 import type { Category } from "../../types/category";
 
-import type { PublicLiveSessionFilters as SessionFilters } from "../../types/learnerLiveSession";
+import type { PublicLiveSessionFilters as LiveSessionQuery } from "../../types/learnerLiveSession";
+
+interface ExploreLiveSessionsPageProps {
+  role: "student" | "teacher";
+}
+
+interface FilterValues {
+  search: string;
+  categoryId: string;
+  sortBy: "upcoming" | "price_asc" | "price_desc";
+  availableSeatsOnly: boolean;
+}
+
+interface CategoriesState {
+  categories: Category[];
+  isLoading: boolean;
+  error: string | null;
+}
 
 // ============================================
 // CONSTANTS
@@ -35,33 +43,22 @@ import type { PublicLiveSessionFilters as SessionFilters } from "../../types/lea
 
 const PAGE_SIZE = 12;
 
-const INITIAL_FILTERS: PublicLiveSessionFilterValues = {
+const INITIAL_FILTERS: FilterValues = {
   search: "",
-
   categoryId: "",
-
   sortBy: "upcoming",
-
   availableSeatsOnly: false,
 };
 
 // ============================================
-// PAGE PROPS
-// ============================================
-
-interface ExploreLiveSessionsPageProps {
-  role: "student" | "teacher";
-}
-
-// ============================================
-// ROLE-BASED PAGE LAYOUT
+// ROLE-SPECIFIC PAGE LAYOUT
 // ============================================
 
 export default function ExploreLiveSessionsPage({ role }: ExploreLiveSessionsPageProps) {
   if (role === "teacher") {
     return (
       <TeacherLayout mainClassName="min-h-screen min-w-0 bg-slate-50 text-slate-900">
-        <ExploreLiveSessionsContent />
+        <ExploreLiveSessionsContent role={role} />
       </TeacherLayout>
     );
   }
@@ -70,44 +67,35 @@ export default function ExploreLiveSessionsPage({ role }: ExploreLiveSessionsPag
     <div className="min-h-screen bg-slate-50">
       <StudentNavbar />
 
-      <ExploreLiveSessionsContent />
+      <ExploreLiveSessionsContent role={role} />
     </div>
   );
 }
 
 // ============================================
-// CATEGORY LOAD STATE
+// SHARED LIVE SESSION DISCOVERY
 // ============================================
 
-interface CategoryLoadState {
-  categories: Category[];
+function ExploreLiveSessionsContent({ role }: ExploreLiveSessionsPageProps) {
+  const [filterValues, setFilterValues] = useState<FilterValues>(INITIAL_FILTERS);
 
-  error: string | null;
-
-  requestKey: number;
-}
-
-// ============================================
-// SHARED DISCOVERY CONTENT
-// ============================================
-
-function ExploreLiveSessionsContent() {
-  const [filterValues, setFilterValues] = useState<PublicLiveSessionFilterValues>(INITIAL_FILTERS);
-
-  const [appliedFilters, setAppliedFilters] =
-    useState<PublicLiveSessionFilterValues>(INITIAL_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<FilterValues>(INITIAL_FILTERS);
 
   const [page, setPage] = useState(1);
 
+  const [categoryState, setCategoryState] = useState<CategoriesState>({
+    categories: [],
+    isLoading: true,
+    error: null,
+  });
+
   const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
 
-  const [categoryState, setCategoryState] = useState<CategoryLoadState | null>(null);
-
   // ============================================
-  // API FILTERS
+  // PREPARE API FILTERS
   // ============================================
 
-  const apiFilters = useMemo<SessionFilters>(
+  const filters = useMemo<LiveSessionQuery>(
     () => ({
       page,
 
@@ -119,57 +107,46 @@ function ExploreLiveSessionsContent() {
 
       sortBy: appliedFilters.sortBy,
 
-      availableSeatsOnly: appliedFilters.availableSeatsOnly,
+      availableSeatsOnly: appliedFilters.availableSeatsOnly || undefined,
     }),
-
     [page, appliedFilters],
   );
 
-  const {
-    sessions,
-
-    pagination,
-
-    isLoading,
-
-    error,
-
-    refresh,
-  } = usePublishedLiveSessions(apiFilters);
+  const { sessions, pagination, isLoading, error, refresh } = usePublishedLiveSessions(filters);
 
   // ============================================
-  // LOAD CATEGORIES
+  // LOAD ACTIVE CATEGORIES
   // ============================================
 
   useEffect(() => {
-    let cancelled = false;
+    let isActive = true;
 
-    const loadCategories = async (): Promise<void> => {
+    const loadCategories = async () => {
       try {
         const categories = await categoryService.getCategories();
 
-        if (cancelled) {
+        if (!isActive) {
           return;
         }
 
         setCategoryState({
           categories: categories.filter((category) => category.status === "active"),
 
-          error: null,
+          isLoading: false,
 
-          requestKey: categoryRefreshKey,
+          error: null,
         });
       } catch (error: unknown) {
-        if (cancelled) {
+        if (!isActive) {
           return;
         }
 
         setCategoryState({
           categories: [],
 
-          error: getApiErrorMessage(error),
+          isLoading: false,
 
-          requestKey: categoryRefreshKey,
+          error: getApiErrorMessage(error),
         });
       }
     };
@@ -177,28 +154,15 @@ function ExploreLiveSessionsContent() {
     void loadCategories();
 
     return () => {
-      cancelled = true;
+      isActive = false;
     };
   }, [categoryRefreshKey]);
 
   // ============================================
-  // CATEGORY STATE
+  // FILTER ACTIONS
   // ============================================
 
-  const currentCategoryState =
-    categoryState?.requestKey === categoryRefreshKey ? categoryState : null;
-
-  const categories = currentCategoryState?.categories ?? [];
-
-  const categoryError = currentCategoryState?.error ?? null;
-
-  const isLoadingCategories = currentCategoryState === null;
-
-  // ============================================
-  // FILTER HANDLERS
-  // ============================================
-
-  const handleApplyFilters = (): void => {
+  const handleApplyFilters = () => {
     setPage(1);
 
     setAppliedFilters({
@@ -208,28 +172,42 @@ function ExploreLiveSessionsContent() {
     });
   };
 
-  const handleClearFilters = (): void => {
+  const handleClearFilters = () => {
     setFilterValues(INITIAL_FILTERS);
 
-    setAppliedFilters({
-      ...INITIAL_FILTERS,
-    });
+    setAppliedFilters(INITIAL_FILTERS);
 
     setPage(1);
   };
 
-  // ============================================
-  // PAGINATION
-  // ============================================
+  const handleRetryCategories = () => {
+    setCategoryState({
+      categories: [],
 
-  const totalPages = Math.max(1, pagination?.totalPages ?? 1);
+      isLoading: true,
 
-  const handlePreviousPage = (): void => {
-    setPage((previous) => Math.max(1, Math.min(previous - 1, totalPages)));
+      error: null,
+    });
+
+    setCategoryRefreshKey((previous) => previous + 1);
   };
 
-  const handleNextPage = (): void => {
-    setPage((previous) => Math.min(previous + 1, totalPages));
+  // ============================================
+  // PAGINATION ACTIONS
+  // ============================================
+
+  const totalPages = pagination?.totalPages ?? 0;
+
+  const handlePreviousPage = () => {
+    if (page > 1 && !isLoading) {
+      setPage((previous) => previous - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (page < totalPages && !isLoading) {
+      setPage((previous) => previous + 1);
+    }
   };
 
   // ============================================
@@ -237,173 +215,167 @@ function ExploreLiveSessionsContent() {
   // ============================================
 
   return (
-    <div className="min-h-screen bg-slate-50 px-6 py-8 text-slate-900">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* PAGE HEADER */}
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Page heading */}
 
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Explore Live Sessions</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Explore Live Sessions
+          </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
-              Learn directly from teachers in scheduled interactive classes.
-            </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Discover upcoming interactive classes and learn directly from expert instructors.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isLoading}
+          onClick={() => refresh()}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </div>
+
+      {/* Filters */}
+
+      <PublicLiveSessionFilters
+        values={filterValues}
+        categories={categoryState.categories}
+        isLoadingCategories={categoryState.isLoading}
+        onChange={setFilterValues}
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+      />
+
+      {/* Category loading failure */}
+
+      {categoryState.error && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} />
+
+            <span>Categories could not be loaded. You can still browse live sessions.</span>
           </div>
+
+          <button type="button" onClick={handleRetryCategories} className="font-semibold underline">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Loading state */}
+
+      {isLoading && (
+        <div className="flex min-h-80 flex-col items-center justify-center gap-3">
+          <Loader2 size={32} className="animate-spin text-indigo-600" />
+
+          <p className="text-sm text-slate-500">Loading live sessions...</p>
+        </div>
+      )}
+
+      {/* Error state */}
+
+      {!isLoading && error && (
+        <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-8 text-center">
+          <AlertCircle size={32} className="mx-auto text-red-500" />
+
+          <h2 className="mt-3 font-semibold text-red-800">Unable to load live sessions</h2>
+
+          <p className="mt-2 text-sm text-red-600">{error}</p>
 
           <button
             type="button"
-            onClick={refresh}
-            disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => refresh()}
+            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
           >
-            <RefreshCw size={16} />
-            Refresh
+            Try Again
           </button>
-        </header>
-
-        {/* SEARCH AND FILTERS */}
-
-        <PublicLiveSessionFilters
-          values={filterValues}
-          categories={categories}
-          isLoadingCategories={isLoadingCategories}
-          onChange={setFilterValues}
-          onApply={handleApplyFilters}
-          onClear={handleClearFilters}
-        />
-
-        {/* CATEGORY FETCH ERROR */}
-
-        {categoryError && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm text-amber-700">
-              Categories could not be loaded. You can still browse live sessions.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setCategoryRefreshKey((previous) => previous + 1);
-              }}
-              className="text-sm font-medium text-amber-800 underline"
-            >
-              Retry categories
-            </button>
-          </div>
-        )}
-
-        {/* RESULTS HEADER */}
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-slate-900">Available Live Sessions</h2>
-
-          {!isLoading && !error && pagination && (
-            <span className="text-sm text-slate-500">
-              {pagination.total} {pagination.total === 1 ? "session" : "sessions"} found
-            </span>
-          )}
         </div>
+      )}
 
-        {/* LOADING STATE */}
+      {/* Empty state */}
 
-        {isLoading && (
-          <div
-            role="status"
-            className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-12"
-          >
-            <LoaderCircle size={30} className="animate-spin text-indigo-600" />
-
-            <p className="mt-3 text-sm text-slate-500">Loading live sessions...</p>
+      {!isLoading && !error && sessions.length === 0 && (
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50">
+            <Video size={30} className="text-indigo-500" />
           </div>
-        )}
 
-        {/* ERROR STATE */}
+          <h2 className="mt-4 text-xl font-semibold text-slate-900">No live sessions found</h2>
 
-        {!isLoading && error && (
-          <div
-            role="alert"
-            className="flex flex-col items-center justify-center rounded-xl border border-red-200 bg-white p-12 text-center"
+          <p className="mt-2 text-sm text-slate-500">
+            Try changing your filters or check again later for upcoming sessions.
+          </p>
+
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="mt-5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            <AlertCircle size={30} className="text-red-500" />
+            Clear Filters
+          </button>
+        </div>
+      )}
 
-            <p className="mt-3 text-sm text-red-600">{error}</p>
+      {/* Session listing */}
 
-            <button
-              type="button"
-              onClick={refresh}
-              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-
-        {/* EMPTY STATE */}
-
-        {!isLoading && !error && sessions.length === 0 && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-12 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50">
-              <Video size={30} className="text-indigo-500" />
-            </div>
-
-            <h3 className="mt-5 text-lg font-semibold text-slate-900">No live sessions found</h3>
-
-            <p className="mt-2 max-w-md text-sm text-slate-500">
-              Try adjusting your search or clearing the selected filters.
+      {!isLoading && !error && sessions.length > 0 && (
+        <>
+          <div className="mb-4 mt-8 flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-600">
+              {pagination?.total ?? sessions.length} live sessions found
             </p>
-
-            <button
-              type="button"
-              onClick={page > 1 ? handlePreviousPage : handleClearFilters}
-              className="mt-5 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-            >
-              {page > 1 ? "Previous Page" : "Clear Filters"}
-            </button>
           </div>
-        )}
 
-        {/* SESSION GRID */}
-
-        {!isLoading && !error && sessions.length > 0 && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {sessions.map((session) => (
-              <PublicLiveSessionCard key={session.liveSessionId} session={session} />
+              <PublicLiveSessionCard
+                key={session.liveSessionId}
+                session={session}
+                detailsPath={
+                  role === "teacher"
+                    ? `/teacher/explore-live-sessions/${session.liveSessionId}`
+                    : `/student/live-sessions/${session.liveSessionId}`
+                }
+              />
             ))}
           </div>
-        )}
 
-        {/* PAGINATION */}
+          {/* Pagination */}
 
-        {!isLoading && !error && pagination && (pagination.totalPages > 1 || page > 1) && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <p className="text-sm text-slate-500">
-              Page <span className="font-medium text-slate-900">{page}</span> of {totalPages}
-            </p>
-
-            <div className="flex items-center gap-3">
+          {totalPages > 1 && (
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <button
                 type="button"
-                disabled={page <= 1}
                 onClick={handlePreviousPage}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={page <= 1}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronLeft size={17} />
                 Previous
               </button>
 
+              <span className="text-sm font-medium text-slate-600">
+                Page {page} of {totalPages}
+              </span>
+
               <button
                 type="button"
-                disabled={page >= totalPages}
                 onClick={handleNextPage}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={page >= totalPages}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
                 <ChevronRight size={17} />
               </button>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </>
+      )}
+    </main>
   );
 }
