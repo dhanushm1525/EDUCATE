@@ -76,6 +76,10 @@ export interface ILiveSessionRepository {
 
   findById(liveSessionId: string): Promise<LiveSession | null>;
 
+  findByIds(
+    liveSessionIds: string[],
+  ): Promise<LiveSession[]>;
+
   findByTeacherId(teacherId: string, query: LiveSessionListQuery): Promise<LiveSessionListResult>;
 
   findPublishedUpcoming(query: PublicLiveSessionQuery, now: Date): Promise<LiveSessionListResult>;

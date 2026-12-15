@@ -25,10 +25,10 @@ import { CategoryStatus } from "../../shared/enums/CategoryStatus";
 interface LiveSessionFilter {
   teacherId?: string;
   categoryId?:
-    | string
-    | {
-        $in: string[];
-      };
+  | string
+  | {
+    $in: string[];
+  };
   status?: LiveSessionStatus | { $in: LiveSessionStatus[] };
   completionStatus?: LiveSessionCompletionStatus;
   language?: string;
@@ -57,7 +57,7 @@ interface LiveSessionFilter {
 type LiveSessionSort = Record<string, 1 | -1>;
 
 export class MongoLiveSessionRepository implements ILiveSessionRepository {
-  constructor(private readonly _scheduleGuard: IMongoLiveSessionScheduleGuard) {}
+  constructor(private readonly _scheduleGuard: IMongoLiveSessionScheduleGuard) { }
 
   // ============================================
   // CREATE
@@ -78,6 +78,24 @@ export class MongoLiveSessionRepository implements ILiveSessionRepository {
   async findById(liveSessionId: string): Promise<LiveSession | null> {
     const document = await LiveSessionModel.findById(liveSessionId);
     return this.toDomainOrNull(document);
+  }
+
+  async findByIds(
+    liveSessionIds: string[],
+  ): Promise<LiveSession[]> {
+    if (liveSessionIds.length === 0) {
+      return [];
+    }
+
+    const documents = await LiveSessionModel.find({
+      _id: {
+        $in: [...new Set(liveSessionIds)],
+      },
+    });
+
+    return documents.map((document) =>
+      LiveSessionPersistenceMapper.toDomain(document),
+    );
   }
 
   async findByTeacherId(
@@ -112,8 +130,8 @@ export class MongoLiveSessionRepository implements ILiveSessionRepository {
 
       ...(query.categoryId
         ? {
-            _id: query.categoryId,
-          }
+          _id: query.categoryId,
+        }
         : {}),
     })
       .select("_id")

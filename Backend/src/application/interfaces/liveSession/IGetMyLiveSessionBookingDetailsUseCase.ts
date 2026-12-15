@@ -1,5 +1,9 @@
-import { LiveSessionBookingResponseDTO } from "../../dtos/liveSessions/LiveSessionBookingResponseDTO";
+import { MyLiveSessionBookingResponseDTO } from "../../dtos/liveSessions/MyLiveSessionBookingResponseDTO";
 
 export interface IGetMyLiveSessionBookingDetailsUseCase {
-  execute(bookingId: string, userId: string): Promise<LiveSessionBookingResponseDTO>;
+  execute(
+    bookingId: string,
+
+    userId: string,
+  ): Promise<MyLiveSessionBookingResponseDTO>;
 }

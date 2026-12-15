@@ -1,6 +1,6 @@
 import { LiveSessionBookingStatus } from "../../../shared/enums/LiveSessionBookingStatus";
 
-import { LiveSessionBookingResponseDTO } from "./LiveSessionBookingResponseDTO";
+import { MyLiveSessionBookingResponseDTO } from "./MyLiveSessionBookingResponseDTO";
 
 export interface GetMyLiveSessionBookingsDTO {
   page: number;
@@ -11,7 +11,7 @@ export interface GetMyLiveSessionBookingsDTO {
 }
 
 export interface MyLiveSessionBookingsResponseDTO {
-  bookings: LiveSessionBookingResponseDTO[];
+  bookings: MyLiveSessionBookingResponseDTO[];
 
   pagination: {
     page: number;
