@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 
-import { AlertCircle, CheckCircle2, Clock, Lock, Ticket, Users } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, CreditCard, Lock, Ticket, Users } from "lucide-react";
 
 import { Button } from "../common/ui/Button";
 
-import type { PublicLiveSession, LiveSessionReservation } from "../../types/learnerLiveSession";
+import LiveSessionPaymentResult from "./LiveSessionPaymentResult";
 
-// ============================================
-// COMPONENT PROPS
-// ============================================
+import type {
+  PublicLiveSession,
+  LiveSessionReservation,
+  VerifyLiveSessionPaymentResult,
+} from "../../types/learnerLiveSession";
 
 interface LiveSessionReservationPanelProps {
   session: PublicLiveSession | null;
@@ -21,48 +23,26 @@ interface LiveSessionReservationPanelProps {
 
   isReleasing: boolean;
 
+  isCheckingOut: boolean;
+
+  hasCheckoutOrder: boolean;
+
+  hasPendingVerification: boolean;
+
+  paymentResult: VerifyLiveSessionPaymentResult | null;
+
   error: string | null;
+
+  checkoutError: string | null;
 
   onReserve: () => Promise<void>;
 
   onRelease: () => Promise<void>;
+
+  onCheckout: () => Promise<void>;
+
+  onRetryVerification: () => Promise<void>;
 }
-
-// ============================================
-// PRICE FORMATTER
-// ============================================
-
-const priceFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-
-  currency: "INR",
-});
-
-// ============================================
-// RESERVATION REMAINING TIME
-// ============================================
-
-function calculateRemainingSeconds(expiresAt: string, now: number): number {
-  const expiration = new Date(expiresAt).getTime();
-
-  if (!Number.isFinite(expiration)) {
-    return 0;
-  }
-
-  return Math.max(0, Math.ceil((expiration - now) / 1000));
-}
-
-function formatRemainingTime(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-
-  const seconds = totalSeconds % 60;
-
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-// ============================================
-// ACTIVE RESERVATION PROPS
-// ============================================
 
 interface ActiveReservationProps {
   reservation: LiveSessionReservation;
@@ -71,11 +51,49 @@ interface ActiveReservationProps {
 
   isReleasing: boolean;
 
+  isCheckingOut: boolean;
+
+  hasCheckoutOrder: boolean;
+
   canRenew: boolean;
 
   onReserve: () => Promise<void>;
 
   onRelease: () => Promise<void>;
+
+  onCheckout: () => Promise<void>;
+}
+
+const priceFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
+});
+
+// ============================================
+// COUNTDOWN HELPERS
+// ============================================
+
+function calculateRemainingSeconds(expiresAt: string, now: number): number {
+  const expiry = new Date(expiresAt).getTime();
+
+  if (!Number.isFinite(expiry)) {
+    return 0;
+  }
+
+  return Math.max(
+    0,
+
+    Math.ceil((expiry - now) / 1000),
+  );
+}
+
+function formatRemainingTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+
+  const remainingSeconds = seconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
 // ============================================
@@ -86,122 +104,156 @@ function ActiveReservation({
   reservation,
   isReserving,
   isReleasing,
+  isCheckingOut,
+  hasCheckoutOrder,
   canRenew,
   onReserve,
   onRelease,
+  onCheckout,
 }: ActiveReservationProps) {
   const [now, setNow] = useState(() => Date.now());
 
-  const remainingSeconds = calculateRemainingSeconds(reservation.reservationExpiresAt, now);
-
-  const isExpired = remainingSeconds === 0;
-
-  const isBusy = isReserving || isReleasing;
-
-  // ============================================
-  // COUNTDOWN
-  // ============================================
-
   useEffect(() => {
-    const interval = window.setInterval(
-      () => {
-        setNow(Date.now());
-      },
-
-      1000,
-    );
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
 
     return () => {
-      window.clearInterval(interval);
+      window.clearInterval(timer);
     };
   }, []);
 
+  const remainingSeconds = calculateRemainingSeconds(
+    reservation.reservationExpiresAt,
+
+    now,
+  );
+
+  const isExpired = remainingSeconds === 0;
+
+  const isBusy = isReserving || isReleasing || isCheckingOut;
+
   return (
     <div className="space-y-5">
-      {/* RESERVATION STATUS */}
+      {/* Reservation status */}
 
-      <div className="flex items-start gap-3">
-        {isExpired ? (
-          <AlertCircle size={24} className="shrink-0 text-amber-500" />
-        ) : (
-          <CheckCircle2 size={24} className="shrink-0 text-emerald-500" />
-        )}
+      <div className="flex items-center gap-3">
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-full ${
+            isExpired ? "bg-amber-100 text-amber-600" : "bg-emerald-100 text-emerald-600"
+          }`}
+        >
+          {isExpired ? <Clock size={24} /> : <CheckCircle2 size={24} />}
+        </div>
 
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            {isExpired ? "Reservation Time Elapsed" : "Seat Reserved"}
+          <h2 className="font-bold text-slate-900">
+            {isExpired ? "Reservation Expired" : "Seat Reserved"}
           </h2>
 
-          <p className="mt-2 text-sm leading-relaxed text-slate-500">
-            {isExpired
-              ? "The displayed reservation period has ended. The server determines whether another reservation is available."
-              : "Your seat is temporarily reserved. Complete payment before the reservation expires."}
+          <p className="text-xs text-slate-500">
+            {isExpired ? "Your reservation time has elapsed" : "Complete your payment to confirm"}
           </p>
         </div>
       </div>
 
-      {/* COUNTDOWN DISPLAY */}
+      {/* Countdown */}
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
-        <div className="flex items-center justify-center gap-2 text-sm text-amber-700">
-          <Clock size={17} />
+      <div
+        className={`rounded-xl border p-4 text-center ${
+          isExpired ? "border-red-200 bg-red-50" : "border-indigo-200 bg-indigo-50"
+        }`}
+      >
+        <p className="text-xs font-medium text-slate-600">Reservation time remaining</p>
 
-          <span>Time Remaining</span>
-        </div>
-
-        <p className="mt-3 text-4xl font-bold tabular-nums text-amber-700">
+        <p
+          className={`mt-2 text-3xl font-bold tabular-nums ${
+            isExpired ? "text-red-600" : "text-indigo-700"
+          }`}
+        >
           {formatRemainingTime(remainingSeconds)}
         </p>
       </div>
 
-      {/* RESERVED PRICE */}
+      {/* Pricing */}
 
-      <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-        <span className="text-sm text-slate-500">Reservation Price</span>
+      <div className="flex items-center justify-between border-y border-slate-100 py-4">
+        <span className="text-sm text-slate-500">Total payable</span>
 
-        <span className="text-xl font-bold text-slate-900">
+        <span className="text-2xl font-bold text-slate-900">
           {priceFormatter.format(reservation.amount / 100)}
         </span>
       </div>
 
-      {/* RESERVATION ACTIONS */}
+      {/* Checkout */}
 
-      {isExpired && canRenew && (
+      {!isExpired && (
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          loading={isCheckingOut}
+          disabled={isBusy}
+          onClick={() => void onCheckout()}
+        >
+          <CreditCard size={17} />
+
+          {isCheckingOut
+            ? "Processing Payment..."
+            : hasCheckoutOrder
+              ? "Resume Payment"
+              : "Proceed to Payment"}
+        </Button>
+      )}
+
+      {/* Expired reservation */}
+
+      {isExpired && canRenew && !hasCheckoutOrder && (
         <Button
           type="button"
           className="w-full"
           loading={isReserving}
           disabled={isBusy}
-          onClick={() => {
-            void onReserve();
-          }}
+          onClick={() => void onReserve()}
         >
+          <Ticket size={17} />
           Reserve Again
         </Button>
       )}
 
-      {!isExpired && (
-        <div className="rounded-lg bg-slate-100 p-3 text-center text-sm text-slate-500">
-          Payment checkout will be enabled in the next integration step.
+      {/* Cancellation */}
+
+      {!hasCheckoutOrder && (
+        <Button
+          type="button"
+          variant="danger"
+          className="w-full"
+          loading={isReleasing}
+          disabled={isBusy}
+          onClick={() => void onRelease()}
+        >
+          Release Reservation
+        </Button>
+      )}
+
+      {/* Existing checkout restriction */}
+
+      {hasCheckoutOrder && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+          {isExpired
+            ? "This reservation has an existing payment order. If money was deducted, do not make another payment. Contact support to resolve the checkout."
+            : "A checkout order already exists. Resume the existing checkout instead of creating another reservation."}
         </div>
       )}
 
-      <Button
-        type="button"
-        variant="danger"
-        className="w-full"
-        loading={isReleasing}
-        disabled={isBusy}
-        onClick={() => {
-          void onRelease();
-        }}
-      >
-        Release Reservation
-      </Button>
+      {/* Payment information */}
 
-      <p className="text-center text-xs text-slate-500">
-        Remaining time is based on the reservation expiry returned by the server.
-      </p>
+      {!isExpired && (
+        <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+          <Lock size={14} />
+          Payment handled by Razorpay
+        </div>
+      )}
     </div>
   );
 }
@@ -216,113 +268,163 @@ export default function LiveSessionReservationPanel({
   isOwnSession,
   isReserving,
   isReleasing,
+  isCheckingOut,
+  hasCheckoutOrder,
+  hasPendingVerification,
+  paymentResult,
   error,
+  checkoutError,
   onReserve,
   onRelease,
+  onCheckout,
+  onRetryVerification,
 }: LiveSessionReservationPanelProps) {
+  // ============================================
+  // TERMINAL PAYMENT RESULT
+  // ============================================
+
+  if (paymentResult) {
+    return <LiveSessionPaymentResult result={paymentResult} />;
+  }
+
+  const isBusy = isReserving || isReleasing || isCheckingOut;
+
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      {reservation ? (
-        <ActiveReservation
-          key={reservation.reservationAttemptId}
-          reservation={reservation}
-          canRenew={Boolean(session) && !isOwnSession}
-          isReserving={isReserving}
-          isReleasing={isReleasing}
-          onReserve={onReserve}
-          onRelease={onRelease}
-        />
-      ) : (
-        session && (
-          <div className="space-y-5">
-            {/* PRICE */}
-
-            <div>
-              <p className="text-sm text-slate-500">Session Price</p>
-
-              <p className="mt-2 text-3xl font-bold text-slate-900">
-                {priceFormatter.format(session.price / 100)}
-              </p>
-            </div>
-
-            {/* SEAT AVAILABILITY */}
-
-            <div
-              className={`
-                flex items-center gap-2
-                rounded-lg p-3 text-sm
-
-                ${session.isSoldOut ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}
-              `}
-            >
-              <Users size={19} />
-
-              <span>
-                {session.isSoldOut ? "Sold Out" : `${session.availableSeats} seats available`}
-              </span>
-            </div>
-
-            {/* OWN SESSION RESTRICTION */}
-
-            {isOwnSession ? (
-              <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-4 text-sm text-amber-700">
-                <Lock size={18} className="shrink-0" />
-
-                <p>Teachers cannot reserve their own live sessions.</p>
-              </div>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="lg"
-                  className="w-full"
-                  loading={isReserving}
-                  disabled={isReserving || isReleasing}
-                  onClick={() => {
-                    void onReserve();
-                  }}
-                >
-                  {!isReserving && <Ticket size={18} />}
-
-                  {session.isSoldOut ? "Check / Resume Reservation" : "Reserve Seat"}
-                </Button>
-
-                {session.isSoldOut ? (
-                  <p className="text-xs leading-relaxed text-slate-500">
-                    You can resume an existing reservation or reserve a seat if availability has
-                    changed.
-                  </p>
-                ) : (
-                  <p className="text-xs leading-relaxed text-slate-500">
-                    Your seat will be temporarily reserved for up to 15 minutes, or until the
-                    session starts, whichever comes first.
-                  </p>
-                )}
-              </>
-            )}
-
-            {/* RESERVATION INFORMATION */}
-
-            <div className="flex items-start gap-2 border-t border-slate-200 pt-4">
-              <Lock size={17} className="mt-0.5 shrink-0 text-slate-400" />
-
-              <p className="text-xs leading-relaxed text-slate-500">
-                Your booking will be confirmed only after successful payment verification.
-              </p>
-            </div>
-          </div>
-        )
-      )}
-
-      {/* API ERROR */}
+    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      {/* Reservation errors */}
 
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+          className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
-          {error}
+          <AlertCircle size={17} className="mt-0.5 shrink-0" />
+
+          <span>{error}</span>
         </div>
+      )}
+
+      {/* Checkout errors */}
+
+      {checkoutError && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+        >
+          <AlertCircle size={17} className="mt-0.5 shrink-0" />
+
+          <span>{checkoutError}</span>
+        </div>
+      )}
+
+      {/* Existing payment awaiting verification */}
+
+      {hasPendingVerification ? (
+        <div className="space-y-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100">
+            <Clock size={25} className="text-amber-600" />
+          </div>
+
+          <h2 className="text-lg font-bold text-slate-900">Payment Verification Pending</h2>
+
+          <p className="text-sm leading-relaxed text-slate-600">
+            Payment details have been received. Your booking will be confirmed only after
+            verification succeeds.
+          </p>
+
+          <p className="text-sm font-medium text-amber-700">
+            Do not make another payment or leave this page while verification is pending.
+          </p>
+
+          <Button
+            type="button"
+            className="w-full"
+            loading={isCheckingOut}
+            disabled={isBusy}
+            onClick={() => void onRetryVerification()}
+          >
+            {isCheckingOut ? "Verifying Payment..." : "Retry Verification"}
+          </Button>
+        </div>
+      ) : reservation ? (
+        <ActiveReservation
+          key={reservation.reservationAttemptId}
+          reservation={reservation}
+          isReserving={isReserving}
+          isReleasing={isReleasing}
+          isCheckingOut={isCheckingOut}
+          hasCheckoutOrder={hasCheckoutOrder}
+          canRenew={Boolean(session && !isOwnSession)}
+          onReserve={onReserve}
+          onRelease={onRelease}
+          onCheckout={onCheckout}
+        />
+      ) : session ? (
+        <div className="space-y-5">
+          {/* Session price */}
+
+          <div>
+            <p className="text-sm text-slate-500">Session price</p>
+
+            <p className="mt-1 text-3xl font-bold text-slate-900">
+              {priceFormatter.format(session.price / 100)}
+            </p>
+          </div>
+
+          {/* Seat availability */}
+
+          <div className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm">
+            <Users size={18} className="text-indigo-600" />
+
+            <span
+              className={
+                session.isSoldOut ? "font-medium text-red-600" : "font-medium text-emerald-600"
+              }
+            >
+              {session.isSoldOut
+                ? "Currently sold out"
+                : `${session.availableSeats} seats available`}
+            </span>
+          </div>
+
+          {/* Own-session restriction */}
+
+          {isOwnSession ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              You cannot book your own live session.
+            </div>
+          ) : (
+            <>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                loading={isReserving}
+                disabled={isBusy}
+                onClick={() => void onReserve()}
+              >
+                <Ticket size={17} />
+
+                {isReserving
+                  ? "Reserving Seat..."
+                  : session.isSoldOut
+                    ? "Check / Resume Reservation"
+                    : "Reserve Seat"}
+              </Button>
+
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
+                <Clock size={15} className="mt-0.5 shrink-0" />
+
+                <span>
+                  Your seat is reserved for up to 15 minutes or until the session begins, whichever
+                  comes first.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">Reservation information is unavailable.</p>
       )}
     </section>
   );
