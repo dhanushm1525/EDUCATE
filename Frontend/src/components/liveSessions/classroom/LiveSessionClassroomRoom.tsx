@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 
-import { AlertCircle, CheckCircle2, Loader2, LogOut, RefreshCw, Video } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, LogOut, RefreshCw } from "lucide-react";
 
 import { useClassroomSocket } from "../../../hooks/useClassroomSocket";
 
 import ClassroomParticipantList from "./ClassroomParticipantList";
+
+import ClassroomMediaPanel from "./ClassroomMediaPanel";
 
 import type { LiveSessionClassroomAccess } from "../../../types/learnerLiveSession";
 
@@ -46,6 +48,13 @@ export default function LiveSessionClassroomRoom({
         <p className="mt-2 text-sm text-slate-400">
           Establishing your authorized classroom connection...
         </p>
+
+        <Link
+          to={backPath}
+          className="mt-6 rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800"
+        >
+          Go Back
+        </Link>
       </div>
     );
   }
@@ -74,11 +83,7 @@ export default function LiveSessionClassroomRoom({
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to={backPath}
-              className="
-                rounded-lg border border-slate-700
-                px-4 py-2.5 text-sm font-semibold
-                text-slate-300 hover:bg-slate-800
-              "
+              className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800"
             >
               Go Back
             </Link>
@@ -86,12 +91,7 @@ export default function LiveSessionClassroomRoom({
             <button
               type="button"
               onClick={onRetry}
-              className="
-                inline-flex items-center gap-2
-                rounded-lg bg-indigo-600
-                px-4 py-2.5 text-sm font-semibold
-                text-white hover:bg-indigo-500
-              "
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
             >
               <RefreshCw size={16} />
               Reconnect
@@ -133,12 +133,7 @@ export default function LiveSessionClassroomRoom({
 
           <Link
             to={backPath}
-            className="
-              mt-6 inline-flex items-center gap-2
-              rounded-lg bg-indigo-600 px-5 py-2.5
-              text-sm font-semibold text-white
-              hover:bg-indigo-500
-            "
+            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
           >
             <LogOut size={17} />
             Return to Live Sessions
@@ -184,12 +179,7 @@ export default function LiveSessionClassroomRoom({
 
         <Link
           to={backPath}
-          className="
-            inline-flex items-center gap-2
-            rounded-lg bg-red-600 px-4 py-2.5
-            text-sm font-semibold text-white
-            hover:bg-red-500
-          "
+          className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-500"
         >
           <LogOut size={17} />
           Leave Classroom
@@ -209,25 +199,9 @@ export default function LiveSessionClassroomRoom({
       {/* Classroom workspace */}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* Media workspace */}
+        {/* Local media workspace */}
 
-        <section className="flex min-h-[440px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-800">
-            <Video size={40} className="text-slate-500" />
-          </div>
-
-          <h3 className="mt-5 text-lg font-semibold text-white">Classroom Connected</h3>
-
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-            You have successfully joined the classroom. Audio and video integration is not available
-            yet.
-          </p>
-
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-4 py-2 text-sm text-emerald-400">
-            <CheckCircle2 size={16} />
-            Room membership active
-          </div>
-        </section>
+        <ClassroomMediaPanel displayName={connection.participant.displayName} />
 
         {/* Participant listing */}
 
