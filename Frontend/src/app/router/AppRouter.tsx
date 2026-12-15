@@ -107,6 +107,12 @@ import RoleRoute from "./RoleRoute";
 import PublicRoute from "./PublicRoute";
 
 // ============================================
+// SHARED LEARNER REFUND PAGES
+// ============================================
+
+import MyRefundsPage from "../../pages/refunds/MyRefundsPage";
+
+// ============================================
 // APPLICATION ROUTER
 // ============================================
 
@@ -159,6 +165,12 @@ export function AppRouter() {
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
 
         {/* ============================================
+    STUDENT REFUNDS
+============================================ */}
+
+        <Route path="/student/refunds" element={<MyRefundsPage role="student" />} />
+
+        {/* ============================================
             STUDENT LIVE SESSION DISCOVERY
         ============================================ */}
 
@@ -187,6 +199,12 @@ export function AppRouter() {
 
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
+
+        {/* ============================================
+    TEACHER REFUNDS
+============================================ */}
+
+        <Route path="/teacher/refunds" element={<MyRefundsPage role="teacher" />} />
 
         <Route path="/teacher/profile" element={<TeacherProfilePage />} />
 

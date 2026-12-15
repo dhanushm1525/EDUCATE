@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  Receipt,
   RefreshCw,
   Search,
   Video,
@@ -121,11 +122,17 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
     status: statusFilter === "all" ? undefined : statusFilter,
   });
 
+  // ============================================
+  // ROLE-SPECIFIC NAVIGATION
+  // ============================================
+
   const explorePath =
     role === "teacher" ? "/teacher/explore-live-sessions" : "/student/live-sessions";
 
   const bookingsPath =
     role === "teacher" ? "/teacher/my-live-sessions" : "/student/my-live-sessions";
+
+  const refundsPath = role === "teacher" ? "/teacher/refunds" : "/student/refunds";
 
   const totalPages = pagination?.totalPages ?? 0;
 
@@ -178,13 +185,36 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
           </p>
         </div>
 
-        <Link
-          to={explorePath}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
-        >
-          <Search size={17} />
-          Explore Live Sessions
-        </Link>
+        {/* Page navigation actions */}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to={refundsPath}
+            className="
+              inline-flex items-center gap-2
+              rounded-lg border border-indigo-200
+              bg-white px-4 py-2.5
+              text-sm font-semibold text-indigo-600
+              transition hover:bg-indigo-50
+            "
+          >
+            <Receipt size={17} />
+            Refund History
+          </Link>
+
+          <Link
+            to={explorePath}
+            className="
+              inline-flex items-center gap-2
+              rounded-lg bg-indigo-600
+              px-4 py-2.5 text-sm font-semibold
+              text-white transition hover:bg-indigo-700
+            "
+          >
+            <Search size={17} />
+            Explore Live Sessions
+          </Link>
+        </div>
       </div>
 
       {/* Booking filters */}
@@ -203,7 +233,13 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
               id="booking-status"
               value={statusFilter}
               onChange={(event) => handleStatusChange(event.target.value as BookingStatusFilter)}
-              className="min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="
+                min-w-48 rounded-lg
+                border border-slate-200 bg-white
+                px-3 py-2.5 text-sm text-slate-700
+                outline-none focus:border-indigo-500
+                focus:ring-2 focus:ring-indigo-100
+              "
             >
               {BOOKING_STATUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -218,7 +254,11 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                className="
+                  rounded-lg px-3 py-2.5
+                  text-sm font-medium text-slate-600
+                  hover:bg-slate-100
+                "
               >
                 Clear Filter
               </button>
@@ -228,7 +268,14 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
               type="button"
               disabled={isLoading}
               onClick={refresh}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="
+                inline-flex items-center gap-2
+                rounded-lg border border-slate-200
+                px-4 py-2.5 text-sm font-medium
+                text-slate-700 transition hover:bg-slate-100
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
             >
               <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
               Refresh
@@ -263,7 +310,11 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
           <button
             type="button"
             onClick={refresh}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+            className="
+              mt-4 rounded-lg bg-red-600
+              px-4 py-2 text-sm font-semibold
+              text-white hover:bg-red-700
+            "
           >
             Try Again
           </button>
@@ -291,7 +342,11 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="
+                    rounded-lg border border-slate-200
+                    px-4 py-2.5 text-sm font-medium
+                    text-slate-700 hover:bg-slate-100
+                  "
               >
                 Clear Filter
               </button>
@@ -299,7 +354,11 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
 
             <Link
               to={explorePath}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="
+                  rounded-lg bg-indigo-600
+                  px-4 py-2.5 text-sm font-semibold
+                  text-white hover:bg-indigo-700
+                "
             >
               Explore Live Sessions
             </Link>
@@ -326,7 +385,14 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
 
                 <Link
                   to={`${bookingsPath}/${booking.bookingId}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                  className="
+                      inline-flex items-center justify-center
+                      gap-2 rounded-lg
+                      border border-indigo-200 bg-white
+                      px-4 py-2.5 text-sm font-semibold
+                      text-indigo-600 transition
+                      hover:bg-indigo-50
+                    "
                 >
                   View Booking
                   <ArrowRight size={16} />
@@ -345,7 +411,15 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
             type="button"
             disabled={page <= 1}
             onClick={handlePreviousPage}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="
+                inline-flex items-center gap-2
+                rounded-lg border border-slate-200
+                bg-white px-4 py-2
+                text-sm font-medium text-slate-700
+                hover:bg-slate-100
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
           >
             <ChevronLeft size={17} />
             Previous
@@ -360,7 +434,15 @@ function MyLiveSessionsContent({ role }: MyLiveSessionsPageProps) {
             type="button"
             disabled={page >= totalPages}
             onClick={handleNextPage}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="
+                inline-flex items-center gap-2
+                rounded-lg border border-slate-200
+                bg-white px-4 py-2
+                text-sm font-medium text-slate-700
+                hover:bg-slate-100
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
           >
             Next
             <ChevronRight size={17} />

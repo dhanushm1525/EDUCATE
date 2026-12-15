@@ -297,4 +297,16 @@ export const API_ROUTES = {
 
     classroomAccess: (liveSessionId: string) => `/live-sessions/${liveSessionId}/classroom-access`,
   },
+
+  // ============================================
+  // REFUNDS
+  // ============================================
+
+  refunds: {
+    getMine: "/refunds/my",
+
+    refresh: (refundId: string) =>
+      `/refunds/${refundId}/refresh`,
+  },
+
 } as const;
