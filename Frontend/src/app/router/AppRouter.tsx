@@ -69,6 +69,8 @@ import EditLiveSessionPage from "../../pages/teacher/EditLiveSessionPage";
 
 import TeacherLiveSessionDetailsPage from "../../pages/teacher/TeacherLiveSessionDetailsPage";
 
+import TeacherLiveSessionAttendancePage from "../../pages/teacher/TeacherLiveSessionAttendancePage";
+
 // ============================================
 // ADMIN PAGES
 // ============================================
@@ -237,8 +239,8 @@ export function AppRouter() {
         <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
 
         {/* ============================================
-              TEACHER LIVE SESSION MANAGEMENT
-            ============================================ */}
+    TEACHER LIVE SESSION MANAGEMENT
+============================================ */}
 
         <Route path="/teacher/live-sessions" element={<TeacherLiveSessionsPage />} />
 
@@ -252,6 +254,11 @@ export function AppRouter() {
         <Route
           path="/teacher/live-sessions/:liveSessionId/edit"
           element={<EditLiveSessionPage />}
+        />
+
+        <Route
+          path="/teacher/live-sessions/:liveSessionId/attendance"
+          element={<TeacherLiveSessionAttendancePage />}
         />
 
         {/* ============================================

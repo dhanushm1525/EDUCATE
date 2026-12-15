@@ -9,6 +9,7 @@ import {
   XCircle,
   PlayCircle,
   StopCircle,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
@@ -243,6 +244,18 @@ function TeacherLiveSessionDetailsContent({
     }
 
     navigate(`/teacher/live-sessions/${session.liveSessionId}/edit`);
+  };
+
+  // ============================================
+  // VIEW SESSION ATTENDANCE
+  // ============================================
+
+  const handleViewAttendance = (): void => {
+    if (!session || mutationLock.current) {
+      return;
+    }
+
+    navigate(`/teacher/live-sessions/${session.liveSessionId}/attendance`);
   };
 
   // ============================================
@@ -489,6 +502,20 @@ function TeacherLiveSessionDetailsContent({
                   )}
                 </div>
               )}
+
+              {/* ATTENDANCE ACCESS */}
+
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleViewAttendance}
+                  disabled={isMutating}
+                >
+                  <ClipboardList size={17} />
+                  View Attendance
+                </Button>
+              </div>
 
               {/* DRAFT INFORMATION */}
               {session.status === "draft" && (
