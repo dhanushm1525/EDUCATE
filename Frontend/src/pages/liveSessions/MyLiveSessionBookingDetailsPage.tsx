@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
-import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 
 import { StudentNavbar } from "../../components/student/StudentNavbar";
 
@@ -11,6 +11,8 @@ import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 import LiveSessionBookingCard from "../../components/liveSessions/LiveSessionBookingCard";
 
 import LiveSessionReservationPanel from "../../components/liveSessions/LiveSessionReservationPanel";
+
+import CancelLiveSessionBookingModal from "../../components/liveSessions/CancelLiveSessionBookingModal";
 
 import { useLiveSessionCheckout } from "../../hooks/useLiveSessionCheckout";
 
@@ -22,7 +24,11 @@ import { useToastStore } from "../../store/toastStore";
 
 import { getApiErrorMessage } from "../../utils/apiError";
 
-import type { MyLiveSessionBooking, LiveSessionReservation } from "../../types/learnerLiveSession";
+import type {
+  MyLiveSessionBooking,
+  LiveSessionReservation,
+  CancelLiveSessionBookingResult,
+} from "../../types/learnerLiveSession";
 
 interface MyLiveSessionBookingDetailsPageProps {
   role: "student" | "teacher";
@@ -38,6 +44,48 @@ interface BookingRequestState {
   booking: MyLiveSessionBooking | null;
 
   errorMessage: string | null;
+}
+
+// ============================================
+// CANCELLATION POLICY
+// ============================================
+
+const CANCELLATION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+
+  month: "short",
+
+  year: "numeric",
+
+  hour: "numeric",
+
+  minute: "2-digit",
+});
+
+function getCancellationDeadline(booking: MyLiveSessionBooking | null): number | null {
+  if (!booking?.session) {
+    return null;
+  }
+
+  const startTime = new Date(booking.session.scheduledStartAt).getTime();
+
+  if (!Number.isFinite(startTime)) {
+    return null;
+  }
+
+  return startTime - CANCELLATION_WINDOW_MS;
+}
+
+function canCancelPaidBooking(booking: MyLiveSessionBooking | null): boolean {
+  if (!booking || booking.status !== "confirmed" || booking.session?.status !== "scheduled") {
+    return false;
+  }
+
+  const deadline = getCancellationDeadline(booking);
+
+  return deadline !== null && Date.now() <= deadline;
 }
 
 // ============================================
@@ -142,9 +190,30 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
     errorMessage: null,
   });
 
+  // ============================================
+  // RESERVATION STATE
+  // ============================================
+
   const [isReleasing, setIsReleasing] = useState(false);
 
   const [reservationError, setReservationError] = useState<string | null>(null);
+
+  // ============================================
+  // CANCELLATION STATE
+  // ============================================
+
+  const [isCancellationModalOpen, setIsCancellationModalOpen] = useState(false);
+
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  const [cancellationError, setCancellationError] = useState<string | null>(null);
+
+  const [cancellationResult, setCancellationResult] =
+    useState<CancelLiveSessionBookingResult | null>(null);
+
+  // ============================================
+  // DERIVED BOOKING STATE
+  // ============================================
 
   const isLoading = requestState.requestKey !== requestKey;
 
@@ -159,7 +228,25 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
     (reservation && checkout.orderAttemptId === reservation.reservationAttemptId),
   );
 
-  const isMutating = isReleasing || checkout.isCheckingOut;
+  const isMutating = isReleasing || isCancelling || checkout.isCheckingOut;
+
+  const cancellationDeadline = getCancellationDeadline(booking);
+
+  const isCancellationEligible = canCancelPaidBooking(booking);
+
+  const isRefunded =
+    booking?.status === "refunded" || cancellationResult?.bookingStatus === "refunded";
+
+  const isRefundPending =
+    !isRefunded &&
+    (booking?.status === "refund_pending" ||
+      cancellationResult?.bookingStatus === "refund_pending");
+
+  const hasCancellationOutcome = isRefunded || isRefundPending;
+
+  const showReservationPanel =
+    !hasCancellationOutcome &&
+    Boolean(reservation || checkout.result || checkout.hasPendingVerification);
 
   const bookingsPath =
     role === "teacher" ? "/teacher/my-live-sessions" : "/student/my-live-sessions";
@@ -241,6 +328,8 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
 
     setReservationError(null);
 
+    setCancellationError(null);
+
     setRefreshKey((previous) => previous + 1);
   };
 
@@ -253,7 +342,8 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
       !reservation ||
       mutationLockRef.current ||
       checkout.hasPendingVerification ||
-      checkout.result
+      checkout.result ||
+      hasCancellationOutcome
     ) {
       return;
     }
@@ -305,7 +395,8 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
       mutationLockRef.current ||
       hasCheckoutOrder ||
       checkout.hasPendingVerification ||
-      checkout.result
+      checkout.result ||
+      hasCancellationOutcome
     ) {
       return;
     }
@@ -354,6 +445,128 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
   };
 
   // ============================================
+  // OPEN CANCELLATION MODAL
+  // ============================================
+
+  const handleOpenCancellation = (): void => {
+    if (
+      mutationLockRef.current ||
+      isMutating ||
+      checkout.hasPendingVerification ||
+      hasCancellationOutcome ||
+      !canCancelPaidBooking(booking)
+    ) {
+      return;
+    }
+
+    setCancellationError(null);
+
+    setIsCancellationModalOpen(true);
+  };
+
+  // ============================================
+  // CLOSE CANCELLATION MODAL
+  // ============================================
+
+  const handleCloseCancellation = (): void => {
+    if (mutationLockRef.current || isCancelling) {
+      return;
+    }
+
+    setCancellationError(null);
+
+    setIsCancellationModalOpen(false);
+  };
+
+  // ============================================
+  // CANCEL CONFIRMED PAID BOOKING
+  // ============================================
+
+  const handleCancelBooking = async (reason: string): Promise<void> => {
+    if (
+      !booking ||
+      mutationLockRef.current ||
+      checkout.hasPendingVerification ||
+      hasCancellationOutcome
+    ) {
+      return;
+    }
+
+    // Recheck the current cancellation deadline before submission.
+
+    if (!canCancelPaidBooking(booking)) {
+      setCancellationError(
+        "The cancellation period has ended or this booking is no longer eligible for cancellation.",
+      );
+
+      return;
+    }
+
+    const normalizedReason = reason.trim();
+
+    if (normalizedReason.length < 1 || normalizedReason.length > 500) {
+      setCancellationError("Cancellation reason must contain between 1 and 500 characters.");
+
+      return;
+    }
+
+    mutationLockRef.current = true;
+
+    setIsCancelling(true);
+
+    setCancellationError(null);
+
+    try {
+      const result = await liveSessionService.cancelBooking(
+        booking.bookingId,
+
+        {
+          reservationAttemptId: booking.reservationAttemptId,
+
+          reason: normalizedReason,
+        },
+      );
+
+      setCancellationResult(result);
+
+      setIsCancellationModalOpen(false);
+
+      checkout.clearError();
+
+      if (result.bookingStatus === "refunded") {
+        addToast(
+          "Booking cancelled and refund processed.",
+
+          "success",
+        );
+      } else {
+        addToast(
+          "Booking cancelled. Your refund is pending.",
+
+          "info",
+        );
+      }
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error);
+
+      setCancellationError(message);
+
+      setIsCancellationModalOpen(false);
+
+      addToast(message, "error");
+    } finally {
+      // Reload even when the API fails, because cancellation
+      // may have been committed before refund processing failed.
+
+      setRefreshKey((previous) => previous + 1);
+
+      mutationLockRef.current = false;
+
+      setIsCancelling(false);
+    }
+  };
+
+  // ============================================
   // NEW RESERVATIONS ARE NOT CREATED HERE
   // ============================================
 
@@ -376,7 +589,13 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
           type="button"
           onClick={handleBack}
           disabled={isMutating || checkout.hasPendingVerification}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 transition hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="
+            inline-flex items-center gap-2
+            text-sm font-semibold text-indigo-600
+            transition hover:text-indigo-700
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
         >
           <ArrowLeft size={18} />
           Back to My Live Sessions
@@ -386,7 +605,15 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
           type="button"
           onClick={handleRefresh}
           disabled={isLoading || isMutating || checkout.hasPendingVerification}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="
+            inline-flex items-center gap-2
+            rounded-lg border border-slate-200
+            bg-white px-4 py-2
+            text-sm font-medium text-slate-700
+            hover:bg-slate-100
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
         >
           <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
           Refresh
@@ -399,7 +626,7 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
         <h1 className="text-3xl font-bold text-slate-900">Booking Details</h1>
 
         <p className="mt-2 text-sm text-slate-500">
-          View your booking and manage your reservation.
+          View your booking, manage your reservation and check your refund status.
         </p>
       </div>
 
@@ -439,6 +666,72 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
         </div>
       )}
 
+      {/* Cancellation error */}
+
+      {cancellationError && !isCancellationModalOpen && (
+        <div
+          role="alert"
+          className="
+            mb-6 rounded-xl border border-red-200
+            bg-red-50 p-4 text-sm text-red-700
+          "
+        >
+          <p>{cancellationError}</p>
+
+          <p className="mt-2">
+            Check the latest booking status before attempting cancellation again.
+          </p>
+        </div>
+      )}
+
+      {/* Booking cancellation and refund result */}
+
+      {hasCancellationOutcome && (
+        <section
+          role="status"
+          className={`mb-6 rounded-xl border p-5 ${
+            isRefunded ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            {isRefunded ? (
+              <CheckCircle2 size={24} className="mt-0.5 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertCircle size={24} className="mt-0.5 shrink-0 text-amber-600" />
+            )}
+
+            <div className="min-w-0">
+              <h2 className={`font-semibold ${isRefunded ? "text-emerald-800" : "text-amber-800"}`}>
+                {isRefunded ? "Refund Processed" : "Refund Pending"}
+              </h2>
+
+              <p className="mt-1 text-sm text-slate-700">
+                {isRefunded
+                  ? "Your refund has been processed. It may take time to reach your original payment method."
+                  : "Your booking is no longer active. The refund has not yet been confirmed as processed."}
+              </p>
+
+              {!isRefunded && cancellationResult?.refundStatus === "failed" && (
+                <p className="mt-2 text-sm font-medium text-red-700">
+                  Refund processing failed and requires follow-up. Contact support if the issue
+                  persists.
+                </p>
+              )}
+
+              {cancellationResult?.refundId && (
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-slate-500">Refund reference</p>
+
+                  <p className="mt-1 break-all text-sm text-slate-800">
+                    {cancellationResult.refundId}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Booking and reservation information */}
 
       {(booking || checkout.result || checkout.hasPendingVerification) && (
@@ -446,10 +739,13 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
           <div className="min-w-0">
             {booking && <LiveSessionBookingCard booking={booking} />}
 
+            {/* Unavailable reservation */}
+
             {booking?.status === "reserved" &&
               !reservation &&
               !checkout.hasPendingVerification &&
-              !checkout.result && (
+              !checkout.result &&
+              !hasCancellationOutcome && (
                 <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <AlertCircle size={20} className="mt-0.5 shrink-0 text-amber-600" />
 
@@ -460,10 +756,13 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
                 </div>
               )}
 
+            {/* Checkout error */}
+
             {checkout.error &&
               !reservation &&
               !checkout.hasPendingVerification &&
-              !checkout.result && (
+              !checkout.result &&
+              !hasCancellationOutcome && (
                 <div
                   role="alert"
                   className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
@@ -471,9 +770,67 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
                   {checkout.error}
                 </div>
               )}
+
+            {/* Confirmed booking cancellation */}
+
+            {booking?.status === "confirmed" && !hasCancellationOutcome && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50">
+                    <XCircle size={22} className="text-red-600" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-bold text-slate-900">Cancel Booking</h2>
+
+                    <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                      Confirmed bookings can be cancelled for a full refund at least 24 hours before
+                      the scheduled session starts.
+                    </p>
+                  </div>
+                </div>
+
+                {cancellationDeadline !== null && booking.session?.status === "scheduled" && (
+                  <div className="mt-4 rounded-lg bg-slate-50 p-3">
+                    <p className="text-xs text-slate-500">Cancellation deadline</p>
+
+                    <p className="mt-1 text-sm font-semibold text-slate-700">
+                      {dateFormatter.format(new Date(cancellationDeadline))}
+                    </p>
+                  </div>
+                )}
+
+                {isCancellationEligible ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenCancellation}
+                    disabled={isMutating || checkout.hasPendingVerification}
+                    className="
+                        mt-4 inline-flex items-center gap-2
+                        rounded-lg border border-red-200
+                        px-4 py-2.5 text-sm font-semibold
+                        text-red-600 hover:bg-red-50
+                        disabled:cursor-not-allowed
+                        disabled:opacity-50
+                      "
+                  >
+                    <XCircle size={17} />
+                    Cancel Booking
+                  </button>
+                ) : (
+                  <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-sm text-slate-600">
+                      Cancellation is no longer available for this booking.
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
-          {(reservation || checkout.result || checkout.hasPendingVerification) && (
+          {/* Reservation and payment panel */}
+
+          {showReservationPanel && (
             <aside className="lg:sticky lg:top-24">
               <LiveSessionReservationPanel
                 session={null}
@@ -495,6 +852,19 @@ function BookingDetailsContent({ role, bookingId }: BookingDetailsContentProps) 
             </aside>
           )}
         </div>
+      )}
+
+      {/* Booking cancellation confirmation modal */}
+
+      {isCancellationModalOpen && booking && (
+        <CancelLiveSessionBookingModal
+          sessionTitle={booking.session?.title ?? "Live Session"}
+          amount={booking.amount}
+          isCancelling={isCancelling}
+          error={cancellationError}
+          onClose={handleCloseCancellation}
+          onConfirm={handleCancelBooking}
+        />
       )}
     </main>
   );
