@@ -20,20 +20,54 @@ export interface WalletPayoutBalanceChanges {
 
 export class WalletPayoutPolicy {
   // ============================================
+  // CREATE PLAIN WALLET BALANCE OBJECT
+  // ============================================
+
+  private static copyBalances(
+    wallet: WalletBalances,
+  ): WalletBalances {
+    return {
+      availableBalance: wallet.availableBalance,
+
+      pendingBalance: wallet.pendingBalance,
+
+      reservedBalance: wallet.reservedBalance,
+
+      totalEarned: wallet.totalEarned,
+
+      totalReversed: wallet.totalReversed,
+
+      totalWithdrawn: wallet.totalWithdrawn,
+
+      currency: wallet.currency,
+    };
+  }
+
+  // ============================================
   // RESERVE PAYOUT AMOUNT
   // ============================================
 
-  static reserve(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
-    WalletPolicy.validate(wallet);
+  static reserve(
+    wallet: WalletBalances,
+    amount: number,
+  ): WalletPayoutBalanceChanges {
+    const balances = this.copyBalances(wallet);
 
-    PayoutPolicy.validateAvailableBalance(amount, wallet.availableBalance);
+    WalletPolicy.validate(balances);
 
-    const updatedWallet = {
-      ...wallet,
+    PayoutPolicy.validateAvailableBalance(
+      amount,
+      balances.availableBalance,
+    );
 
-      availableBalance: wallet.availableBalance - amount,
+    const updatedWallet: WalletBalances = {
+      ...balances,
 
-      reservedBalance: wallet.reservedBalance + amount,
+      availableBalance:
+        balances.availableBalance - amount,
+
+      reservedBalance:
+        balances.reservedBalance + amount,
     };
 
     WalletPolicy.validate(updatedWallet);
@@ -59,21 +93,30 @@ export class WalletPayoutPolicy {
   // RELEASE REJECTED PAYOUT AMOUNT
   // ============================================
 
-  static release(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
-    WalletPolicy.validate(wallet);
+  static release(
+    wallet: WalletBalances,
+    amount: number,
+  ): WalletPayoutBalanceChanges {
+    const balances = this.copyBalances(wallet);
+
+    WalletPolicy.validate(balances);
 
     PayoutPolicy.validateAmount(amount);
 
-    if (wallet.reservedBalance < amount) {
-      throw new Error("Insufficient reserved balance for payout release");
+    if (balances.reservedBalance < amount) {
+      throw new Error(
+        "Insufficient reserved balance for payout release",
+      );
     }
 
-    const updatedWallet = {
-      ...wallet,
+    const updatedWallet: WalletBalances = {
+      ...balances,
 
-      availableBalance: wallet.availableBalance + amount,
+      availableBalance:
+        balances.availableBalance + amount,
 
-      reservedBalance: wallet.reservedBalance - amount,
+      reservedBalance:
+        balances.reservedBalance - amount,
     };
 
     WalletPolicy.validate(updatedWallet);
@@ -99,21 +142,30 @@ export class WalletPayoutPolicy {
   // SETTLE APPROVED PAYOUT AMOUNT
   // ============================================
 
-  static settle(wallet: WalletBalances, amount: number): WalletPayoutBalanceChanges {
-    WalletPolicy.validate(wallet);
+  static settle(
+    wallet: WalletBalances,
+    amount: number,
+  ): WalletPayoutBalanceChanges {
+    const balances = this.copyBalances(wallet);
+
+    WalletPolicy.validate(balances);
 
     PayoutPolicy.validateAmount(amount);
 
-    if (wallet.reservedBalance < amount) {
-      throw new Error("Insufficient reserved balance for payout settlement");
+    if (balances.reservedBalance < amount) {
+      throw new Error(
+        "Insufficient reserved balance for payout settlement",
+      );
     }
 
-    const updatedWallet = {
-      ...wallet,
+    const updatedWallet: WalletBalances = {
+      ...balances,
 
-      reservedBalance: wallet.reservedBalance - amount,
+      reservedBalance:
+        balances.reservedBalance - amount,
 
-      totalWithdrawn: wallet.totalWithdrawn + amount,
+      totalWithdrawn:
+        balances.totalWithdrawn + amount,
     };
 
     WalletPolicy.validate(updatedWallet);
