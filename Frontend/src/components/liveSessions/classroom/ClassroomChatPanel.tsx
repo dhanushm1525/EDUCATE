@@ -10,10 +10,9 @@ import type { ClassroomSocket } from "../../../types/classroomSocket";
 
 interface ClassroomChatPanelProps {
   socket: ClassroomSocket;
-
   liveSessionId: string;
-
   currentUserId: string;
+  isVisible?: boolean;
 }
 
 // ============================================
@@ -22,7 +21,6 @@ interface ClassroomChatPanelProps {
 
 const timeFormatter = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
-
   minute: "2-digit",
 });
 
@@ -38,28 +36,20 @@ function formatMessageTime(value: string): string {
 
 export default function ClassroomChatPanel({
   socket,
-
   liveSessionId,
-
   currentUserId,
+  isVisible = true,
 }: ClassroomChatPanelProps) {
   const [draft, setDraft] = useState("");
 
   const messagesRef = useRef<HTMLDivElement | null>(null);
 
-  const {
-    messages,
+  // ============================================
+  // CLASSROOM CHAT HOOK
+  // ============================================
 
-    isSending,
-
-    errorMessage,
-
-    sendMessage,
-
-    clearError,
-  } = useClassroomChat(
+  const { messages, isSending, errorMessage, sendMessage, clearError } = useClassroomChat(
     socket,
-
     liveSessionId,
   );
 
@@ -70,10 +60,10 @@ export default function ClassroomChatPanel({
   useEffect(() => {
     const container = messagesRef.current;
 
-    if (container) {
+    if (container && isVisible) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, isVisible]);
 
   // ============================================
   // SUBMIT MESSAGE
@@ -107,25 +97,31 @@ export default function ClassroomChatPanel({
   // ============================================
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-      {/* Chat heading */}
+    <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      {/* ============================================
+          CHAT HEADER
+          ============================================ */}
 
-      <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-4">
+      <div className="flex shrink-0 items-center gap-2 border-b border-slate-700/60 px-4 py-4">
         <MessageSquare size={19} className="text-indigo-400" />
 
         <h3 className="font-semibold text-white">Classroom Chat</h3>
       </div>
 
-      {/* Message list */}
+      {/* ============================================
+          MESSAGE LIST
+          ============================================ */}
 
       <div
         ref={messagesRef}
         role="log"
         aria-label="Classroom messages"
         aria-live="polite"
-        className="h-80 space-y-4 overflow-y-auto p-4"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4"
       >
         {messages.length === 0 ? (
+          // EMPTY CHAT STATE
+
           <div className="flex h-full flex-col items-center justify-center text-center">
             <MessageSquare size={30} className="text-slate-600" />
 
@@ -144,7 +140,7 @@ export default function ClassroomChatPanel({
                 key={message.messageId}
                 className={`flex flex-col ${isOwnMessage ? "items-end" : "items-start"}`}
               >
-                {/* Sender information */}
+                {/* SENDER INFORMATION */}
 
                 <div
                   className={`mb-1 flex max-w-full flex-wrap items-center gap-2 ${
@@ -162,7 +158,7 @@ export default function ClassroomChatPanel({
                   )}
                 </div>
 
-                {/* Message content */}
+                {/* MESSAGE CONTENT */}
 
                 <div
                   className={`max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm leading-relaxed ${
@@ -174,7 +170,7 @@ export default function ClassroomChatPanel({
                   {message.message}
                 </div>
 
-                {/* Timestamp */}
+                {/* MESSAGE TIMESTAMP */}
 
                 <span className="mt-1 text-[10px] text-slate-500">
                   {formatMessageTime(message.sentAt)}
@@ -185,7 +181,9 @@ export default function ClassroomChatPanel({
         )}
       </div>
 
-      {/* Chat error */}
+      {/* ============================================
+          CHAT ERROR
+          ============================================ */}
 
       {errorMessage && (
         <div
@@ -207,9 +205,11 @@ export default function ClassroomChatPanel({
         </div>
       )}
 
-      {/* Message form */}
+      {/* ============================================
+          MESSAGE INPUT FORM
+          ============================================ */}
 
-      <form onSubmit={handleSubmit} className="border-t border-slate-800 p-3">
+      <form onSubmit={handleSubmit} className="shrink-0 border-t border-slate-700/60 p-3">
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -228,6 +228,8 @@ export default function ClassroomChatPanel({
             className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-indigo-500 disabled:opacity-50"
           />
 
+          {/* SEND BUTTON */}
+
           <button
             type="submit"
             disabled={!canSend}
@@ -237,6 +239,8 @@ export default function ClassroomChatPanel({
             {isSending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
           </button>
         </div>
+
+        {/* MESSAGE INFORMATION */}
 
         <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500">
           <span>Visible to everyone in the classroom</span>

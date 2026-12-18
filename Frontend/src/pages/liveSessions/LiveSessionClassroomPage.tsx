@@ -19,21 +19,17 @@ import type {
 
 interface LiveSessionClassroomPageProps {
   role: "student" | "teacher";
-
   entryRole: LiveSessionClassroomRole;
 }
 
 interface ClassroomAccessContentProps extends LiveSessionClassroomPageProps {
   liveSessionId: string;
-
   userId: string;
 }
 
 interface ClassroomAccessRequestState {
   requestKey: string | null;
-
   access: LiveSessionClassroomAccess | null;
-
   errorMessage: string | null;
 }
 
@@ -50,6 +46,10 @@ export default function LiveSessionClassroomPage({
   }>();
 
   const userId = useAuthStore((state) => state.user?.id);
+
+  // ============================================
+  // VALIDATE CLASSROOM IDENTITY
+  // ============================================
 
   if (!liveSessionId || !userId) {
     return (
@@ -102,9 +102,7 @@ function ClassroomAccessContent({
 
   const [requestState, setRequestState] = useState<ClassroomAccessRequestState>({
     requestKey: null,
-
     access: null,
-
     errorMessage: null,
   });
 
@@ -147,9 +145,9 @@ function ClassroomAccessContent({
           return;
         }
 
-        // ============================================
+        // ========================================
         // VALIDATE CLASSROOM IDENTITY
-        // ============================================
+        // ========================================
 
         if (
           result.liveSessionId !== liveSessionId.toLowerCase() ||
@@ -159,9 +157,9 @@ function ClassroomAccessContent({
           throw new Error("Invalid classroom access response.");
         }
 
-        // ============================================
+        // ========================================
         // VALIDATE CLASSROOM ENTRY ROLE
-        // ============================================
+        // ========================================
 
         if (result.classroomRole !== entryRole) {
           throw new Error("This classroom entry is not available for your role.");
@@ -169,9 +167,7 @@ function ClassroomAccessContent({
 
         setRequestState({
           requestKey,
-
           access: result,
-
           errorMessage: null,
         });
       } catch (error: unknown) {
@@ -181,9 +177,7 @@ function ClassroomAccessContent({
 
         setRequestState({
           requestKey,
-
           access: null,
-
           errorMessage: getApiErrorMessage(error),
         });
       }
@@ -213,11 +207,13 @@ function ClassroomAccessContent({
   // ============================================
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      {/* Classroom header */}
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#0d1220] text-white">
+      {/* ============================================
+          CLASSROOM HEADER
+          ============================================ */}
 
-      <header className="border-b border-slate-800 bg-slate-900">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <header className="shrink-0 border-b border-slate-800/80 bg-[#111827]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600">
               <Video size={24} />
@@ -244,10 +240,12 @@ function ClassroomAccessContent({
         </div>
       </header>
 
-      {/* Main classroom content */}
+      {/* ============================================
+          MAIN CLASSROOM CONTENT
+          ============================================ */}
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
-        {/* Authorization loading */}
+      <main className="min-h-0 flex-1 overflow-auto p-2 sm:p-4">
+        {/* AUTHORIZATION LOADING */}
 
         {isLoading && (
           <div
@@ -262,7 +260,7 @@ function ClassroomAccessContent({
           </div>
         )}
 
-        {/* Authorization failure */}
+        {/* AUTHORIZATION FAILURE */}
 
         {!isLoading && errorMessage && (
           <div className="flex min-h-[70vh] items-center justify-center">
@@ -288,7 +286,7 @@ function ClassroomAccessContent({
           </div>
         )}
 
-        {/* Authorized classroom connection */}
+        {/* AUTHORIZED CLASSROOM CONNECTION */}
 
         {!isLoading && !errorMessage && access && (
           <LiveSessionClassroomRoom

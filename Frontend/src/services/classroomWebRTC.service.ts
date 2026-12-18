@@ -99,29 +99,50 @@ export class ClassroomWebRTCService {
 
     constructor(
         socket: ClassroomSocket,
-
         liveSessionId: string,
-
         currentParticipant: ClassroomParticipant,
-
         onPeersChanged: (
             peers: ClassroomRemotePeer[],
         ) => void,
-
-        onError: (
-            message: string,
-        ) => void,
+        onError: (message: string) => void,
     ) {
         this.socket = socket;
 
         this.liveSessionId = liveSessionId;
 
-        this.currentParticipant =
-            currentParticipant;
+        this.currentParticipant = currentParticipant;
 
         this.onPeersChanged = onPeersChanged;
 
         this.onError = onError;
+    }
+
+    // ============================================
+    // DETERMINE OFFER INITIATOR
+    // ============================================
+
+    private shouldInitiateOffer(
+        participant: ClassroomParticipant,
+    ): boolean {
+        const currentRole =
+            this.currentParticipant.classroomRole;
+
+        const remoteRole =
+            participant.classroomRole;
+
+        // Teacher initiates teacher-to-student connections.
+
+        if (currentRole !== remoteRole) {
+            return currentRole === "host";
+        }
+
+        // For same-role connections, use socket ID
+        // ordering to select exactly one offer initiator.
+
+        return (
+            this.currentParticipant.socketId <
+            participant.socketId
+        );
     }
 
     // ============================================
@@ -138,19 +159,17 @@ export class ClassroomWebRTCService {
         this.participants.clear();
 
         for (const participant of participants) {
+            // Exclude only the current participant.
+
             if (
                 participant.socketId ===
-                this.currentParticipant.socketId ||
-
-                participant.classroomRole ===
-                this.currentParticipant.classroomRole
+                this.currentParticipant.socketId
             ) {
                 continue;
             }
 
             this.participants.set(
                 participant.socketId,
-
                 participant,
             );
         }
@@ -166,32 +185,24 @@ export class ClassroomWebRTCService {
         }
 
         // ============================================
-        // HOST INITIATES PEER CONNECTIONS
+        // INITIATE ELIGIBLE PEER CONNECTIONS
         // ============================================
 
-        if (
-            this.currentParticipant.classroomRole ===
-            "host"
-        ) {
-            for (
-                const participant of this.participants.values()
+        for (const participant of this.participants.values()) {
+            if (
+                this.peers.has(participant.socketId) ||
+                !this.shouldInitiateOffer(participant)
             ) {
-                if (
-                    this.peers.has(participant.socketId)
-                ) {
-                    continue;
-                }
+                continue;
+            }
 
-                const peer =
-                    this.createPeer(participant);
+            const peer = this.createPeer(participant);
 
-                if (peer) {
-                    this.enqueueOperation(
-                        peer,
-
-                        () => this.createOffer(peer),
-                    );
-                }
+            if (peer) {
+                this.enqueueOperation(
+                    peer,
+                    () => this.createOffer(peer),
+                );
             }
         }
 
@@ -225,10 +236,9 @@ export class ClassroomWebRTCService {
         }
 
         try {
-            const connection =
-                new RTCPeerConnection(
-                    RTC_CONFIGURATION,
-                );
+            const connection = new RTCPeerConnection(
+                RTC_CONFIGURATION,
+            );
 
             const peer: ClassroomPeer = {
                 participant,
@@ -250,7 +260,6 @@ export class ClassroomWebRTCService {
 
             this.peers.set(
                 participant.socketId,
-
                 peer,
             );
 
@@ -262,8 +271,7 @@ export class ClassroomWebRTCService {
                 if (
                     !this.isPeerActive(peer) ||
 
-                    this.currentParticipant.classroomRole !==
-                    "participant" ||
+                    this.shouldInitiateOffer(peer.participant) ||
 
                     event.channel.label !==
                     MEDIA_STATE_CHANNEL_LABEL ||
@@ -277,7 +285,6 @@ export class ClassroomWebRTCService {
 
                 this.bindMediaStateChannel(
                     peer,
-
                     event.channel,
                 );
             };
@@ -289,7 +296,6 @@ export class ClassroomWebRTCService {
             connection.onicecandidate = (event) => {
                 if (
                     !event.candidate ||
-
                     !this.isPeerActive(peer)
                 ) {
                     return;
@@ -308,8 +314,7 @@ export class ClassroomWebRTCService {
                     candidate: {
                         candidate: candidate.candidate,
 
-                        sdpMid:
-                            candidate.sdpMid ?? null,
+                        sdpMid: candidate.sdpMid ?? null,
 
                         sdpMLineIndex:
                             candidate.sdpMLineIndex ?? null,
@@ -318,11 +323,7 @@ export class ClassroomWebRTCService {
                             candidate.usernameFragment ?? null,
                     },
                 }).catch((error: unknown) => {
-                    this.reportPeerError(
-                        peer,
-
-                        error,
-                    );
+                    this.reportPeerError(peer, error);
                 });
             };
 
@@ -338,15 +339,12 @@ export class ClassroomWebRTCService {
                 const tracks =
                     peer.remoteStream?.getTracks() ?? [];
 
-                const updatedTracks =
-                    tracks.filter(
-                        (track) =>
-                            track.id !== event.track.id,
-                    );
+                const updatedTracks = tracks.filter(
+                    (track) => track.id !== event.track.id,
+                );
 
                 peer.remoteStream = new MediaStream([
                     ...updatedTracks,
-
                     event.track,
                 ]);
 
@@ -363,8 +361,7 @@ export class ClassroomWebRTCService {
                 }
 
                 if (
-                    connection.connectionState ===
-                    "failed"
+                    connection.connectionState === "failed"
                 ) {
                     peer.errorMessage =
                         "Media connection failed. Please rejoin the classroom.";
@@ -396,15 +393,14 @@ export class ClassroomWebRTCService {
     ): Promise<void> {
         if (
             !this.isPeerActive(peer) ||
-
-            this.currentParticipant.classroomRole !==
-            "host"
+            !this.shouldInitiateOffer(peer.participant) ||
+            peer.connection.signalingState !== "stable" ||
+            peer.connection.localDescription
         ) {
             return;
         }
 
-        const connection =
-            peer.connection;
+        const connection = peer.connection;
 
         // ============================================
         // CREATE MEDIA STATE DATA CHANNEL
@@ -413,7 +409,6 @@ export class ClassroomWebRTCService {
         const mediaStateChannel =
             connection.createDataChannel(
                 MEDIA_STATE_CHANNEL_LABEL,
-
                 {
                     ordered: true,
                 },
@@ -421,7 +416,6 @@ export class ClassroomWebRTCService {
 
         this.bindMediaStateChannel(
             peer,
-
             mediaStateChannel,
         );
 
@@ -443,12 +437,9 @@ export class ClassroomWebRTCService {
         // GENERATE LOCAL SDP OFFER
         // ============================================
 
-        const offer =
-            await connection.createOffer();
+        const offer = await connection.createOffer();
 
-        await connection.setLocalDescription(
-            offer,
-        );
+        await connection.setLocalDescription(offer);
 
         const sdp =
             connection.localDescription?.sdp;
@@ -461,7 +452,6 @@ export class ClassroomWebRTCService {
 
         await this.sendSignal(peer, {
             type: "offer",
-
             sdp,
         });
     }
@@ -472,7 +462,6 @@ export class ClassroomWebRTCService {
 
     private bindMediaStateChannel(
         peer: ClassroomPeer,
-
         channel: RTCDataChannel,
     ): void {
         peer.mediaStateChannel = channel;
@@ -496,7 +485,6 @@ export class ClassroomWebRTCService {
 
             if (
                 typeof event.data !== "string" ||
-
                 event.data.length > 256
             ) {
                 return;
@@ -508,15 +496,10 @@ export class ClassroomWebRTCService {
 
                 if (
                     typeof payload !== "object" ||
-
                     payload === null ||
-
                     !("type" in payload) ||
-
                     payload.type !== "camera-state" ||
-
                     !("enabled" in payload) ||
-
                     typeof payload.enabled !== "boolean"
                 ) {
                     return;
@@ -563,28 +546,25 @@ export class ClassroomWebRTCService {
             return;
         }
 
-        const channel =
-            peer.mediaStateChannel;
+        const channel = peer.mediaStateChannel;
 
         if (
             !channel ||
-
             channel.readyState !== "open"
         ) {
             return;
         }
 
-        const isCameraEnabled =
-            peer.connection
-                .getSenders()
-                .some(
-                    (sender) =>
-                        sender.track?.kind === "video" &&
+        const isCameraEnabled = peer.connection
+            .getSenders()
+            .some(
+                (sender) =>
+                    sender.track?.kind === "video" &&
 
-                        sender.track.readyState === "live" &&
+                    sender.track.readyState === "live" &&
 
-                        sender.track.enabled,
-                );
+                    sender.track.enabled,
+            );
 
         try {
             channel.send(
@@ -595,11 +575,7 @@ export class ClassroomWebRTCService {
                 }),
             );
         } catch (error: unknown) {
-            this.reportPeerError(
-                peer,
-
-                error,
-            );
+            this.reportPeerError(peer, error);
         }
     }
 
@@ -613,8 +589,7 @@ export class ClassroomWebRTCService {
         if (
             this.disposed ||
 
-            event.liveSessionId !==
-            this.liveSessionId ||
+            event.liveSessionId !== this.liveSessionId ||
 
             event.senderSocketId ===
             this.currentParticipant.socketId
@@ -622,10 +597,9 @@ export class ClassroomWebRTCService {
             return;
         }
 
-        const participant =
-            this.participants.get(
-                event.senderSocketId,
-            );
+        const participant = this.participants.get(
+            event.senderSocketId,
+        );
 
         // ============================================
         // BUFFER SIGNAL UNTIL PARTICIPANT IS AVAILABLE
@@ -646,8 +620,7 @@ export class ClassroomWebRTCService {
             return;
         }
 
-        const peer =
-            this.createPeer(participant);
+        const peer = this.createPeer(participant);
 
         if (!peer) {
             return;
@@ -659,7 +632,6 @@ export class ClassroomWebRTCService {
             () =>
                 this.handleSignal(
                     peer,
-
                     event.signal,
                 ),
         );
@@ -671,11 +643,9 @@ export class ClassroomWebRTCService {
 
     private async handleSignal(
         peer: ClassroomPeer,
-
         signal: WebRTCSignalPayload,
     ): Promise<void> {
-        const connection =
-            peer.connection;
+        const connection = peer.connection;
 
         switch (signal.type) {
             // ============================================
@@ -684,11 +654,11 @@ export class ClassroomWebRTCService {
 
             case "offer": {
                 if (
-                    this.currentParticipant.classroomRole !==
-                    "participant" ||
+                    this.shouldInitiateOffer(
+                        peer.participant,
+                    ) ||
 
-                    connection.signalingState !==
-                    "stable"
+                    connection.signalingState !== "stable"
                 ) {
                     return;
                 }
@@ -699,7 +669,7 @@ export class ClassroomWebRTCService {
                     sdp: signal.sdp,
                 });
 
-                // Configure participant media channels.
+                // Configure bidirectional media channels.
 
                 for (
                     const transceiver of connection.getTransceivers()
@@ -709,9 +679,7 @@ export class ClassroomWebRTCService {
 
                 await this.replaceLocalTracks(peer);
 
-                await this.flushPendingCandidates(
-                    peer,
-                );
+                await this.flushPendingCandidates(peer);
 
                 // ============================================
                 // GENERATE SDP ANSWER
@@ -735,7 +703,6 @@ export class ClassroomWebRTCService {
 
                 await this.sendSignal(peer, {
                     type: "answer",
-
                     sdp,
                 });
 
@@ -748,8 +715,9 @@ export class ClassroomWebRTCService {
 
             case "answer": {
                 if (
-                    this.currentParticipant.classroomRole !==
-                    "host" ||
+                    !this.shouldInitiateOffer(
+                        peer.participant,
+                    ) ||
 
                     connection.signalingState !==
                     "have-local-offer"
@@ -763,9 +731,7 @@ export class ClassroomWebRTCService {
                     sdp: signal.sdp,
                 });
 
-                await this.flushPendingCandidates(
-                    peer,
-                );
+                await this.flushPendingCandidates(peer);
 
                 return;
             }
@@ -894,7 +860,6 @@ export class ClassroomWebRTCService {
 
     private async sendSignal(
         peer: ClassroomPeer,
-
         signal: WebRTCSignalPayload,
     ): Promise<void> {
         if (!this.isPeerActive(peer)) {
@@ -913,8 +878,7 @@ export class ClassroomWebRTCService {
                 "webrtc:signal",
 
                 {
-                    liveSessionId:
-                        this.liveSessionId,
+                    liveSessionId: this.liveSessionId,
 
                     targetSocketId:
                         peer.participant.socketId,
@@ -924,9 +888,7 @@ export class ClassroomWebRTCService {
             );
 
         if (!result.success) {
-            throw new Error(
-                result.message,
-            );
+            throw new Error(result.message);
         }
 
         if (!result.data.relayed) {
@@ -942,7 +904,6 @@ export class ClassroomWebRTCService {
 
     private enqueueOperation(
         peer: ClassroomPeer,
-
         operation: () => Promise<void>,
     ): void {
         peer.operations = peer.operations
@@ -954,11 +915,7 @@ export class ClassroomWebRTCService {
                 await operation();
             })
             .catch((error: unknown) => {
-                this.reportPeerError(
-                    peer,
-
-                    error,
-                );
+                this.reportPeerError(peer, error);
             });
     }
 
@@ -968,7 +925,6 @@ export class ClassroomWebRTCService {
 
     private reportPeerError(
         peer: ClassroomPeer,
-
         error: unknown,
     ): void {
         if (!this.isPeerActive(peer)) {
@@ -1016,11 +972,9 @@ export class ClassroomWebRTCService {
                 this.peers.values(),
 
                 (peer): ClassroomRemotePeer => ({
-                    participant:
-                        peer.participant,
+                    participant: peer.participant,
 
-                    stream:
-                        peer.remoteStream,
+                    stream: peer.remoteStream,
 
                     connectionState:
                         peer.connection.connectionState,
@@ -1028,8 +982,7 @@ export class ClassroomWebRTCService {
                     isRemoteCameraEnabled:
                         peer.isRemoteCameraEnabled,
 
-                    errorMessage:
-                        peer.errorMessage,
+                    errorMessage: peer.errorMessage,
                 }),
             ),
         );
@@ -1042,8 +995,7 @@ export class ClassroomWebRTCService {
     private removePeer(
         socketId: string,
     ): void {
-        const peer =
-            this.peers.get(socketId);
+        const peer = this.peers.get(socketId);
 
         if (!peer) {
             return;
@@ -1068,8 +1020,7 @@ export class ClassroomWebRTCService {
         // CLOSE MEDIA STATE DATA CHANNEL
         // ============================================
 
-        const channel =
-            peer.mediaStateChannel;
+        const channel = peer.mediaStateChannel;
 
         if (channel) {
             channel.onopen = null;

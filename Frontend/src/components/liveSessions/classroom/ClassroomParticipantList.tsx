@@ -4,7 +4,6 @@ import type { ClassroomParticipant } from "../../../types/classroomSocket";
 
 interface ClassroomParticipantListProps {
   participants: ClassroomParticipant[];
-
   currentSocketId: string;
 }
 
@@ -17,8 +16,10 @@ export default function ClassroomParticipantList({
   currentSocketId,
 }: ClassroomParticipantListProps) {
   return (
-    <aside className="rounded-2xl border border-slate-800 bg-slate-900">
-      {/* Participant list header */}
+    <aside className="min-w-0">
+      {/* ============================================
+          PARTICIPANT LIST HEADER
+          ============================================ */}
 
       <div className="flex items-center justify-between gap-3 border-b border-slate-800 p-5">
         <div className="flex items-center gap-2">
@@ -32,9 +33,11 @@ export default function ClassroomParticipantList({
         </span>
       </div>
 
-      {/* Participant listing */}
+      {/* ============================================
+          PARTICIPANT LISTING
+          ============================================ */}
 
-      <div className="max-h-[500px] space-y-2 overflow-y-auto p-3">
+      <div className="space-y-2 p-3">
         {participants.map((participant) => {
           const isCurrentParticipant = participant.socketId === currentSocketId;
 
@@ -49,7 +52,7 @@ export default function ClassroomParticipantList({
                 hover:bg-slate-800
               "
             >
-              {/* Participant avatar */}
+              {/* PARTICIPANT AVATAR */}
 
               <div
                 className={`
@@ -62,7 +65,7 @@ export default function ClassroomParticipantList({
                 {isHost ? <Crown size={20} /> : <UserRound size={20} />}
               </div>
 
-              {/* Participant identity */}
+              {/* PARTICIPANT IDENTITY */}
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-white">
@@ -78,12 +81,14 @@ export default function ClassroomParticipantList({
                 </p>
               </div>
 
-              {/* Connected indicator */}
+              {/* CONNECTED INDICATOR */}
 
               <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
             </div>
           );
         })}
+
+        {/* EMPTY STATE */}
 
         {participants.length === 0 && (
           <p className="p-4 text-center text-sm text-slate-500">No connected participants.</p>

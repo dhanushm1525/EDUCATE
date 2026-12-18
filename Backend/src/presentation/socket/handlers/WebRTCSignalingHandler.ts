@@ -6,7 +6,11 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 import { webRTCSignalSchema } from "../../../shared/schema/socket/webRTCSignalSchema";
 
-import { EducateSocket, ClassroomMembership, WebRTCSignalResult } from "../socketTypes";
+import {
+  EducateSocket,
+  ClassroomMembership,
+  WebRTCSignalResult,
+} from "../socketTypes";
 
 import { requireClassroomMembership } from "../utils/requireClassroomMembership";
 
@@ -15,7 +19,7 @@ export class WebRTCSignalingHandler {
 
   private static readonly MAX_SIGNALS_PER_WINDOW = 600;
 
-  constructor(private readonly _logger: ILogger) {}
+  constructor(private readonly _logger: ILogger) { }
 
   // ============================================
   // REGISTER WEBRTC EVENT HANDLER
@@ -26,126 +30,169 @@ export class WebRTCSignalingHandler {
 
     let signalCount = 0;
 
-    socket.on("webrtc:signal", (input, acknowledgement) => {
-      if (typeof acknowledgement !== "function") {
-        return;
-      }
-
-      try {
-        // ============================================
-        // BASIC SIGNALLING RATE LIMIT
-        // ============================================
-
-        const now = Date.now();
-
-        if (now - windowStartedAt >= WebRTCSignalingHandler.RATE_LIMIT_WINDOW_MS) {
-          windowStartedAt = now;
-
-          signalCount = 0;
-        }
-
-        signalCount += 1;
-
-        if (signalCount > WebRTCSignalingHandler.MAX_SIGNALS_PER_WINDOW) {
-          throw new AppError("Too many signalling requests", HttpStatusCode.TOO_MANY_REQUESTS);
-        }
-
-        // ============================================
-        // RELAY SIGNAL
-        // ============================================
-
-        const result = this.relaySignal(socket, input);
-
-        acknowledgement({
-          success: true,
-
-          data: result,
-        });
-      } catch (error: unknown) {
-        if (
-          error instanceof AppError &&
-          error.isOperational &&
-          error.statusCode >= 400 &&
-          error.statusCode < 500
-        ) {
-          acknowledgement({
-            success: false,
-
-            message: error.message,
-
-            statusCode: error.statusCode,
-          });
-
+    socket.on(
+      "webrtc:signal",
+      (input, acknowledgement) => {
+        if (typeof acknowledgement !== "function") {
           return;
         }
 
-        this._logger.error("WebRTC signalling operation failed", {
-          socketId: socket.id,
+        try {
+          // ========================================
+          // BASIC SIGNALLING RATE LIMIT
+          // ========================================
 
-          userId: socket.data.userId,
-        });
+          const now = Date.now();
 
-        acknowledgement({
-          success: false,
+          if (
+            now - windowStartedAt >=
+            WebRTCSignalingHandler.RATE_LIMIT_WINDOW_MS
+          ) {
+            windowStartedAt = now;
 
-          message: "Unable to relay WebRTC signal",
+            signalCount = 0;
+          }
 
-          statusCode: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        });
-      }
-    });
+          signalCount += 1;
+
+          if (
+            signalCount >
+            WebRTCSignalingHandler.MAX_SIGNALS_PER_WINDOW
+          ) {
+            throw new AppError(
+              "Too many signalling requests",
+              HttpStatusCode.TOO_MANY_REQUESTS,
+            );
+          }
+
+          // ========================================
+          // RELAY SIGNAL
+          // ========================================
+
+          const result = this.relaySignal(
+            socket,
+            input,
+          );
+
+          acknowledgement({
+            success: true,
+            data: result,
+          });
+        } catch (error: unknown) {
+          if (
+            error instanceof AppError &&
+            error.isOperational &&
+            error.statusCode >= 400 &&
+            error.statusCode < 500
+          ) {
+            acknowledgement({
+              success: false,
+              message: error.message,
+              statusCode: error.statusCode,
+            });
+
+            return;
+          }
+
+          this._logger.error(
+            "WebRTC signalling operation failed",
+            {
+              socketId: socket.id,
+              userId: socket.data.userId,
+            },
+          );
+
+          acknowledgement({
+            success: false,
+            message: "Unable to relay WebRTC signal",
+            statusCode:
+              HttpStatusCode.INTERNAL_SERVER_ERROR,
+          });
+        }
+      },
+    );
   }
 
   // ============================================
   // RELAY WEBRTC SIGNAL
   // ============================================
 
-  private relaySignal(socket: EducateSocket, input: unknown): WebRTCSignalResult {
+  private relaySignal(
+    socket: EducateSocket,
+    input: unknown,
+  ): WebRTCSignalResult {
     // ============================================
     // VALIDATE REQUEST PAYLOAD
     // ============================================
 
-    const result = webRTCSignalSchema.safeParse(input);
+    const result =
+      webRTCSignalSchema.safeParse(input);
 
     if (!result.success) {
-      throw new AppError("Invalid WebRTC signal", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Invalid WebRTC signal",
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
-    const { liveSessionId, targetSocketId, signal } = result.data;
+    const {
+      liveSessionId,
+      targetSocketId,
+      signal,
+    } = result.data;
 
-    const normalizedSessionId = liveSessionId.toLowerCase();
+    const normalizedSessionId =
+      liveSessionId.toLowerCase();
 
     // ============================================
     // VALIDATE SENDER
     // ============================================
 
-    const senderMembership = requireClassroomMembership(socket, normalizedSessionId);
+    const senderMembership =
+      requireClassroomMembership(
+        socket,
+        normalizedSessionId,
+      );
 
     // ============================================
     // PREVENT SELF-SIGNALLING
     // ============================================
 
     if (targetSocketId === socket.id) {
-      throw new AppError("Cannot send a WebRTC signal to yourself", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Cannot send a WebRTC signal to yourself",
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
     // FIND TARGET SOCKET
     // ============================================
 
-    const targetSocket = socket.nsp.sockets.get(targetSocketId);
+    const targetSocket =
+      socket.nsp.sockets.get(targetSocketId);
 
     if (!targetSocket) {
-      throw new AppError("Target participant is unavailable", HttpStatusCode.NOT_FOUND);
+      throw new AppError(
+        "Target participant is unavailable",
+        HttpStatusCode.NOT_FOUND,
+      );
     }
 
     // ============================================
     // VALIDATE TARGET CLASSROOM MEMBERSHIP
     // ============================================
 
-    const targetMembership = requireClassroomMembership(targetSocket, normalizedSessionId);
+    const targetMembership =
+      requireClassroomMembership(
+        targetSocket,
+        normalizedSessionId,
+      );
 
-    if (senderMembership.roomId !== targetMembership.roomId) {
+    if (
+      senderMembership.roomId !==
+      targetMembership.roomId
+    ) {
       throw new AppError(
         "Participants must belong to the same classroom",
         HttpStatusCode.FORBIDDEN,
@@ -158,9 +205,7 @@ export class WebRTCSignalingHandler {
 
     this.validateSignalDirection(
       senderMembership,
-
       targetMembership,
-
       signal.type,
     );
 
@@ -170,9 +215,7 @@ export class WebRTCSignalingHandler {
 
     targetSocket.emit("webrtc:signal", {
       liveSessionId: normalizedSessionId,
-
       senderSocketId: socket.id,
-
       signal,
     });
 
@@ -182,40 +225,33 @@ export class WebRTCSignalingHandler {
   }
 
   // ============================================
-  // VALIDATE CLASSROOM MEMBERSHIP
+  // DETERMINE WEBRTC OFFER INITIATOR
   // ============================================
 
-  // private validateClassroomMembership(
-  //   socket: EducateSocket,
+  private shouldInitiateOffer(
+    sender: ClassroomMembership,
+    target: ClassroomMembership,
+  ): boolean {
+    const senderRole =
+      sender.participant.classroomRole;
 
-  //   liveSessionId: string,
-  // ): ClassroomMembership {
-  //   if (
-  //     !socket.connected ||
-  //     socket.data.tokenExpiresAt <= Date.now()
-  //   ) {
-  //     throw new AppError(
-  //       "Socket connection is no longer authorized",
-  //       HttpStatusCode.UNAUTHORIZED,
-  //     );
-  //   }
+    const targetRole =
+      target.participant.classroomRole;
 
-  //   const membership =
-  //     socket.data.classroom;
+    // When the roles differ, the teacher initiates.
 
-  //   if (
-  //     !membership ||
-  //     membership.liveSessionId !== liveSessionId ||
-  //     !socket.rooms.has(membership.roomId)
-  //   ) {
-  //     throw new AppError(
-  //       "Active classroom membership is required",
-  //       HttpStatusCode.FORBIDDEN,
-  //     );
-  //   }
+    if (senderRole !== targetRole) {
+      return senderRole === "host";
+    }
 
-  //   return membership;
-  // }
+    // When the roles are the same, use socket ID
+    // ordering to select exactly one initiator.
+
+    return (
+      sender.participant.socketId <
+      target.participant.socketId
+    );
+  }
 
   // ============================================
   // VALIDATE SIGNALLING DIRECTION
@@ -223,48 +259,42 @@ export class WebRTCSignalingHandler {
 
   private validateSignalDirection(
     sender: ClassroomMembership,
-
     target: ClassroomMembership,
-
     signalType: "offer" | "answer" | "ice-candidate",
   ): void {
-    const senderRole = sender.participant.classroomRole;
+    // ICE candidates can travel in either direction.
 
-    const targetRole = target.participant.classroomRole;
+    if (signalType === "ice-candidate") {
+      return;
+    }
+
+    const senderIsInitiator =
+      this.shouldInitiateOffer(sender, target);
 
     // ============================================
-    // REQUIRE HOST-TO-PARTICIPANT CONNECTION
+    // VALIDATE SDP OFFER
     // ============================================
 
-    const validPeerConnection =
-      (senderRole === "host" && targetRole === "participant") ||
-      (senderRole === "participant" && targetRole === "host");
-
-    if (!validPeerConnection) {
+    if (
+      signalType === "offer" &&
+      !senderIsInitiator
+    ) {
       throw new AppError(
-        "WebRTC connections must be between the host and a participant",
+        "This participant is not the designated WebRTC offer initiator",
         HttpStatusCode.FORBIDDEN,
       );
     }
 
     // ============================================
-    // ONLY HOST CAN INITIATE AN OFFER
+    // VALIDATE SDP ANSWER
     // ============================================
 
-    if (signalType === "offer" && senderRole !== "host") {
+    if (
+      signalType === "answer" &&
+      senderIsInitiator
+    ) {
       throw new AppError(
-        "Only the classroom host can initiate a WebRTC offer",
-        HttpStatusCode.FORBIDDEN,
-      );
-    }
-
-    // ============================================
-    // ONLY PARTICIPANTS CAN RETURN AN ANSWER
-    // ============================================
-
-    if (signalType === "answer" && senderRole !== "participant") {
-      throw new AppError(
-        "Only classroom participants can send a WebRTC answer",
+        "The WebRTC offer initiator cannot return the answer",
         HttpStatusCode.FORBIDDEN,
       );
     }

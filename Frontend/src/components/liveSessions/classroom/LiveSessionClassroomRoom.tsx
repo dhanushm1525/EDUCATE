@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { AlertCircle, CheckCircle2, Loader2, LogOut, RefreshCw } from "lucide-react";
@@ -5,18 +6,14 @@ import { AlertCircle, CheckCircle2, Loader2, LogOut, RefreshCw } from "lucide-re
 import { useClassroomSocket } from "../../../hooks/useClassroomSocket";
 
 import ClassroomParticipantList from "./ClassroomParticipantList";
-
 import ClassroomMediaPanel from "./ClassroomMediaPanel";
-
 import ClassroomChatPanel from "./ClassroomChatPanel";
 
 import type { LiveSessionClassroomAccess } from "../../../types/learnerLiveSession";
 
 interface LiveSessionClassroomRoomProps {
   access: LiveSessionClassroomAccess;
-
   backPath: string;
-
   onRetry: () => void;
 }
 
@@ -26,12 +23,12 @@ interface LiveSessionClassroomRoomProps {
 
 export default function LiveSessionClassroomRoom({
   access,
-
   backPath,
-
   onRetry,
 }: LiveSessionClassroomRoomProps) {
   const connection = useClassroomSocket(access);
+
+  const [panel, setPanel] = useState<"chat" | "participants" | null>(null);
 
   // ============================================
   // CONNECTING OR JOINING
@@ -148,84 +145,107 @@ export default function LiveSessionClassroomRoom({
   }
 
   // ============================================
-  // JOINED CLASSROOM
+  // JOINED CLASSROOM VALIDATION
   // ============================================
 
   if (connection.status !== "joined") {
     return null;
   }
 
+  // ============================================
+  // PARTICIPANT AND HOST INFORMATION
+  // ============================================
+
   const isHost = connection.participant.classroomRole === "host";
 
-  const hostPresent = connection.participants.some(
-    (participant) => participant.classroomRole === "host",
-  );
+  const hostPresent =
+    isHost || connection.participants.some((participant) => participant.classroomRole === "host");
+
+  // Ensure the current participant is included
+  // in the participant list.
+
+  const participants = connection.participants.some(
+    (participant) => participant.socketId === connection.participant.socketId,
+  )
+    ? connection.participants
+    : [connection.participant, ...connection.participants];
+
+  // ============================================
+  // SIDEBAR TOGGLE
+  // ============================================
+
+  const togglePanel = (next: "chat" | "participants"): void => {
+    setPanel((previous) => (previous === next ? null : next));
+  };
+
+  // ============================================
+  // JOINED CLASSROOM INTERFACE
+  // ============================================
 
   return (
-    <div className="space-y-6">
-      {/* Classroom information */}
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      {/* ============================================
+          CLASSROOM CONNECTION STATUS
+          ============================================ */}
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white">{access.title}</h2>
+      <div className="flex shrink-0 items-center justify-between gap-2 px-2 text-xs sm:text-sm">
+        <span className="flex items-center gap-2 text-emerald-300" role="status">
+          <span className="size-2 rounded-full bg-emerald-400" />
+          Connected
+        </span>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 text-sm text-emerald-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              Connected
-            </span>
+        {!hostPresent && (
+          <span role="status" className="text-center text-amber-300">
+            Waiting for teacher
+          </span>
+        )}
 
-            <span className="rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400">
-              {isHost ? "Host" : "Participant"}
-            </span>
-          </div>
-        </div>
-
-        <Link
-          to={backPath}
-          className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-500"
-        >
-          <LogOut size={17} />
-          Leave Classroom
-        </Link>
+        <span className="text-slate-400">{isHost ? "Host" : "Learner"}</span>
       </div>
 
-      {/* Host availability */}
+      {/* ============================================
+          CLASSROOM MEDIA PANEL
+          ============================================ */}
 
-      {!hostPresent && (
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-          <p className="text-sm text-amber-300">
-            The host is not currently connected. Please wait for the teacher to join.
-          </p>
-        </div>
-      )}
+      <ClassroomMediaPanel
+        connection={connection}
+        liveSessionId={access.liveSessionId}
+        backPath={backPath}
+        participantCount={participants.length}
+        activePanel={panel}
+        onTogglePanel={togglePanel}
+        sidebar={
+          <aside
+            aria-label="Classroom side panel"
+            className={`min-h-0 min-w-0 overflow-hidden rounded-2xl border border-slate-700/60 bg-[#151e30] ${
+              panel ? "flex h-[35dvh] shrink-0 flex-col lg:h-auto lg:w-[340px]" : "hidden"
+            }`}
+          >
+            {/* PARTICIPANT SIDEBAR */}
 
-      {/* Classroom workspace */}
+            <div className={panel === "participants" ? "min-h-0 flex-1 overflow-y-auto" : "hidden"}>
+              <ClassroomParticipantList
+                participants={participants}
+                currentSocketId={connection.participant.socketId}
+              />
+            </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* Classroom media */}
+            {/* CLASSROOM CHAT SIDEBAR */}
 
-        <ClassroomMediaPanel connection={connection} liveSessionId={access.liveSessionId} />
+            {/* Keep the chat mounted when hidden
+                to preserve messages and drafts. */}
 
-        {/* Classroom sidebar */}
-
-        <aside className="min-w-0 space-y-5">
-          {/* Participant listing */}
-
-          <ClassroomParticipantList
-            participants={connection.participants}
-            currentSocketId={connection.participant.socketId}
-          />
-
-          {/* Real-time classroom chat */}
-
-          <ClassroomChatPanel
-            socket={connection.socket}
-            liveSessionId={access.liveSessionId}
-            currentUserId={connection.participant.userId}
-          />
-        </aside>
-      </div>
+            <div className={panel === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <ClassroomChatPanel
+                socket={connection.socket}
+                liveSessionId={access.liveSessionId}
+                currentUserId={connection.participant.userId}
+                isVisible={panel === "chat"}
+              />
+            </div>
+          </aside>
+        }
+      />
     </div>
   );
 }
