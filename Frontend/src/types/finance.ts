@@ -10,6 +10,7 @@ export type PayoutStatus = "pending" | "approved" | "rejected" | "paid";
 
 export type WalletTransactionType =
   | "earning_credit"
+  | "earning_release"
   | "payout_reservation"
   | "payout_release"
   | "payout_settlement"

@@ -1,4 +1,7 @@
-import type { RevenueSourceType, WalletTransactionType } from "../types/finance";
+import type {
+  RevenueSourceType,
+  WalletTransactionType,
+} from "../types/finance";
 
 // ============================================
 // CURRENCY FORMATTER
@@ -15,7 +18,9 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
 // FORMAT PAISE AS INR
 // ============================================
 
-export const formatMoney = (amountInPaise: number): string => {
+export const formatMoney = (
+  amountInPaise: number,
+): string => {
   if (!Number.isSafeInteger(amountInPaise)) {
     return "—";
   }
@@ -27,7 +32,9 @@ export const formatMoney = (amountInPaise: number): string => {
 // CONVERT RUPEE INPUT TO PAISE
 // ============================================
 
-export const rupeesToPaise = (value: string): number | null => {
+export const rupeesToPaise = (
+  value: string,
+): number | null => {
   const normalizedValue = value.trim();
 
   // Only positive decimal currency input
@@ -39,22 +46,32 @@ export const rupeesToPaise = (value: string): number | null => {
     return null;
   }
 
-  const [rupees, fraction = ""] = normalizedValue.split(".");
+  const [rupees, fraction = ""] =
+    normalizedValue.split(".");
 
   const wholeRupees = Number(rupees);
 
-  const fractionalPaise = Number(fraction.padEnd(2, "0"));
+  const fractionalPaise = Number(
+    fraction.padEnd(2, "0"),
+  );
 
   if (
     !Number.isSafeInteger(wholeRupees) ||
-    wholeRupees > Math.floor((Number.MAX_SAFE_INTEGER - fractionalPaise) / 100)
+    wholeRupees >
+      Math.floor(
+        (Number.MAX_SAFE_INTEGER - fractionalPaise) / 100,
+      )
   ) {
     return null;
   }
 
-  const amountInPaise = wholeRupees * 100 + fractionalPaise;
+  const amountInPaise =
+    wholeRupees * 100 + fractionalPaise;
 
-  if (!Number.isSafeInteger(amountInPaise) || amountInPaise <= 0) {
+  if (
+    !Number.isSafeInteger(amountInPaise) ||
+    amountInPaise <= 0
+  ) {
     return null;
   }
 
@@ -74,7 +91,9 @@ const dateFormatter = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-export const formatFinanceDate = (value?: string): string => {
+export const formatFinanceDate = (
+  value?: string,
+): string => {
   if (!value) {
     return "—";
   }
@@ -92,13 +111,18 @@ export const formatFinanceDate = (value?: string): string => {
 // REVENUE SOURCE LABELS
 // ============================================
 
-const revenueSourceLabels: Record<RevenueSourceType, string> = {
+const revenueSourceLabels: Record<
+  RevenueSourceType,
+  string
+> = {
   course: "Course purchase",
 
   live_class: "Live class",
 };
 
-export const getRevenueSourceLabel = (sourceType: RevenueSourceType): string => {
+export const getRevenueSourceLabel = (
+  sourceType: RevenueSourceType,
+): string => {
   return revenueSourceLabels[sourceType] ?? sourceType;
 };
 
@@ -106,8 +130,13 @@ export const getRevenueSourceLabel = (sourceType: RevenueSourceType): string => 
 // WALLET TRANSACTION LABELS
 // ============================================
 
-const walletTransactionLabels: Record<WalletTransactionType, string> = {
+const walletTransactionLabels: Record<
+  WalletTransactionType,
+  string
+> = {
   earning_credit: "Earning credited",
+
+  earning_release: "Earning released",
 
   payout_reservation: "Withdrawal reserved",
 
@@ -118,6 +147,8 @@ const walletTransactionLabels: Record<WalletTransactionType, string> = {
   earning_reversal: "Earning reversed",
 };
 
-export const getWalletTransactionLabel = (type: WalletTransactionType): string => {
+export const getWalletTransactionLabel = (
+  type: WalletTransactionType,
+): string => {
   return walletTransactionLabels[type] ?? type;
 };

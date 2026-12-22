@@ -6,6 +6,7 @@ export type RouteController = {
 
 export interface RouteDependencies {
   authenticateUser: RequestHandler;
+
   auth: {
     register: RouteController;
     login: RouteController;
@@ -18,6 +19,7 @@ export interface RouteDependencies {
     resendVerificationOtp: RouteController;
     forgotPassword: RouteController;
   };
+
   users: {
     getMyProfile: RouteController;
     getUsers: RouteController;
@@ -25,6 +27,7 @@ export interface RouteDependencies {
     generateProfileImageUploadUrl: RouteController;
     updateProfileImage: RouteController;
   };
+
   courses: {
     create: RouteController;
     update: RouteController;
@@ -36,16 +39,18 @@ export interface RouteDependencies {
     getPending: RouteController;
     approve: RouteController;
     reject: RouteController;
-    getLearningContent: RouteController;
     generateThumbnailUploadUrl: RouteController;
     unpublish: RouteController;
+    getLearningContent: RouteController;
     getStudentById: RouteController;
     getStudentLearningContent: RouteController;
   };
+
   categories: {
     create: RouteController;
     getAll: RouteController;
   };
+
   chapters: {
     create: RouteController;
     getByCourse: RouteController;
@@ -53,6 +58,7 @@ export interface RouteDependencies {
     update: RouteController;
     delete: RouteController;
   };
+
   lessons: {
     create: RouteController;
     getByChapter: RouteController;
@@ -63,6 +69,7 @@ export interface RouteDependencies {
     cleanupMedia: RouteController;
     getStudentLesson: RouteController;
   };
+
   teacherApplications: {
     create: RouteController;
     getPending: RouteController;
@@ -71,6 +78,7 @@ export interface RouteDependencies {
     generateUploadUrl: RouteController;
     getMine: RouteController;
   };
+
   assignments: {
     create: RouteController;
     getByLesson: RouteController;
@@ -86,6 +94,7 @@ export interface RouteDependencies {
     startAttempt: RouteController;
     saveAnswers: RouteController;
   };
+
   enrollments: {
     enroll: RouteController;
     getMine: RouteController;
@@ -143,6 +152,7 @@ export interface RouteDependencies {
     validate: RouteController;
     getAvailable: RouteController;
   };
+
   teacherFinance: {
     getSummary: RouteController;
 
@@ -189,6 +199,12 @@ export interface RouteDependencies {
     end: RouteController;
 
     getAttendance: RouteController;
+  };
+
+  adminLiveSessionSettlements: {
+    getReviews: RouteController;
+
+    getReviewDetails: RouteController;
   };
 
   publicLiveSessions: {

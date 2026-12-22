@@ -1,13 +1,16 @@
 import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
+
 import { LiveSessionCompletionStatus } from "../../shared/enums/LiveSessionCompletionStatus";
 
 export interface LiveSession {
   liveSessionId?: string;
 
   teacherId: string;
+
   categoryId: string;
 
   title: string;
+
   description: string;
 
   thumbnailKey?: string;
@@ -15,46 +18,101 @@ export interface LiveSession {
   language: string;
 
   objectives?: string[];
+
   requirements?: string[];
 
-  // Monetary values are stored in paise.
+  // ============================================
+  // PRICING
+  // Monetary amounts are stored in paise.
+  // ============================================
+
   price: number;
+
   currency: "INR";
 
-  // Scheduling
+  // ============================================
+  // SCHEDULING
+  // ============================================
+
   scheduledStartAt: Date;
+
   scheduledEndAt: Date;
+
   durationMinutes: number;
 
-  // Seat management
+  // ============================================
+  // SEAT MANAGEMENT
+  // ============================================
+
   maxParticipants: number;
+
   reservedSeats: number;
+
   confirmedSeats: number;
+
+  // ============================================
+  // SESSION STATUS
+  // ============================================
 
   status: LiveSessionStatus;
 
-  // Media room
+  // ============================================
+  // MEDIA ROOM
+  // ============================================
+
   roomName?: string;
 
-  // Actual session lifecycle
+  // ============================================
+  // ACTUAL SESSION LIFECYCLE
+  // ============================================
+
   publishedAt?: Date;
+
   startedAt?: Date;
+
   endedAt?: Date;
 
-  // Completion validation
+  // ============================================
+  // AUTOMATIC COMPLETION VALIDATION
+  // ============================================
+
   completionStatus: LiveSessionCompletionStatus;
+
   completionReason?: string;
+
   completionValidatedAt?: Date;
+
+  // ============================================
+  // ADMINISTRATIVE COMPLETION REVIEW
+  // ============================================
+
   completionReviewedBy?: string;
 
-  // Financial completion
+  completionReviewedAt?: Date;
+
+  completionReviewReason?: string;
+
+  // ============================================
+  // FINANCIAL COMPLETION
+  // ============================================
+
   earningsReleasedAt?: Date;
 
-  // Cancellation
+  // ============================================
+  // CANCELLATION
+  // ============================================
+
   cancellationReason?: string;
+
   cancelledAt?: Date;
+
   cancelledBy?: string;
 
+  // ============================================
+  // TIMESTAMPS
+  // ============================================
+
   createdAt: Date;
+
   updatedAt: Date;
 }

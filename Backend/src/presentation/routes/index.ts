@@ -1,4 +1,5 @@
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
+
 import { Router } from "express";
 
 import { createAuthRoutes } from "./authRoutes";
@@ -30,6 +31,8 @@ import { createTeacherLiveSessionRoutes } from "./teacherLiveSessionRoutes";
 import { createPublicLiveSessionRoutes } from "./publicLiveSessionRoutes";
 import { createLiveSessionBookingRoutes } from "./liveSessionBookingRoutes";
 
+import { createAdminLiveSessionSettlementRoutes } from "./adminLiveSessionSettlementRoutes";
+
 import { createRefundRoutes } from "./refundRoutes";
 
 // ============================================
@@ -44,59 +47,117 @@ export const createApiRouter = (
   router.get("/health", (_req, res) => {
     return res.status(HttpStatusCode.OK).json({
       success: true,
+
       message: "EDUCATE API is running",
+
       data: null,
     });
   });
 
   router.use(
     "/auth",
+
     createAuthRoutes({
       ...dependencies.auth,
+
       authenticateUser: dependencies.authenticateUser,
     }),
   );
 
-  router.use("/users", createUserRoutes(dependencies));
+  router.use(
+    "/users",
+    createUserRoutes(dependencies),
+  );
 
-  router.use("/storage", createStorageRoutes(dependencies));
+  router.use(
+    "/storage",
+    createStorageRoutes(dependencies),
+  );
 
-  router.use("/courses", createCourseRoutes(dependencies));
+  router.use(
+    "/courses",
+    createCourseRoutes(dependencies),
+  );
 
-  router.use("/courses", createChapterRoutes(dependencies));
+  router.use(
+    "/courses",
+    createChapterRoutes(dependencies),
+  );
 
-  router.use("/categories", createCategoryRoutes(dependencies));
+  router.use(
+    "/categories",
+    createCategoryRoutes(dependencies),
+  );
 
-  router.use("/courses", createLessonRoutes(dependencies));
+  router.use(
+    "/courses",
+    createLessonRoutes(dependencies),
+  );
 
   router.use(
     "/teacher-applications",
     createTeacherApplicationRoutes(dependencies),
   );
 
-  router.use("/", createAssignmentRoutes(dependencies));
+  router.use(
+    "/",
+    createAssignmentRoutes(dependencies),
+  );
 
-  router.use("/enrollments", createEnrollmentRoutes(dependencies));
+  router.use(
+    "/enrollments",
+    createEnrollmentRoutes(dependencies),
+  );
 
-  router.use("/payments", createPaymentRoutes(dependencies));
+  router.use(
+    "/payments",
+    createPaymentRoutes(dependencies),
+  );
 
-  router.use("/admin/users", createAdminUserRoutes(dependencies));
+  router.use(
+    "/admin/users",
+    createAdminUserRoutes(dependencies),
+  );
 
-  router.use("/course-progress", createCourseProgressRoutes(dependencies));
+  router.use(
+    "/course-progress",
+    createCourseProgressRoutes(dependencies),
+  );
 
-  router.use("/", createWrittenAssignmentRoutes(dependencies));
+  router.use(
+    "/",
+    createWrittenAssignmentRoutes(dependencies),
+  );
 
-  router.use("/", createReviewRoutes(dependencies));
+  router.use(
+    "/",
+    createReviewRoutes(dependencies),
+  );
 
-  router.use("/wishlist", createWishlistRoutes(dependencies));
+  router.use(
+    "/wishlist",
+    createWishlistRoutes(dependencies),
+  );
 
-  router.use("/admin/coupons", createAdminCouponRoutes(dependencies));
+  router.use(
+    "/admin/coupons",
+    createAdminCouponRoutes(dependencies),
+  );
 
-  router.use("/coupons", createCouponRoutes(dependencies));
+  router.use(
+    "/coupons",
+    createCouponRoutes(dependencies),
+  );
 
-  router.use("/teacher/finance", createTeacherFinanceRoutes(dependencies));
+  router.use(
+    "/teacher/finance",
+    createTeacherFinanceRoutes(dependencies),
+  );
 
-  router.use("/admin/finance", createAdminFinanceRoutes(dependencies));
+  router.use(
+    "/admin/finance",
+    createAdminFinanceRoutes(dependencies),
+  );
 
   // ============================================
   // TEACHER LIVE SESSION ROUTES
@@ -104,7 +165,20 @@ export const createApiRouter = (
 
   router.use(
     "/teacher/live-sessions",
+
     createTeacherLiveSessionRoutes(dependencies),
+  );
+
+  // ============================================
+  // ADMIN LIVE SESSION SETTLEMENT ROUTES
+  // ============================================
+
+  router.use(
+    "/admin/live-sessions",
+
+    createAdminLiveSessionSettlementRoutes(
+      dependencies,
+    ),
   );
 
   // ============================================
@@ -116,6 +190,7 @@ export const createApiRouter = (
 
   router.use(
     "/live-sessions",
+
     createLiveSessionBookingRoutes(dependencies),
   );
 
@@ -125,6 +200,7 @@ export const createApiRouter = (
 
   router.use(
     "/live-sessions",
+
     createPublicLiveSessionRoutes(dependencies),
   );
 
@@ -134,6 +210,7 @@ export const createApiRouter = (
 
   router.use(
     "/refunds",
+
     createRefundRoutes(dependencies),
   );
 

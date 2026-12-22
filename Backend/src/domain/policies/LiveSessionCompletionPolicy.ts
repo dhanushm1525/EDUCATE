@@ -1,116 +1,264 @@
 import { LiveSession } from "../entities/LiveSession";
 
+import { LiveSessionAttendance } from "../entities/LiveSessionAttendance";
+
 import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
 
 import { LiveSessionCompletionStatus } from "../../shared/enums/LiveSessionCompletionStatus";
 
-export interface LiveSessionCompletionResult {
+export interface LiveSessionCompletionEvaluation {
   status: LiveSessionCompletionStatus;
 
-  scheduledDurationSeconds: number;
-
-  hostAttendanceSeconds: number;
-
-  attendancePercentage: number;
-
   reason: string;
+
+  requiredDurationSeconds: number;
+
+  teacherAttendanceSeconds: number;
 }
 
 export class LiveSessionCompletionPolicy {
-  static readonly MIN_HOST_ATTENDANCE_PERCENTAGE = 75;
+  private static readonly MINIMUM_COMPLETION_PERCENTAGE = 80;
+
+  // ============================================
+  // CALCULATE REQUIRED TEACHING DURATION
+  // ============================================
+
+  static getRequiredDurationSeconds(
+    durationMinutes: number,
+  ): number {
+    if (
+      !Number.isSafeInteger(durationMinutes) ||
+      durationMinutes <= 0 ||
+      !Number.isSafeInteger(durationMinutes * 60)
+    ) {
+      throw new Error(
+        "Invalid scheduled session duration",
+      );
+    }
+
+    return Math.ceil(
+      durationMinutes *
+      60 *
+      (this.MINIMUM_COMPLETION_PERCENTAGE / 100),
+    );
+  }
+
+  // ============================================
+  // EVALUATE SESSION COMPLETION
+  // ============================================
 
   static evaluate(
     session: LiveSession,
-    hostAttendanceSeconds: number,
-    attendanceFinalized: boolean,
-  ): LiveSessionCompletionResult {
-    if (session.status !== LiveSessionStatus.COMPLETED) {
-      throw new Error("Only completed sessions can be evaluated");
-    }
-
-    const startedAt = session.startedAt?.getTime();
-
-    const endedAt = session.endedAt?.getTime();
+    hostAttendance: LiveSessionAttendance | null,
+  ): LiveSessionCompletionEvaluation {
+    // ============================================
+    // VALIDATE SCHEDULED DURATION
+    // ============================================
 
     if (
-      startedAt === undefined ||
-      endedAt === undefined ||
-      !Number.isFinite(startedAt) ||
-      !Number.isFinite(endedAt) ||
-      endedAt <= startedAt
+      !Number.isSafeInteger(
+        session.durationMinutes,
+      ) ||
+      session.durationMinutes <= 0 ||
+      !Number.isSafeInteger(
+        session.durationMinutes * 60,
+      )
     ) {
-      throw new Error("Invalid actual session duration");
+      return {
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
+
+        reason: "Invalid scheduled session duration",
+
+        requiredDurationSeconds: 0,
+
+        teacherAttendanceSeconds: 0,
+      };
     }
 
-    const scheduledDurationSeconds = session.durationMinutes * 60;
+    const requiredDurationSeconds =
+      this.getRequiredDurationSeconds(
+        session.durationMinutes,
+      );
 
-    if (!Number.isSafeInteger(scheduledDurationSeconds) || scheduledDurationSeconds <= 0) {
-      throw new Error("Invalid scheduled session duration");
-    }
-
-    const actualDurationSeconds = Math.floor((endedAt - startedAt) / 1000);
+    // ============================================
+    // VALIDATE SESSION STATUS
+    // ============================================
 
     if (
-      !Number.isSafeInteger(hostAttendanceSeconds) ||
-      hostAttendanceSeconds < 0 ||
-      hostAttendanceSeconds > actualDurationSeconds
+      session.status !== LiveSessionStatus.COMPLETED
     ) {
-      throw new Error("Invalid host attendance duration");
+      return {
+        status:
+          LiveSessionCompletionStatus.NOT_EVALUATED,
+
+        reason: "Live session is not completed",
+
+        requiredDurationSeconds,
+
+        teacherAttendanceSeconds: 0,
+      };
     }
 
-    const attendancePercentage = Math.min(
-      100,
-      (hostAttendanceSeconds / scheduledDurationSeconds) * 100,
+    // ============================================
+    // VALIDATE SESSION LIFECYCLE TIMESTAMPS
+    // ============================================
+
+    if (
+      !this.isValidDate(session.startedAt) ||
+      !this.isValidDate(session.endedAt) ||
+      session.endedAt.getTime() <
+      session.startedAt.getTime()
+    ) {
+      return {
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
+
+        reason: "Invalid session lifecycle timestamps",
+
+        requiredDurationSeconds,
+
+        teacherAttendanceSeconds: 0,
+      };
+    }
+
+    // ============================================
+    // VALIDATE TEACHER ATTENDANCE IDENTITY
+    // ============================================
+
+    if (
+      !session.liveSessionId ||
+      !hostAttendance ||
+      hostAttendance.isHost !== true ||
+      hostAttendance.userId !== session.teacherId ||
+      hostAttendance.liveSessionId !==
+      session.liveSessionId
+    ) {
+      return {
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
+
+        reason:
+          "Teacher attendance could not be verified",
+
+        requiredDurationSeconds,
+
+        teacherAttendanceSeconds: 0,
+      };
+    }
+
+    // ============================================
+    // VALIDATE ATTENDANCE TIMESTAMPS
+    // ============================================
+
+    if (
+      !this.isValidDate(
+        hostAttendance.firstJoinedAt,
+      ) ||
+      !this.isValidDate(
+        hostAttendance.lastLeftAt,
+      ) ||
+      hostAttendance.firstJoinedAt.getTime() <
+      session.startedAt.getTime() ||
+      hostAttendance.lastLeftAt.getTime() >
+      session.endedAt.getTime() ||
+      hostAttendance.lastLeftAt.getTime() <
+      hostAttendance.firstJoinedAt.getTime()
+    ) {
+      return {
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
+
+        reason: "Invalid teacher attendance timestamps",
+
+        requiredDurationSeconds,
+
+        teacherAttendanceSeconds: 0,
+      };
+    }
+
+    // ============================================
+    // VALIDATE ATTENDANCE DURATION
+    // ============================================
+
+    const teacherAttendanceSeconds =
+      hostAttendance.totalDurationSeconds;
+
+    const maximumAttendanceSeconds = Math.floor(
+      (
+        hostAttendance.lastLeftAt.getTime() -
+        hostAttendance.firstJoinedAt.getTime()
+      ) / 1000,
     );
 
-    if (!attendanceFinalized) {
+    if (
+      !Number.isSafeInteger(
+        teacherAttendanceSeconds,
+      ) ||
+      teacherAttendanceSeconds < 0 ||
+      teacherAttendanceSeconds >
+      maximumAttendanceSeconds
+    ) {
       return {
-        status: LiveSessionCompletionStatus.REVIEW_REQUIRED,
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
 
-        scheduledDurationSeconds,
+        reason: "Invalid teacher attendance duration",
 
-        hostAttendanceSeconds,
+        requiredDurationSeconds,
 
-        attendancePercentage,
-
-        reason: "Attendance data is not finalized",
+        teacherAttendanceSeconds: 0,
       };
     }
 
-    const minimumRequiredSeconds = Math.ceil(scheduledDurationSeconds * 0.75);
+    // ============================================
+    // CHECK MINIMUM COMPLETION REQUIREMENT
+    // ============================================
 
-    if (hostAttendanceSeconds < minimumRequiredSeconds) {
+    if (
+      teacherAttendanceSeconds <
+      requiredDurationSeconds
+    ) {
       return {
-        status: LiveSessionCompletionStatus.REVIEW_REQUIRED,
+        status:
+          LiveSessionCompletionStatus.REVIEW_REQUIRED,
 
-        scheduledDurationSeconds,
+        reason:
+          "Teacher did not meet the minimum 80% attendance requirement",
 
-        hostAttendanceSeconds,
+        requiredDurationSeconds,
 
-        attendancePercentage,
-
-        reason: "Host attendance is below the required 75 percent",
+        teacherAttendanceSeconds,
       };
     }
+
+    // ============================================
+    // SUCCESSFUL COMPLETION
+    // ============================================
 
     return {
-      status: LiveSessionCompletionStatus.VALIDATED,
+      status:
+        LiveSessionCompletionStatus.VALIDATED,
 
-      scheduledDurationSeconds,
+      reason:
+        "Teacher met the minimum session duration requirement",
 
-      hostAttendanceSeconds,
+      requiredDurationSeconds,
 
-      attendancePercentage,
-
-      reason: "Minimum host attendance requirement satisfied",
+      teacherAttendanceSeconds,
     };
   }
 
-  static canReleaseEarnings(session: LiveSession): boolean {
+  // ============================================
+  // DATE VALIDATION
+  // ============================================
+
+  private static isValidDate(
+    value: unknown,
+  ): value is Date {
     return (
-      session.status === LiveSessionStatus.COMPLETED &&
-      session.completionStatus === LiveSessionCompletionStatus.VALIDATED &&
-      !session.earningsReleasedAt
+      value instanceof Date &&
+      Number.isFinite(value.getTime())
     );
   }
 }

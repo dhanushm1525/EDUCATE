@@ -57,7 +57,14 @@ export class LiveSessionPersistenceMapper {
 
       completionValidatedAt: document.completionValidatedAt,
 
-      completionReviewedBy: document.completionReviewedBy?.toString(),
+      completionReviewedBy:
+        document.completionReviewedBy?.toString(),
+
+      completionReviewedAt:
+        document.completionReviewedAt,
+
+      completionReviewReason:
+        document.completionReviewReason,
 
       earningsReleasedAt: document.earningsReleasedAt,
 
@@ -123,7 +130,14 @@ export class LiveSessionPersistenceMapper {
 
       completionValidatedAt: session.completionValidatedAt,
 
-      completionReviewedBy: session.completionReviewedBy,
+      completionReviewedBy:
+        session.completionReviewedBy,
+
+      completionReviewedAt:
+        session.completionReviewedAt,
+
+      completionReviewReason:
+        session.completionReviewReason,
 
       earningsReleasedAt: session.earningsReleasedAt,
 

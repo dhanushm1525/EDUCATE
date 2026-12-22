@@ -85,6 +85,11 @@ export const WALLET_TRANSACTION_OPTIONS: FilterOption<WalletTransactionType>[] =
   },
 
   {
+    label: "Earning release",
+    value: "earning_release",
+  },
+
+  {
     label: "Withdrawal reservation",
     value: "payout_reservation",
   },
