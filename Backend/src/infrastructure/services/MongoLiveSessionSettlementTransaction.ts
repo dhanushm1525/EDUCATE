@@ -43,7 +43,7 @@ export class MongoLiveSessionSettlementTransaction
     implements ILiveSessionSettlementTransaction, ILiveSessionSettlementApprovalTransaction {
     constructor(
         private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-    ) {}
+    ) { }
 
     // ============================================
     // EXECUTE AUTOMATIC LIVE SESSION SETTLEMENT
@@ -225,6 +225,44 @@ export class MongoLiveSessionSettlementTransaction
         ) {
             throw new AppError(
                 "Live session already contains administrative review or validation information",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        // ============================================
+        // REQUIRE TEACHER EARNINGS RELEASE REQUEST
+        // ============================================
+
+        const requestReason =
+            liveSession.earningsReleaseRequestReason;
+
+        const requestedAt =
+            liveSession.earningsReleaseRequestedAt;
+
+        if (
+            typeof requestReason !== "string" ||
+            requestReason.trim().length < 10 ||
+            requestReason.trim().length > 1000 ||
+            !this.isValidDate(requestedAt)
+        ) {
+            throw new AppError(
+                "The teacher must submit a valid earnings release request before administrative approval",
+                HttpStatusCode.CONFLICT,
+            );
+        }
+
+        // ============================================
+        // VALIDATE RELEASE REQUEST TIMESTAMP
+        // ============================================
+
+        if (
+            !this.isValidDate(liveSession.endedAt) ||
+            requestedAt.getTime() <
+            liveSession.endedAt.getTime() ||
+            requestedAt.getTime() > Date.now()
+        ) {
+            throw new AppError(
+                "Invalid earnings release request timestamp",
                 HttpStatusCode.CONFLICT,
             );
         }

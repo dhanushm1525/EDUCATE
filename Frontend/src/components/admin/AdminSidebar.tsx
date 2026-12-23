@@ -12,6 +12,7 @@ import {
   Star,
   Ticket,
   Wallet,
+  Video,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -63,6 +64,11 @@ const menuItems = [
     name: "Coupon Management",
     icon: Ticket,
     path: "/admin/coupons",
+  },
+  {
+    name: "Settlement Reviews",
+    icon: Video,
+    path: "/admin/live-sessions/settlement-reviews",
   },
   {
     name: "Financial Management",

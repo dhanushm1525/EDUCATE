@@ -12,6 +12,10 @@ import {
   getAdminLiveSessionSettlementReviewsSchema,
 
   getAdminLiveSessionSettlementReviewDetailsSchema,
+
+  approveAdminLiveSessionSettlementSchema,
+
+  rejectAdminLiveSessionSettlementSchema,
 } from "../../shared/schema/liveSession/adminLiveSessionSettlementReviewSchema";
 
 // ============================================
@@ -71,6 +75,38 @@ export const createAdminLiveSessionSettlementRoutes = (
 
     adminLiveSessionSettlements.getReviewDetails.handle.bind(
       adminLiveSessionSettlements.getReviewDetails,
+    ),
+  );
+
+  // ============================================
+  // APPROVE LIVE SESSION SETTLEMENT
+  // ============================================
+
+  router.patch(
+    "/settlement-reviews/:liveSessionId/approve",
+
+    validate(
+      approveAdminLiveSessionSettlementSchema,
+    ),
+
+    adminLiveSessionSettlements.approveSettlement.handle.bind(
+      adminLiveSessionSettlements.approveSettlement,
+    ),
+  );
+
+  // ============================================
+  // REJECT LIVE SESSION SETTLEMENT
+  // ============================================
+
+  router.patch(
+    "/settlement-reviews/:liveSessionId/reject",
+
+    validate(
+      rejectAdminLiveSessionSettlementSchema,
+    ),
+
+    adminLiveSessionSettlements.rejectSettlement.handle.bind(
+      adminLiveSessionSettlements.rejectSettlement,
     ),
   );
 

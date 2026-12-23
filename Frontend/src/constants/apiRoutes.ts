@@ -253,23 +253,54 @@ export const API_ROUTES = {
   },
 
   // ============================================
+  // ADMIN LIVE SESSION SETTLEMENT
+  // ============================================
+
+  // ============================================
+  // ADMIN LIVE SESSION SETTLEMENT
+  // ============================================
+
+  adminLiveSessionSettlements: {
+    getReviews:
+      "/admin/live-sessions/settlement-reviews",
+
+    getReviewDetails: (liveSessionId: string) =>
+      `/admin/live-sessions/settlement-reviews/${liveSessionId}`,
+
+    approveSettlement: (liveSessionId: string) =>
+      `/admin/live-sessions/settlement-reviews/${liveSessionId}/approve`,
+
+    rejectSettlement: (liveSessionId: string) =>
+      `/admin/live-sessions/settlement-reviews/${liveSessionId}/reject`,
+  },
+
+  // ============================================
   // TEACHER LIVE SESSIONS
   // ============================================
 
   teacherLiveSessions: {
     base: "/teacher/live-sessions",
 
-    byId: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}`,
+    byId: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}`,
 
-    publish: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/publish`,
+    publish: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/publish`,
 
-    cancel: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/cancel`,
+    cancel: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/cancel`,
 
-    start: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/start`,
+    start: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/start`,
 
-    end: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/end`,
+    end: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/end`,
 
-    attendance: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/attendance`,
+    attendance: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/attendance`,
+
+    requestEarningsRelease: (liveSessionId: string) =>
+      `/teacher/live-sessions/${liveSessionId}/earnings-release-request`,
   },
 
   // ============================================

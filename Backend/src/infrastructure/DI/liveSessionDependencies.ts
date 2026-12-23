@@ -75,6 +75,8 @@ import { EndLiveSessionUseCase } from "../../application/use-cases/liveSession/E
 
 import { GetTeacherLiveSessionAttendanceUseCase } from "../../application/use-cases/liveSession/GetTeacherLiveSessionAttendanceUseCase";
 
+import { RequestLiveSessionEarningsReleaseUseCase } from "../../application/use-cases/liveSession/RequestLiveSessionEarningsReleaseUseCase";
+
 // ============================================
 // PUBLIC USE CASES
 // ============================================
@@ -124,6 +126,8 @@ import { StartLiveSessionController } from "../../presentation/controllers/liveS
 import { EndLiveSessionController } from "../../presentation/controllers/liveSession/EndLiveSessionController";
 
 import { GetTeacherLiveSessionAttendanceController } from "../../presentation/controllers/liveSession/GetTeacherLiveSessionAttendanceController";
+
+import { RequestLiveSessionEarningsReleaseController } from "../../presentation/controllers/liveSession/RequestLiveSessionEarningsReleaseController";
 
 // ============================================
 // PUBLIC CONTROLLERS
@@ -837,6 +841,26 @@ export const getTeacherLiveSessionAttendanceController =
     );
 
 // ============================================
+// TEACHER EARNINGS RELEASE REQUEST USE CASE
+// ============================================
+
+export const requestLiveSessionEarningsReleaseUseCase =
+    new RequestLiveSessionEarningsReleaseUseCase(
+        liveSessionRepository,
+
+        liveSessionValidationService,
+    );
+
+// ============================================
+// TEACHER EARNINGS RELEASE REQUEST CONTROLLER
+// ============================================
+
+export const requestLiveSessionEarningsReleaseController =
+    new RequestLiveSessionEarningsReleaseController(
+        requestLiveSessionEarningsReleaseUseCase,
+    );
+
+// ============================================
 // TEACHER LIVE SESSION CONTROLLER GROUP
 // ============================================
 
@@ -858,4 +882,6 @@ export const teacherLiveSessionControllers = {
     end: endLiveSessionController,
 
     getAttendance: getTeacherLiveSessionAttendanceController,
+
+    requestEarningsRelease: requestLiveSessionEarningsReleaseController,
 };

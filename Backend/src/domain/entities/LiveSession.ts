@@ -83,6 +83,14 @@ export interface LiveSession {
   completionValidatedAt?: Date;
 
   // ============================================
+  // TEACHER EARNINGS RELEASE REQUEST
+  // ============================================
+
+  earningsReleaseRequestReason?: string;
+
+  earningsReleaseRequestedAt?: Date;
+
+  // ============================================
   // ADMINISTRATIVE COMPLETION REVIEW
   // ============================================
 

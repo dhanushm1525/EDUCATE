@@ -94,7 +94,7 @@ type LiveSessionSort = Record<string, 1 | -1>;
 
 export class MongoLiveSessionRepository
   implements ILiveSessionRepository {
-private static readonly SETTLEMENT_RECOVERY_DELAY_MS = 60_000;
+  private static readonly SETTLEMENT_RECOVERY_DELAY_MS = 60_000;
 
   constructor(
     private readonly _scheduleGuard:
@@ -1248,6 +1248,81 @@ private static readonly SETTLEMENT_RECOVERY_DELAY_MS = 60_000;
 
         {
           new: true,
+
+          runValidators: true,
+
+          timestamps: false,
+
+          writeConcern: {
+            w: "majority",
+          },
+        },
+      );
+
+    return this.toDomainOrNull(document);
+  }
+
+  // ============================================
+  // REQUEST EARNINGS RELEASE
+  // ============================================
+
+  async requestEarningsRelease(
+    liveSessionId: string,
+    teacherId: string,
+    reason: string,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null> {
+    const now = new Date();
+
+    const document =
+      await LiveSessionModel.findOneAndUpdate(
+        {
+          _id: liveSessionId,
+
+          teacherId,
+
+          status: LiveSessionStatus.COMPLETED,
+
+          completionStatus:
+            LiveSessionCompletionStatus.REVIEW_REQUIRED,
+
+          updatedAt: expectedUpdatedAt,
+
+          confirmedSeats: {
+            $gt: 0,
+          },
+
+          earningsReleasedAt: null,
+
+          earningsReleaseRequestReason: null,
+
+          earningsReleaseRequestedAt: null,
+
+          completionReviewedBy: null,
+
+          completionReviewedAt: null,
+
+          completionReviewReason: null,
+
+          completionValidatedAt: null,
+        },
+
+        {
+          $set: {
+            earningsReleaseRequestReason:
+              reason.trim(),
+
+            earningsReleaseRequestedAt: now,
+
+            updatedAt:
+              this.getNextUpdatedAt(
+                expectedUpdatedAt,
+              ),
+          },
+        },
+
+        {
+          returnDocument: "after",
 
           runValidators: true,
 

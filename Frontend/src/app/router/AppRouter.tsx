@@ -92,6 +92,8 @@ import AdminCoursesPage from "../../pages/admin/AdminCoursesPage";
 import AdminReviewsPage from "../../pages/admin/AdminReviewsPage";
 import AdminCouponsPage from "../../pages/admin/AdminCouponsPage";
 import AdminFinancePage from "../../pages/admin/AdminFinancePage";
+import AdminLiveSessionSettlementReviewsPage from "../../pages/admin/AdminLiveSessionSettlementReviewsPage";
+import AdminLiveSessionSettlementReviewDetailsPage from "../../pages/admin/AdminLiveSessionSettlementReviewDetailsPage";
 
 // ============================================
 // LAYOUTS
@@ -401,6 +403,18 @@ export function AppRouter() {
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
 
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
+
+          {/* ADMIN LIVE SESSION SETTLEMENT REVIEWS */}
+
+          <Route
+            path="/admin/live-sessions/settlement-reviews"
+            element={<AdminLiveSessionSettlementReviewsPage />}
+          />
+
+          <Route
+            path="/admin/live-sessions/settlement-reviews/:liveSessionId"
+            element={<AdminLiveSessionSettlementReviewDetailsPage />}
+          />
 
           {/* ============================================
               ADMIN FINANCE

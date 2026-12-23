@@ -218,3 +218,30 @@ export const getTeacherLiveSessionAttendanceSchema = z.object({
 
   query: getTeacherLiveSessionAttendanceQuerySchema,
 });
+
+
+// ============================================
+// REQUEST LIVE SESSION EARNINGS RELEASE
+// ============================================
+
+export const requestLiveSessionEarningsReleaseBodySchema =
+  z.strictObject({
+    reason: z
+      .string()
+      .trim()
+      .min(
+        10,
+        "Reason must contain at least 10 characters",
+      )
+      .max(
+        1000,
+        "Reason cannot exceed 1000 characters",
+      ),
+  });
+
+export const requestLiveSessionEarningsReleaseSchema =
+  z.object({
+    params: liveSessionIdParamsSchema,
+
+    body: requestLiveSessionEarningsReleaseBodySchema,
+  });

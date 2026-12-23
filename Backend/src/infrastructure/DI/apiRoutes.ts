@@ -149,6 +149,10 @@ import {
   getAdminLiveSessionSettlementReviewsController,
 
   getAdminLiveSessionSettlementReviewDetailsController,
+
+  approveAdminLiveSessionSettlementController,
+
+  rejectAdminLiveSessionSettlementController,
 } from "./adminLiveSessionSettlementDependencies";
 
 import { refundControllers } from "./refundDependencies";
@@ -318,6 +322,12 @@ export const apiRoutes = createApiRouter({
 
     getReviewDetails:
       getAdminLiveSessionSettlementReviewDetailsController,
+
+    approveSettlement:
+      approveAdminLiveSessionSettlementController,
+
+    rejectSettlement:
+      rejectAdminLiveSessionSettlementController,
   },
 
   // ============================================

@@ -13,6 +13,8 @@ import type {
   CancelLiveSessionResult,
   LiveSessionPaginationQuery,
   LiveSessionAttendanceListResult,
+  RequestLiveSessionEarningsRelease,
+  LiveSessionEarningsReleaseRequestResult,
 } from "../types/liveSession";
 
 export const teacherLiveSessionService = {
@@ -119,6 +121,28 @@ export const teacherLiveSessionService = {
   end: async (liveSessionId: string): Promise<LiveSession> => {
     const response = await apiClient.patch<LiveSessionApiResponse<LiveSession>>(
       API_ROUTES.teacherLiveSessions.end(liveSessionId),
+    );
+
+    return response.data.data;
+  },
+
+  // ============================================
+  // REQUEST LIVE SESSION EARNINGS RELEASE
+  // ============================================
+
+  requestEarningsRelease: async (
+    liveSessionId: string,
+    payload: RequestLiveSessionEarningsRelease,
+  ): Promise<LiveSessionEarningsReleaseRequestResult> => {
+    const response = await apiClient.post<
+      LiveSessionApiResponse<
+        LiveSessionEarningsReleaseRequestResult
+      >
+    >(
+      API_ROUTES.teacherLiveSessions
+        .requestEarningsRelease(liveSessionId),
+
+      payload,
     );
 
     return response.data.data;

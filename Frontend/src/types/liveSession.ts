@@ -64,6 +64,14 @@ export interface LiveSession {
 
   completionValidatedAt?: string;
 
+  earningsReleaseRequestReason?: string;
+
+  earningsReleaseRequestedAt?: string;
+
+  completionReviewedAt?: string;
+
+  completionReviewReason?: string;
+
   earningsReleasedAt?: string;
 
   cancellationReason?: string;
@@ -221,4 +229,27 @@ export interface LiveSessionApiResponse<T> {
   message: string;
 
   data: T;
+}
+
+
+// ============================================
+// REQUEST LIVE SESSION EARNINGS RELEASE
+// ============================================
+
+export interface RequestLiveSessionEarningsRelease {
+  reason: string;
+}
+
+// ============================================
+// EARNINGS RELEASE REQUEST RESULT
+// ============================================
+
+export interface LiveSessionEarningsReleaseRequestResult {
+  liveSessionId: string;
+
+  completionStatus: LiveSessionCompletionStatus;
+
+  earningsReleaseRequestReason: string;
+
+  earningsReleaseRequestedAt: string;
 }

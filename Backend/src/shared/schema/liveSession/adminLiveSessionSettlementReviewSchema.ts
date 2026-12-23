@@ -111,3 +111,76 @@ export const getAdminLiveSessionSettlementReviewDetailsSchema =
         query:
             getAdminLiveSessionSettlementReviewDetailsQuerySchema,
     });
+
+// ============================================
+// ADMIN SETTLEMENT APPROVAL BODY
+// ============================================
+
+export const approveAdminLiveSessionSettlementBodySchema =
+    z
+        .object({
+            reason: z
+                .string()
+                .trim()
+                .min(
+                    1,
+                    "Settlement approval reason is required",
+                )
+                .max(
+                    1000,
+                    "Approval reason cannot exceed 1000 characters",
+                ),
+
+            expectedUpdatedAt: dateTimeSchema,
+        })
+        .strict();
+
+// ============================================
+// ADMIN SETTLEMENT APPROVAL REQUEST
+// ============================================
+
+export const approveAdminLiveSessionSettlementSchema =
+    z.object({
+        params:
+            adminLiveSessionSettlementParamsSchema,
+
+        body:
+            approveAdminLiveSessionSettlementBodySchema,
+    });
+
+// ============================================
+// ADMIN SETTLEMENT REJECTION BODY
+// ============================================
+
+export const rejectAdminLiveSessionSettlementBodySchema =
+    z
+        .object({
+            reason: z
+                .string()
+                .trim()
+                .min(
+                    1,
+                    "Rejection reason is required",
+                )
+                .max(
+                    500,
+                    "Rejection reason cannot exceed 500 characters",
+                ),
+
+            expectedUpdatedAt:
+                dateTimeSchema,
+        })
+        .strict();
+
+// ============================================
+// ADMIN SETTLEMENT REJECTION REQUEST
+// ============================================
+
+export const rejectAdminLiveSessionSettlementSchema =
+    z.object({
+        params:
+            adminLiveSessionSettlementParamsSchema,
+
+        body:
+            rejectAdminLiveSessionSettlementBodySchema,
+    });

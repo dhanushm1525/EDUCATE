@@ -118,4 +118,15 @@ export interface ILiveSessionRepository {
     teacherId: string,
     expectedUpdatedAt: Date,
   ): Promise<LiveSession | null>;
+
+  // ============================================
+  // REQUEST EARNINGS RELEASE
+  // ============================================
+
+  requestEarningsRelease(
+    liveSessionId: string,
+    teacherId: string,
+    reason: string,
+    expectedUpdatedAt: Date,
+  ): Promise<LiveSession | null>;
 }

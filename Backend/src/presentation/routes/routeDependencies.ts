@@ -199,13 +199,19 @@ export interface RouteDependencies {
     end: RouteController;
 
     getAttendance: RouteController;
+
+    requestEarningsRelease: RouteController;
   };
 
   adminLiveSessionSettlements: {
-    getReviews: RouteController;
+  getReviews: RouteController;
 
-    getReviewDetails: RouteController;
-  };
+  getReviewDetails: RouteController;
+
+  approveSettlement: RouteController;
+
+  rejectSettlement: RouteController;
+};
 
   publicLiveSessions: {
     getPublished: RouteController;

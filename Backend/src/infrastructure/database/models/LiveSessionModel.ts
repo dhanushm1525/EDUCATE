@@ -68,6 +68,14 @@ export interface LiveSessionDocument extends Document {
 
   completionValidatedAt?: Date;
 
+  // ============================================
+  // TEACHER EARNINGS RELEASE REQUEST
+  // ============================================
+
+  earningsReleaseRequestReason?: string;
+
+  earningsReleaseRequestedAt?: Date;
+
   completionReviewedBy?: Types.ObjectId;
 
   completionReviewedAt?: Date;
@@ -355,6 +363,21 @@ const liveSessionSchema =
       },
 
       completionValidatedAt: {
+        type: Date,
+      },
+
+      // ============================================
+      // TEACHER EARNINGS RELEASE REQUEST
+      // ============================================
+
+      earningsReleaseRequestReason: {
+        type: String,
+        trim: true,
+        minlength: 10,
+        maxlength: 1000,
+      },
+
+      earningsReleaseRequestedAt: {
         type: Date,
       },
 

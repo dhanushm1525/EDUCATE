@@ -53,6 +53,14 @@ export interface LiveSessionResponseDTO {
 
   completionValidatedAt?: string;
 
+  earningsReleaseRequestReason?: string;
+
+  earningsReleaseRequestedAt?: string;
+
+  completionReviewedAt?: string;
+
+  completionReviewReason?: string;
+
   earningsReleasedAt?: string;
 
   cancellationReason?: string;
