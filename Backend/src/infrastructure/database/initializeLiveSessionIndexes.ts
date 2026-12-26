@@ -411,7 +411,9 @@ export async function initializeLiveSessionIndexes(): Promise<void> {
 
   verifyUniqueIndex(
     RefundModel.collection.name,
+
     refundIndexes,
+
     {
       key: {
         requestId: 1,
@@ -419,9 +421,15 @@ export async function initializeLiveSessionIndexes(): Promise<void> {
     },
   );
 
+  // ============================================
+  // VERIFY RAZORPAY REFUND REFERENCE INDEX
+  // ============================================
+
   verifyUniqueIndex(
     RefundModel.collection.name,
+
     refundIndexes,
+
     {
       key: {
         razorpayRefundId: 1,
@@ -433,6 +441,32 @@ export async function initializeLiveSessionIndexes(): Promise<void> {
         },
       },
     },
+  );
+
+  // ============================================
+  // VERIFY WALLET REFUND REFERENCE INDEX
+  // ============================================
+
+  verifyUniqueIndex(
+    RefundModel.collection.name,
+
+    refundIndexes,
+
+    {
+      key: {
+        walletTransactionId: 1,
+      },
+
+      partialFilterExpression: {
+        walletTransactionId: {
+          $type: "objectId",
+        },
+      },
+    },
+  );
+
+  logger.info(
+    "Live session refund indexes verified successfully",
   );
 
   logger.info(

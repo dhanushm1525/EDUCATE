@@ -2,66 +2,131 @@ import { Refund } from "../../domain/entities/Refund";
 
 import { RefundDocument } from "../database/models/RefundModel";
 
+import { RefundDestination } from "../../shared/enums/RefundDestination";
+
+// ============================================
+// REFUND PERSISTENCE MAPPER
+// ============================================
+
 export class RefundPersistenceMapper {
-  static toDomain(document: RefundDocument): Refund {
+  // ============================================
+  // MONGODB DOCUMENT TO DOMAIN ENTITY
+  // ============================================
+
+  static toDomain(
+    document: RefundDocument,
+  ): Refund {
     return {
       refundId: document._id.toString(),
 
-      paymentId: document.paymentId.toString(),
+      paymentId:
+        document.paymentId.toString(),
 
-      userId: document.userId.toString(),
+      userId:
+        document.userId.toString(),
 
-      requestId: document.requestId,
+      requestId:
+        document.requestId,
 
-      razorpayRefundId: document.razorpayRefundId,
+      // Legacy refund records without a
+      // destination are treated as Razorpay refunds.
 
-      amount: document.amount,
+      destination:
+        document.destination ??
+        RefundDestination.RAZORPAY,
 
-      currency: document.currency,
+      // Gateway refund reference.
 
-      reason: document.reason,
+      razorpayRefundId:
+        document.razorpayRefundId,
 
-      status: document.status,
+      // Internal wallet transaction reference.
 
-      requestedBy: document.requestedBy.toString(),
+      walletTransactionId:
+        document.walletTransactionId?.toString(),
 
-      requestedAt: document.requestedAt,
+      amount:
+        document.amount,
 
-      processedAt: document.processedAt,
+      currency:
+        document.currency,
 
-      failureReason: document.failureReason,
+      reason:
+        document.reason,
 
-      createdAt: document.createdAt,
+      status:
+        document.status,
 
-      updatedAt: document.updatedAt,
+      requestedBy:
+        document.requestedBy.toString(),
+
+      requestedAt:
+        document.requestedAt,
+
+      processedAt:
+        document.processedAt,
+
+      failureReason:
+        document.failureReason,
+
+      createdAt:
+        document.createdAt,
+
+      updatedAt:
+        document.updatedAt,
     };
   }
 
-  static toPersistence(refund: Refund) {
+  // ============================================
+  // DOMAIN ENTITY TO PERSISTENCE OBJECT
+  // ============================================
+
+  static toPersistence(
+    refund: Refund,
+  ) {
     return {
-      paymentId: refund.paymentId,
+      paymentId:
+        refund.paymentId,
 
-      userId: refund.userId,
+      userId:
+        refund.userId,
 
-      requestId: refund.requestId,
+      requestId:
+        refund.requestId,
 
-      razorpayRefundId: refund.razorpayRefundId,
+      destination:
+        refund.destination ??
+        RefundDestination.RAZORPAY,
 
-      amount: refund.amount,
+      razorpayRefundId:
+        refund.razorpayRefundId,
 
-      currency: refund.currency,
+      walletTransactionId:
+        refund.walletTransactionId,
 
-      reason: refund.reason,
+      amount:
+        refund.amount,
 
-      status: refund.status,
+      currency:
+        refund.currency,
 
-      requestedBy: refund.requestedBy,
+      reason:
+        refund.reason,
 
-      requestedAt: refund.requestedAt,
+      status:
+        refund.status,
 
-      processedAt: refund.processedAt,
+      requestedBy:
+        refund.requestedBy,
 
-      failureReason: refund.failureReason,
+      requestedAt:
+        refund.requestedAt,
+
+      processedAt:
+        refund.processedAt,
+
+      failureReason:
+        refund.failureReason,
     };
   }
 }

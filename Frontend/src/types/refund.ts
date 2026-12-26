@@ -9,6 +9,14 @@ export type RefundStatus =
     | "failed";
 
 // ============================================
+// REFUND DESTINATION
+// ============================================
+
+export type RefundDestination =
+    | "razorpay"
+    | "student_wallet";
+
+// ============================================
 // REFUND RECORD
 // ============================================
 
@@ -16,6 +24,10 @@ export interface Refund {
     refundId: string;
 
     paymentId: string;
+
+    destination: RefundDestination;
+
+    walletTransactionId: string | null;
 
     // Monetary values are stored in paise.
 

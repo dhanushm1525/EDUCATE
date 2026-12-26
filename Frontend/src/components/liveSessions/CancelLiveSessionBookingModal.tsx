@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-
 import type { FormEvent } from "react";
+import { AlertTriangle, Wallet, X } from "lucide-react";
 
-import { AlertTriangle, X } from "lucide-react";
+import { formatMoney } from "../../utils/finance";
+
+// ============================================
+// COMPONENT PROPS
+// ============================================
 
 interface CancelLiveSessionBookingModalProps {
   sessionTitle: string;
-
   amount: number;
-
   isCancelling: boolean;
-
   error: string | null;
-
   onClose: () => void;
-
   onConfirm: (reason: string) => Promise<void>;
 }
 
@@ -23,14 +22,6 @@ interface CancelLiveSessionBookingModalProps {
 // ============================================
 
 const MAX_REASON_LENGTH = 500;
-
-const priceFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-
-  currency: "INR",
-
-  maximumFractionDigits: 2,
-});
 
 // ============================================
 // CANCELLATION MODAL
@@ -45,11 +36,9 @@ export default function CancelLiveSessionBookingModal({
   onConfirm,
 }: CancelLiveSessionBookingModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-
   const [reason, setReason] = useState("");
 
   const normalizedReason = reason.trim();
-
   const isValidReason = normalizedReason.length > 0 && normalizedReason.length <= MAX_REASON_LENGTH;
 
   // ============================================
@@ -96,13 +85,7 @@ export default function CancelLiveSessionBookingModal({
     <dialog
       ref={dialogRef}
       aria-labelledby="cancel-booking-title"
-      className="
-        fixed inset-0 m-auto
-        max-h-[90vh] w-[calc(100%-2rem)] max-w-lg
-        overflow-y-auto rounded-2xl
-        bg-white p-0 shadow-xl
-        backdrop:bg-black/50
-      "
+      className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/50"
       onCancel={(event) => {
         event.preventDefault();
 
@@ -112,8 +95,7 @@ export default function CancelLiveSessionBookingModal({
       }}
     >
       <form onSubmit={handleSubmit}>
-        {/* Header */}
-
+        {/* HEADER */}
         <div className="flex items-start gap-3 border-b border-slate-200 p-5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50">
             <AlertTriangle size={23} className="text-red-600" />
@@ -132,50 +114,53 @@ export default function CancelLiveSessionBookingModal({
             aria-label="Close cancellation dialog"
             disabled={isCancelling}
             onClick={onClose}
-            className="
-              rounded-lg p-2 text-slate-500
-              hover:bg-slate-100
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-            "
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Content */}
-
+        {/* CONTENT */}
         <div className="space-y-5 p-5">
+          {/* CANCELLATION POLICY */}
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
             <p className="text-sm font-semibold text-amber-800">Before you cancel</p>
 
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-700">
               <li>Your confirmed seat will be released.</li>
-
               <li>You will lose access to this booking.</li>
-
               <li>Cancellation is allowed at least 24 hours before the scheduled start.</li>
-
-              <li>Your refund will be requested through the payment gateway.</li>
+              <li>Your eligible refund will be credited to your EDUCATE wallet.</li>
             </ul>
           </div>
 
-          {/* Refund amount */}
+          {/* WALLET REFUND AMOUNT */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
+                <Wallet size={23} className="text-emerald-600" />
+              </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm text-slate-500">Refund amount</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-emerald-700">Refund amount</p>
+                <p className="mt-1 break-words text-2xl font-bold text-emerald-900">
+                  {formatMoney(amount)}
+                </p>
+                <p className="mt-2 text-xs font-semibold text-emerald-800">
+                  Destination: EDUCATE Wallet
+                </p>
+              </div>
+            </div>
 
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {priceFormatter.format(amount / 100)}
-            </p>
-
-            <p className="mt-1 text-xs text-slate-500">
-              The refund may take time to reach your original payment method.
-            </p>
+            <div className="mt-3 border-t border-emerald-200 pt-3">
+              <p className="text-xs leading-relaxed text-emerald-800">
+                Your refund will be credited after successful cancellation and refund processing.
+                Wallet refund funds cannot be withdrawn.
+              </p>
+            </div>
           </div>
 
-          {/* Cancellation reason */}
-
+          {/* CANCELLATION REASON */}
           <div>
             <label
               htmlFor="booking-cancellation-reason"
@@ -193,15 +178,7 @@ export default function CancelLiveSessionBookingModal({
               required
               rows={4}
               placeholder="Enter your reason for cancelling this booking"
-              className="
-                w-full resize-none rounded-xl
-                border border-slate-300 p-3
-                text-sm text-slate-900
-                outline-none
-                focus:border-indigo-500
-                focus:ring-2 focus:ring-indigo-100
-                disabled:bg-slate-100
-              "
+              className="w-full resize-none rounded-xl border border-slate-300 p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100"
             />
 
             <p className="mt-1 text-right text-xs text-slate-500">
@@ -209,35 +186,24 @@ export default function CancelLiveSessionBookingModal({
             </p>
           </div>
 
-          {/* API error */}
-
+          {/* API ERROR */}
           {error && (
             <div
               role="alert"
-              className="
-                rounded-lg border border-red-200
-                bg-red-50 p-3 text-sm text-red-700
-              "
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
             >
               {error}
             </div>
           )}
         </div>
 
-        {/* Footer */}
-
+        {/* FOOTER */}
         <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 p-5">
           <button
             type="button"
             disabled={isCancelling}
             onClick={onClose}
-            className="
-              rounded-lg border border-slate-300
-              px-4 py-2.5 text-sm font-semibold
-              text-slate-700 hover:bg-slate-50
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-            "
+            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Keep Booking
           </button>
@@ -245,13 +211,7 @@ export default function CancelLiveSessionBookingModal({
           <button
             type="submit"
             disabled={isCancelling || !isValidReason}
-            className="
-              rounded-lg bg-red-600
-              px-4 py-2.5 text-sm font-semibold
-              text-white hover:bg-red-700
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-            "
+            className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isCancelling ? "Cancelling..." : "Confirm Cancellation"}
           </button>

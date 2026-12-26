@@ -1,174 +1,353 @@
-import { Document, Schema, model, Types } from "mongoose";
+import {
+    Document,
+    Schema,
+    model,
+    Types,
+} from "mongoose";
 
 import { RefundStatus } from "../../../shared/enums/RefundStatus";
 
+import { RefundDestination } from "../../../shared/enums/RefundDestination";
+
+// ============================================
+// REFUND DOCUMENT
+// ============================================
+
 export interface RefundDocument extends Document {
-  paymentId: Types.ObjectId;
+    paymentId: Types.ObjectId;
 
-  userId: Types.ObjectId;
+    userId: Types.ObjectId;
 
-  requestId: string;
+    requestId: string;
 
-  razorpayRefundId?: string;
+    destination?: RefundDestination;
 
-  amount: number;
+    razorpayRefundId?: string;
 
-  currency: "INR";
+    walletTransactionId?: Types.ObjectId;
 
-  reason: string;
+    amount: number;
 
-  status: RefundStatus;
+    currency: "INR";
 
-  requestedBy: Types.ObjectId;
+    reason: string;
 
-  requestedAt: Date;
+    status: RefundStatus;
 
-  processedAt?: Date;
+    requestedBy: Types.ObjectId;
 
-  failureReason?: string;
+    requestedAt: Date;
 
-  createdAt: Date;
+    processedAt?: Date;
 
-  updatedAt: Date;
+    failureReason?: string;
+
+    createdAt: Date;
+
+    updatedAt: Date;
 }
 
+// ============================================
+// REFUND SCHEMA
+// ============================================
+
 const refundSchema = new Schema<RefundDocument>(
-  {
-    paymentId: {
-      type: Schema.Types.ObjectId,
-      ref: "Payment",
-      required: true,
-      immutable: true,
-    },
+    {
+        paymentId: {
+            type: Schema.Types.ObjectId,
+            ref: "Payment",
+            required: true,
+            immutable: true,
+        },
 
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      immutable: true,
-    },
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            immutable: true,
+        },
 
-    requestId: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-      immutable: true,
-    },
+        requestId: {
+            type: String,
+            required: true,
+            unique: true,
+            trim: true,
+            immutable: true,
+        },
 
-    razorpayRefundId: {
-      type: String,
-      trim: true,
-    },
+        // ============================================
+        // REFUND DESTINATION
+        // ============================================
 
-    amount: {
-      type: Number,
-      required: true,
-      min: 1,
-      immutable: true,
-      validate: Number.isSafeInteger,
-    },
+        destination: {
+            type: String,
 
-    currency: {
-      type: String,
-      enum: ["INR"],
-      required: true,
-      default: "INR",
-      immutable: true,
-    },
+            enum: Object.values(
+                RefundDestination,
+            ),
 
-    reason: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 500,
-      immutable: true,
-    },
+            immutable: true,
+        },
 
-    status: {
-      type: String,
-      enum: Object.values(RefundStatus),
-      required: true,
-      default: RefundStatus.REQUESTED,
-    },
+        // ============================================
+        // RAZORPAY REFUND REFERENCE
+        // ============================================
 
-    requestedBy: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      immutable: true,
-    },
+        razorpayRefundId: {
+            type: String,
 
-    requestedAt: {
-      type: Date,
-      required: true,
-      default: Date.now,
-      immutable: true,
-    },
+            trim: true,
+        },
 
-    processedAt: {
-      type: Date,
-    },
+        // ============================================
+        // WALLET REFUND REFERENCE
+        // ============================================
 
-    failureReason: {
-      type: String,
-      trim: true,
-      maxlength: 1000,
+        walletTransactionId: {
+            type: Schema.Types.ObjectId,
+
+            ref: "StudentWalletTransaction",
+        },
+
+        // ============================================
+        // REFUND AMOUNT
+        // ============================================
+
+        amount: {
+            type: Number,
+            required: true,
+            min: 1,
+            immutable: true,
+            validate: Number.isSafeInteger,
+        },
+
+        currency: {
+            type: String,
+            enum: ["INR"],
+            required: true,
+            default: "INR",
+            immutable: true,
+        },
+
+        // ============================================
+        // REFUND REASON AND STATUS
+        // ============================================
+
+        reason: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 500,
+            immutable: true,
+        },
+
+        status: {
+            type: String,
+            enum: Object.values(RefundStatus),
+            required: true,
+            default: RefundStatus.REQUESTED,
+        },
+
+        // ============================================
+        // REFUND REQUEST INFORMATION
+        // ============================================
+
+        requestedBy: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            immutable: true,
+        },
+
+        requestedAt: {
+            type: Date,
+            required: true,
+            default: Date.now,
+            immutable: true,
+        },
+
+        processedAt: {
+            type: Date,
+        },
+
+        failureReason: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+        },
     },
-  },
-  {
-    timestamps: true,
-  },
+    {
+        timestamps: true,
+    },
 );
+
+// ============================================
+// VALIDATE REFUND CONSISTENCY
+// ============================================
 
 refundSchema.pre("validate", function () {
-  if (this.status === RefundStatus.PROCESSED) {
-    if (!this.razorpayRefundId) {
-      this.invalidate("razorpayRefundId", "Processed refunds require a gateway refund reference");
+    // Legacy refund records without a destination
+    // must continue using Razorpay.
+
+    const destination =
+        this.destination ??
+        RefundDestination.RAZORPAY;
+
+    // ============================================
+    // VALIDATE WALLET REFUND REFERENCES
+    // ============================================
+
+    if (
+        destination ===
+        RefundDestination.STUDENT_WALLET
+    ) {
+        if (this.razorpayRefundId) {
+            this.invalidate(
+                "razorpayRefundId",
+
+                "Wallet refunds cannot contain a Razorpay refund reference",
+            );
+        }
+
+        if (
+            this.status === RefundStatus.PROCESSED &&
+            !this.walletTransactionId
+        ) {
+            this.invalidate(
+                "walletTransactionId",
+
+                "Processed wallet refunds require a wallet transaction reference",
+            );
+        }
     }
 
-    if (!this.processedAt) {
-      this.invalidate("processedAt", "Processed refunds require a processing timestamp");
+    // ============================================
+    // VALIDATE RAZORPAY REFUND REFERENCES
+    // ============================================
+
+    if (
+        destination ===
+        RefundDestination.RAZORPAY
+    ) {
+        if (this.walletTransactionId) {
+            this.invalidate(
+                "walletTransactionId",
+
+                "Razorpay refunds cannot contain a wallet transaction reference",
+            );
+        }
+
+        if (
+            this.status === RefundStatus.PROCESSED &&
+            !this.razorpayRefundId
+        ) {
+            this.invalidate(
+                "razorpayRefundId",
+
+                "Processed Razorpay refunds require a gateway refund reference",
+            );
+        }
     }
-  }
+
+    // ============================================
+    // VALIDATE PROCESSED REFUND TIMESTAMP
+    // ============================================
+
+    if (
+        this.status === RefundStatus.PROCESSED &&
+        !this.processedAt
+    ) {
+        this.invalidate(
+            "processedAt",
+
+            "Processed refunds require a processing timestamp",
+        );
+    }
 });
 
-// Prevent duplicate gateway refund references.
+// ============================================
+// UNIQUE RAZORPAY REFUND REFERENCE
+// ============================================
+
 refundSchema.index(
-  {
-    razorpayRefundId: 1,
-  },
-  {
-    unique: true,
-    partialFilterExpression: {
-      razorpayRefundId: {
-        $type: "string",
-      },
+    {
+        razorpayRefundId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            razorpayRefundId: {
+                $type: "string",
+            },
+        },
+    },
 );
 
-// Retrieve refund history for a payment.
+// ============================================
+// UNIQUE WALLET TRANSACTION REFERENCE
+// ============================================
+
+refundSchema.index(
+    {
+        walletTransactionId: 1,
+    },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            walletTransactionId: {
+                $type: "objectId",
+            },
+        },
+    },
+);
+
+// ============================================
+// PAYMENT REFUND HISTORY
+// ============================================
+
 refundSchema.index({
-  paymentId: 1,
-  createdAt: -1,
+    paymentId: 1,
+
+    createdAt: -1,
 });
 
-// Learner refund history.
+// ============================================
+// LEARNER REFUND HISTORY
+// ============================================
+
 refundSchema.index({
-  userId: 1,
-  createdAt: -1,
+    userId: 1,
+
+    createdAt: -1,
 });
 
-// Background reconciliation and admin filtering.
+// ============================================
+// REFUND RECONCILIATION AND ADMIN FILTERING
+// ============================================
+
 refundSchema.index({
-  status: 1,
-  createdAt: 1,
+    status: 1,
+
+    createdAt: 1,
 });
 
-// Admin refund history.
+// ============================================
+// ADMIN REFUND HISTORY
+// ============================================
+
 refundSchema.index({
-  createdAt: -1,
+    createdAt: -1,
 });
 
-export const RefundModel = model<RefundDocument>("Refund", refundSchema);
+// ============================================
+// EXPORT REFUND MODEL
+// ============================================
+
+export const RefundModel =
+    model<RefundDocument>(
+        "Refund",
+
+        refundSchema,
+    );

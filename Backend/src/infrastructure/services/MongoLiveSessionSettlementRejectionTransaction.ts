@@ -5,35 +5,28 @@ import {
     LiveSessionSettlementRejectionInput,
     LiveSessionSettlementRejectionResult,
 } from "../../application/interfaces/services/ILiveSessionSettlementRejectionTransaction";
-
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
-
 import { LiveSessionPolicy } from "../../domain/policies/LiveSessionPolicy";
-
 import { PaymentStatus } from "../../domain/entities/Payment";
-
 import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
 import { LiveSessionCompletionStatus } from "../../shared/enums/LiveSessionCompletionStatus";
 import { LiveSessionBookingStatus } from "../../shared/enums/LiveSessionBookingStatus";
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 import { EarningStatus } from "../../shared/enums/EarningStatus";
 import { RefundStatus } from "../../shared/enums/RefundStatus";
+import { RefundDestination } from "../../shared/enums/RefundDestination";
 import { UserRole } from "../../shared/enums/UserRole";
 import { UserStatus } from "../../shared/enums/UserStatus";
-
 import {
     LiveSessionModel,
     LiveSessionDocument,
 } from "../database/models/LiveSessionModel";
-
 import { UserModel } from "../database/models/UserModel";
 import { LiveSessionBookingModel } from "../database/models/LiveSessionBookingModel";
 import { TeacherEarningModel } from "../database/models/TeacherEarningModel";
 import { PaymentModel } from "../database/models/PaymentModel";
 import { RefundModel } from "../database/models/RefundModel";
-
 import { LiveSessionPersistenceMapper } from "../mappers/LiveSessionPersistenceMapper";
-
 import { AppError } from "../../shared/errors/AppError";
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
@@ -44,8 +37,7 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 export class MongoLiveSessionSettlementRejectionTransaction
     implements ILiveSessionSettlementRejectionTransaction {
     constructor(
-        private readonly _teacherEarningTransaction:
-            IMongoTeacherEarningTransaction,
+        private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
     ) { }
 
     // ============================================
@@ -55,22 +47,19 @@ export class MongoLiveSessionSettlementRejectionTransaction
     async reject(
         input: LiveSessionSettlementRejectionInput,
     ): Promise<LiveSessionSettlementRejectionResult> {
+        // ============================================
+        // VALIDATE INPUT
+        // ============================================
+
         if (
-            !mongoose.isObjectIdOrHexString(
-                input.liveSessionId,
-            ) ||
-            !mongoose.isObjectIdOrHexString(
-                input.adminId,
-            )
+            !mongoose.isObjectIdOrHexString(input.liveSessionId) ||
+            !mongoose.isObjectIdOrHexString(input.adminId)
         ) {
             throw new AppError(
                 "Invalid settlement rejection identity",
                 HttpStatusCode.BAD_REQUEST,
             );
         }
-
-        // Refund and booking cancellation reasons
-        // currently support a maximum of 500 characters.
 
         if (
             typeof input.reason !== "string" ||
@@ -83,55 +72,28 @@ export class MongoLiveSessionSettlementRejectionTransaction
             );
         }
 
-        if (
-            !this.isValidDate(
-                input.expectedUpdatedAt,
-            )
-        ) {
+        if (!this.isValidDate(input.expectedUpdatedAt)) {
             throw new AppError(
                 "Invalid settlement review version",
                 HttpStatusCode.BAD_REQUEST,
             );
         }
 
-        const normalizedInput:
-            LiveSessionSettlementRejectionInput = {
-            liveSessionId:
-                input.liveSessionId.toLowerCase(),
-
-            adminId:
-                input.adminId.toLowerCase(),
-
-            reason:
-                input.reason.trim(),
-
-            expectedUpdatedAt:
-                new Date(
-                    input.expectedUpdatedAt.getTime(),
-                ),
+        const normalizedInput: LiveSessionSettlementRejectionInput = {
+            liveSessionId: input.liveSessionId.toLowerCase(),
+            adminId: input.adminId.toLowerCase(),
+            reason: input.reason.trim(),
+            expectedUpdatedAt: new Date(input.expectedUpdatedAt.getTime()),
         };
 
-        const session =
-            await mongoose.startSession();
+        const session = await mongoose.startSession();
 
         try {
             return await session.withTransaction(
-                async () =>
-                    this.rejectWithinTransaction(
-                        normalizedInput,
-
-                        session,
-                    ),
-
+                async () => this.rejectWithinTransaction(normalizedInput, session),
                 {
-                    readConcern: {
-                        level: "snapshot",
-                    },
-
-                    writeConcern: {
-                        w: "majority",
-                    },
-
+                    readConcern: { level: "snapshot" },
+                    writeConcern: { w: "majority" },
                     readPreference: "primary",
                 },
             );
@@ -146,21 +108,17 @@ export class MongoLiveSessionSettlementRejectionTransaction
 
     private async rejectWithinTransaction(
         input: LiveSessionSettlementRejectionInput,
-
         session: ClientSession,
     ): Promise<LiveSessionSettlementRejectionResult> {
         // ============================================
         // VERIFY ACTIVE ADMINISTRATOR
         // ============================================
 
-        const activeAdmin =
-            await UserModel.exists({
-                _id: input.adminId,
-
-                role: UserRole.ADMIN,
-
-                status: UserStatus.ACTIVE,
-            }).session(session);
+        const activeAdmin = await UserModel.exists({
+            _id: input.adminId,
+            role: UserRole.ADMIN,
+            status: UserStatus.ACTIVE,
+        }).session(session);
 
         if (!activeAdmin) {
             throw new AppError(
@@ -173,26 +131,17 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // FIND LIVE SESSION
         // ============================================
 
-        const liveSession =
-            await LiveSessionModel.findById(
-                input.liveSessionId,
-            ).session(session);
+        const liveSession = await LiveSessionModel.findById(input.liveSessionId).session(session);
 
         if (!liveSession) {
-            throw new AppError(
-                "Live session not found",
-                HttpStatusCode.NOT_FOUND,
-            );
+            throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
         }
 
         // ============================================
         // VALIDATE SESSION STATUS
         // ============================================
 
-        if (
-            liveSession.status !==
-            LiveSessionStatus.COMPLETED
-        ) {
+        if (liveSession.status !== LiveSessionStatus.COMPLETED) {
             throw new AppError(
                 "Only completed live sessions can be rejected",
                 HttpStatusCode.CONFLICT,
@@ -203,10 +152,7 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // PREVENT REJECTION AFTER EARNINGS RELEASE
         // ============================================
 
-        if (
-            liveSession.earningsReleasedAt != null ||
-            liveSession.completionValidatedAt != null
-        ) {
+        if (liveSession.earningsReleasedAt != null || liveSession.completionValidatedAt != null) {
             throw new AppError(
                 "Live session earnings have already been released or validated",
                 HttpStatusCode.CONFLICT,
@@ -217,27 +163,15 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // HANDLE REPEATED REJECTION
         // ============================================
 
-        if (
-            liveSession.completionStatus ===
-            LiveSessionCompletionStatus.REJECTED
-        ) {
-            return this.getExistingRejectionResult(
-                liveSession,
-
-                input,
-
-                session,
-            );
+        if (liveSession.completionStatus === LiveSessionCompletionStatus.REJECTED) {
+            return this.getExistingRejectionResult(liveSession, input, session);
         }
 
         // ============================================
         // VALIDATE REVIEW ELIGIBILITY
         // ============================================
 
-        if (
-            liveSession.completionStatus !==
-            LiveSessionCompletionStatus.REVIEW_REQUIRED
-        ) {
+        if (liveSession.completionStatus !== LiveSessionCompletionStatus.REVIEW_REQUIRED) {
             throw new AppError(
                 "Live session is not awaiting administrative review",
                 HttpStatusCode.CONFLICT,
@@ -260,11 +194,8 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // ============================================
 
         if (
-            !this.isValidDate(
-                liveSession.updatedAt,
-            ) ||
-            liveSession.updatedAt.getTime() !==
-            input.expectedUpdatedAt.getTime()
+            !this.isValidDate(liveSession.updatedAt) ||
+            liveSession.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
         ) {
             throw new AppError(
                 "Live session information has changed. Refresh and review the session again.",
@@ -279,17 +210,12 @@ export class MongoLiveSessionSettlementRejectionTransaction
         try {
             LiveSessionPolicy.validateSeatCounters(
                 liveSession.maxParticipants,
-
                 liveSession.reservedSeats,
-
                 liveSession.confirmedSeats,
             );
         } catch (error: unknown) {
             throw new AppError(
-                error instanceof Error
-                    ? error.message
-                    : "Invalid live session seat counters",
-
+                error instanceof Error ? error.message : "Invalid live session seat counters",
                 HttpStatusCode.CONFLICT,
             );
         }
@@ -298,18 +224,12 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // CHECK OUTSTANDING RESERVATIONS
         // ============================================
 
-        const outstandingReservation =
-            await LiveSessionBookingModel.exists({
-                liveSessionId: liveSession._id,
+        const outstandingReservation = await LiveSessionBookingModel.exists({
+            liveSessionId: liveSession._id,
+            status: LiveSessionBookingStatus.RESERVED,
+        }).session(session);
 
-                status:
-                    LiveSessionBookingStatus.RESERVED,
-            }).session(session);
-
-        if (
-            liveSession.reservedSeats !== 0 ||
-            outstandingReservation
-        ) {
+        if (liveSession.reservedSeats !== 0 || outstandingReservation) {
             throw new AppError(
                 "Outstanding reservations must be resolved before settlement rejection",
                 HttpStatusCode.CONFLICT,
@@ -320,20 +240,14 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // FIND CONFIRMED PAID BOOKINGS
         // ============================================
 
-        const bookings =
-            await LiveSessionBookingModel.find({
-                liveSessionId: liveSession._id,
+        const bookings = await LiveSessionBookingModel.find({
+            liveSessionId: liveSession._id,
+            status: LiveSessionBookingStatus.CONFIRMED,
+        })
+            .sort({ _id: 1 })
+            .session(session);
 
-                status:
-                    LiveSessionBookingStatus.CONFIRMED,
-            })
-                .sort({ _id: 1 })
-                .session(session);
-
-        if (
-            bookings.length !==
-            liveSession.confirmedSeats
-        ) {
+        if (bookings.length !== liveSession.confirmedSeats) {
             throw new AppError(
                 "Confirmed booking counters are inconsistent",
                 HttpStatusCode.CONFLICT,
@@ -344,8 +258,7 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // VALIDATE BOOKING IDENTITIES
         // ============================================
 
-        const bookingPaymentIds =
-            new Set<string>();
+        const bookingPaymentIds = new Set<string>();
 
         for (const booking of bookings) {
             if (
@@ -353,11 +266,8 @@ export class MongoLiveSessionSettlementRejectionTransaction
                 !this.isValidDate(booking.bookedAt) ||
                 booking.cancelledAt != null ||
                 booking.refundedAt != null ||
-                booking.userId.toString() ===
-                liveSession.teacherId.toString() ||
-                !Number.isSafeInteger(
-                    booking.amount,
-                ) ||
+                booking.userId.toString() === liveSession.teacherId.toString() ||
+                !Number.isSafeInteger(booking.amount) ||
                 booking.amount <= 0 ||
                 booking.currency !== "INR"
             ) {
@@ -367,12 +277,9 @@ export class MongoLiveSessionSettlementRejectionTransaction
                 );
             }
 
-            const paymentId =
-                booking.paymentId.toString();
+            const paymentId = booking.paymentId.toString();
 
-            if (
-                bookingPaymentIds.has(paymentId)
-            ) {
+            if (bookingPaymentIds.has(paymentId)) {
                 throw new AppError(
                     "Duplicate booking payment reference",
                     HttpStatusCode.CONFLICT,
@@ -386,25 +293,15 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // VERIFY UNREVERSED SESSION EARNINGS
         // ============================================
 
-        const earnings =
-            await TeacherEarningModel.find({
-                sourceType:
-                    RevenueSourceType.LIVE_CLASS,
+        const earnings = await TeacherEarningModel.find({
+            sourceType: RevenueSourceType.LIVE_CLASS,
+            sourceId: liveSession._id,
+            status: {
+                $in: [EarningStatus.PENDING, EarningStatus.AVAILABLE],
+            },
+        }).session(session);
 
-                sourceId: liveSession._id,
-
-                status: {
-                    $in: [
-                        EarningStatus.PENDING,
-
-                        EarningStatus.AVAILABLE,
-                    ],
-                },
-            }).session(session);
-
-        if (
-            earnings.length !== bookings.length
-        ) {
+        if (earnings.length !== bookings.length) {
             throw new AppError(
                 "Session earnings do not match confirmed bookings",
                 HttpStatusCode.CONFLICT,
@@ -413,13 +310,9 @@ export class MongoLiveSessionSettlementRejectionTransaction
 
         for (const earning of earnings) {
             if (
-                !bookingPaymentIds.has(
-                    earning.paymentId.toString(),
-                ) ||
-                earning.teacherId.toString() !==
-                liveSession.teacherId.toString() ||
-                earning.status !==
-                EarningStatus.PENDING
+                !bookingPaymentIds.has(earning.paymentId.toString()) ||
+                earning.teacherId.toString() !== liveSession.teacherId.toString() ||
+                earning.status !== EarningStatus.PENDING
             ) {
                 throw new AppError(
                     "Invalid or previously released session earning",
@@ -429,89 +322,50 @@ export class MongoLiveSessionSettlementRejectionTransaction
         }
 
         const now = new Date();
-
-        const adminObjectId =
-            new mongoose.Types.ObjectId(
-                input.adminId,
-            );
+        const adminObjectId = new mongoose.Types.ObjectId(input.adminId);
 
         // ============================================
         // RECORD REJECTION ATOMICALLY
         // ============================================
 
-        const updatedSession =
-            await LiveSessionModel.findOneAndUpdate(
-                {
-                    _id: liveSession._id,
-
-                    status:
-                        LiveSessionStatus.COMPLETED,
-
-                    completionStatus:
-                        LiveSessionCompletionStatus.REVIEW_REQUIRED,
-
-                    updatedAt:
-                        input.expectedUpdatedAt,
-
-                    reservedSeats: 0,
-
-                    confirmedSeats:
-                        liveSession.confirmedSeats,
-
-                    earningsReleasedAt: null,
-
-                    completionValidatedAt: null,
-
-                    completionReviewedBy: null,
-
-                    completionReviewedAt: null,
-
-                    completionReviewReason: null,
+        const updatedSession = await LiveSessionModel.findOneAndUpdate(
+            {
+                _id: liveSession._id,
+                status: LiveSessionStatus.COMPLETED,
+                completionStatus: LiveSessionCompletionStatus.REVIEW_REQUIRED,
+                updatedAt: input.expectedUpdatedAt,
+                reservedSeats: 0,
+                confirmedSeats: liveSession.confirmedSeats,
+                earningsReleasedAt: null,
+                completionValidatedAt: null,
+                completionReviewedBy: null,
+                completionReviewedAt: null,
+                completionReviewReason: null,
+            },
+            {
+                $set: {
+                    completionStatus: LiveSessionCompletionStatus.REJECTED,
+                    completionReviewedBy: adminObjectId,
+                    completionReviewedAt: now,
+                    completionReviewReason: input.reason,
+                    confirmedSeats: 0,
+                    updatedAt: new Date(
+                        Math.max(now.getTime(), liveSession.updatedAt.getTime() + 1),
+                    ),
                 },
-
-                {
-                    $set: {
-                        completionStatus:
-                            LiveSessionCompletionStatus.REJECTED,
-
-                        completionReviewedBy:
-                            adminObjectId,
-
-                        completionReviewedAt: now,
-
-                        completionReviewReason:
-                            input.reason,
-
-                        confirmedSeats: 0,
-
-                        updatedAt: new Date(
-                            Math.max(
-                                now.getTime(),
-
-                                liveSession.updatedAt.getTime() + 1,
-                            ),
-                        ),
-                    },
-
-                    $unset: {
-                        settlementRetryAfter: 1,
-
-                        settlementRetryClaimId: 1,
-
-                        settlementLastError: 1,
-                    },
+                $unset: {
+                    settlementRetryAfter: 1,
+                    settlementRetryClaimId: 1,
+                    settlementLastError: 1,
                 },
-
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-
-                    timestamps: false,
-
-                    session,
-                },
-            );
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                timestamps: false,
+                session,
+            },
+        );
 
         if (!updatedSession) {
             throw new AppError(
@@ -521,49 +375,40 @@ export class MongoLiveSessionSettlementRejectionTransaction
         }
 
         // ============================================
-        // CREATE REFUND REQUESTS
+        // CREATE WALLET REFUND REQUESTS
         // ============================================
 
         const refundIds: string[] = [];
-
         let refundAmount = 0;
 
         for (const booking of bookings) {
-            // ==========================================
-            // FIND AND VALIDATE ASSOCIATED PAYMENT
-            // ==========================================
+            // ============================================
+            // FIND ASSOCIATED PAYMENT
+            // ============================================
 
-            const payment =
-                await PaymentModel.findOne({
-                    _id: booking.paymentId,
+            const payment = await PaymentModel.findOne({
+                _id: booking.paymentId,
+                userId: booking.userId,
+                sourceType: RevenueSourceType.LIVE_CLASS,
+                sourceId: liveSession._id,
+                liveSessionId: liveSession._id,
+                bookingId: booking._id,
+                reservationAttemptId: booking.reservationAttemptId,
+            }).session(session);
 
-                    userId: booking.userId,
-
-                    sourceType:
-                        RevenueSourceType.LIVE_CLASS,
-
-                    sourceId: liveSession._id,
-
-                    liveSessionId: liveSession._id,
-
-                    bookingId: booking._id,
-
-                    reservationAttemptId:
-                        booking.reservationAttemptId,
-                }).session(session);
+            // ============================================
+            // VALIDATE ASSOCIATED PAYMENT
+            // ============================================
 
             if (
                 !payment ||
-                payment.status !==
-                PaymentStatus.PAID ||
+                payment.status !== PaymentStatus.PAID ||
                 !this.isValidDate(payment.paidAt) ||
                 !payment.razorpayPaymentId ||
                 payment.amount !== booking.amount ||
                 payment.currency !== booking.currency ||
                 payment.currency !== "INR" ||
-                !Number.isSafeInteger(
-                    payment.amount,
-                ) ||
+                !Number.isSafeInteger(payment.amount) ||
                 payment.amount <= 0
             ) {
                 throw new AppError(
@@ -572,17 +417,15 @@ export class MongoLiveSessionSettlementRejectionTransaction
                 );
             }
 
-            const paymentId =
-                payment._id.toString();
+            const paymentId = payment._id.toString();
 
-            // ==========================================
+            // ============================================
             // PREVENT DUPLICATE REFUNDS
-            // ==========================================
+            // ============================================
 
-            const existingRefund =
-                await RefundModel.exists({
-                    paymentId: payment._id,
-                }).session(session);
+            const existingRefund = await RefundModel.exists({
+                paymentId: payment._id,
+            }).session(session);
 
             if (existingRefund) {
                 throw new AppError(
@@ -591,107 +434,69 @@ export class MongoLiveSessionSettlementRejectionTransaction
                 );
             }
 
-            // ==========================================
+            // ============================================
             // REVERSE PENDING EARNINGS
-            // ==========================================
+            // ============================================
 
-            await this._teacherEarningTransaction
-                .reversePending(
-                    {
-                        paymentId,
-
-                        sourceType:
-                            RevenueSourceType.LIVE_CLASS,
-
-                        sourceId:
-                            input.liveSessionId,
-
-                        teacherId:
-                            liveSession.teacherId.toString(),
-
-                        learnerId:
-                            booking.userId.toString(),
-
-                        grossAmount:
-                            payment.amount,
-
-                        currency:
-                            payment.currency,
-                    },
-
-                    session,
-                );
-
-            // ==========================================
-            // MARK BOOKING AS REFUND PENDING
-            // ==========================================
-
-            booking.status =
-                LiveSessionBookingStatus.REFUND_PENDING;
-
-            booking.cancelledAt = now;
-
-            booking.cancelledBy =
-                adminObjectId;
-
-            booking.cancellationReason =
-                input.reason;
-
-            await booking.save({
+            await this._teacherEarningTransaction.reversePending(
+                {
+                    paymentId,
+                    sourceType: RevenueSourceType.LIVE_CLASS,
+                    sourceId: input.liveSessionId,
+                    teacherId: liveSession.teacherId.toString(),
+                    learnerId: booking.userId.toString(),
+                    grossAmount: payment.amount,
+                    currency: payment.currency,
+                },
                 session,
-            });
-
-            // ==========================================
-            // CREATE FULL REFUND REQUEST
-            // ==========================================
-
-            const [refund] =
-                await RefundModel.create(
-                    [
-                        {
-                            paymentId:
-                                payment._id,
-
-                            userId:
-                                booking.userId,
-
-                            requestId:
-                                `live-session-cancelled:${paymentId}`,
-
-                            amount:
-                                payment.amount,
-
-                            currency: "INR",
-
-                            reason:
-                                input.reason,
-
-                            status:
-                                RefundStatus.REQUESTED,
-
-                            requestedBy:
-                                adminObjectId,
-
-                            requestedAt: now,
-                        },
-                    ],
-
-                    {
-                        session,
-                    },
-                );
-
-            refundIds.push(
-                refund._id.toString(),
             );
+
+            // ============================================
+            // MARK BOOKING AS REFUND PENDING
+            // ============================================
+
+            booking.status = LiveSessionBookingStatus.REFUND_PENDING;
+            booking.cancelledAt = now;
+            booking.cancelledBy = adminObjectId;
+            booking.cancellationReason = input.reason;
+
+            await booking.save({ session });
+
+            // ============================================
+            // CREATE FULL WALLET REFUND REQUEST
+            // ============================================
+
+            const [refund] = await RefundModel.create(
+                [
+                    {
+                        paymentId: payment._id,
+                        userId: booking.userId,
+                        requestId: `live-session-cancelled:${paymentId}`,
+                        destination: RefundDestination.STUDENT_WALLET,
+                        amount: payment.amount,
+                        currency: "INR",
+                        reason: input.reason,
+                        status: RefundStatus.REQUESTED,
+                        requestedBy: adminObjectId,
+                        requestedAt: now,
+                    },
+                ],
+                { session },
+            );
+
+            // ============================================
+            // COLLECT REFUND IDENTITIES
+            // ============================================
+
+            refundIds.push(refund._id.toString());
+
+            // ============================================
+            // TRACK TOTAL REFUND AMOUNT
+            // ============================================
 
             refundAmount += payment.amount;
 
-            if (
-                !Number.isSafeInteger(
-                    refundAmount,
-                )
-            ) {
+            if (!Number.isSafeInteger(refundAmount)) {
                 throw new AppError(
                     "Invalid total refund amount",
                     HttpStatusCode.CONFLICT,
@@ -704,18 +509,10 @@ export class MongoLiveSessionSettlementRejectionTransaction
         // ============================================
 
         return {
-            liveSession:
-                LiveSessionPersistenceMapper.toDomain(
-                    updatedSession,
-                ),
-
+            liveSession: LiveSessionPersistenceMapper.toDomain(updatedSession),
             outcome: "rejected",
-
             refundIds,
-
-            refundedBookingCount:
-                refundIds.length,
-
+            refundedBookingCount: refundIds.length,
             refundAmount,
         };
     }
@@ -726,19 +523,18 @@ export class MongoLiveSessionSettlementRejectionTransaction
 
     private async getExistingRejectionResult(
         liveSession: LiveSessionDocument,
-
         input: LiveSessionSettlementRejectionInput,
-
         session: ClientSession,
     ): Promise<LiveSessionSettlementRejectionResult> {
-        const reviewedAt =
-            liveSession.completionReviewedAt;
+        const reviewedAt = liveSession.completionReviewedAt;
+
+        // ============================================
+        // VALIDATE EXISTING ADMIN DECISION
+        // ============================================
 
         if (
-            liveSession.completionReviewedBy?.toString() !==
-            input.adminId ||
-            liveSession.completionReviewReason !==
-            input.reason ||
+            liveSession.completionReviewedBy?.toString() !== input.adminId ||
+            liveSession.completionReviewReason !== input.reason ||
             !this.isValidDate(reviewedAt) ||
             liveSession.confirmedSeats !== 0 ||
             liveSession.reservedSeats !== 0
@@ -749,79 +545,62 @@ export class MongoLiveSessionSettlementRejectionTransaction
             );
         }
 
-        // Retrieve bookings affected by this exact
-        // administrative decision.
+        // ============================================
+        // RETRIEVE BOOKINGS FROM ORIGINAL REJECTION
+        // ============================================
 
-        const bookings =
-            await LiveSessionBookingModel.find({
-                liveSessionId: liveSession._id,
-
-                cancelledBy:
-                    input.adminId,
-
-                cancelledAt:
-                    reviewedAt,
-
-                cancellationReason:
-                    input.reason,
-
-                status: {
-                    $in: [
-                        LiveSessionBookingStatus.REFUND_PENDING,
-
-                        LiveSessionBookingStatus.REFUNDED,
-                    ],
-                },
-            }).session(session);
+        const bookings = await LiveSessionBookingModel.find({
+            liveSessionId: liveSession._id,
+            cancelledBy: input.adminId,
+            cancelledAt: reviewedAt,
+            cancellationReason: input.reason,
+            status: {
+                $in: [
+                    LiveSessionBookingStatus.REFUND_PENDING,
+                    LiveSessionBookingStatus.REFUNDED,
+                ],
+            },
+        }).session(session);
 
         const refundIds: string[] = [];
-
         let refundAmount = 0;
 
         for (const booking of bookings) {
-            if (
-                !booking.paymentId ||
-                !this.isValidDate(
-                    booking.bookedAt,
-                )
-            ) {
+            // ============================================
+            // VALIDATE EXISTING BOOKING
+            // ============================================
+
+            if (!booking.paymentId || !this.isValidDate(booking.bookedAt)) {
                 throw new AppError(
                     "Existing rejection booking is inconsistent",
                     HttpStatusCode.CONFLICT,
                 );
             }
 
-            const paymentId =
-                booking.paymentId.toString();
+            const paymentId = booking.paymentId.toString();
 
-            const refund =
-                await RefundModel.findOne({
-                    paymentId:
-                        booking.paymentId,
+            // ============================================
+            // RETRIEVE EXISTING REFUND REQUEST
+            // ============================================
 
-                    userId:
-                        booking.userId,
+            const refund = await RefundModel.findOne({
+                paymentId: booking.paymentId,
+                userId: booking.userId,
+                requestId: `live-session-cancelled:${paymentId}`,
+                requestedBy: input.adminId,
+                requestedAt: reviewedAt,
+                reason: input.reason,
+            }).session(session);
 
-                    requestId:
-                        `live-session-cancelled:${paymentId}`,
-
-                    requestedBy:
-                        input.adminId,
-
-                    requestedAt:
-                        reviewedAt,
-
-                    reason:
-                        input.reason,
-                }).session(session);
+            // ============================================
+            // VALIDATE EXISTING REFUND INFORMATION
+            // ============================================
 
             if (
                 !refund ||
                 refund.amount !== booking.amount ||
                 refund.currency !== booking.currency ||
-                !Number.isSafeInteger(
-                    refund.amount,
-                ) ||
+                !Number.isSafeInteger(refund.amount) ||
                 refund.amount <= 0
             ) {
                 throw new AppError(
@@ -830,17 +609,14 @@ export class MongoLiveSessionSettlementRejectionTransaction
                 );
             }
 
-            refundIds.push(
-                refund._id.toString(),
-            );
+            // Preserve the original refund destination.
+            // Do not create a new wallet refund for
+            // an existing rejected settlement.
 
+            refundIds.push(refund._id.toString());
             refundAmount += refund.amount;
 
-            if (
-                !Number.isSafeInteger(
-                    refundAmount,
-                )
-            ) {
+            if (!Number.isSafeInteger(refundAmount)) {
                 throw new AppError(
                     "Invalid existing refund amount",
                     HttpStatusCode.CONFLICT,
@@ -848,20 +624,15 @@ export class MongoLiveSessionSettlementRejectionTransaction
             }
         }
 
+        // ============================================
+        // RETURN EXISTING REJECTION RESULT
+        // ============================================
+
         return {
-            liveSession:
-                LiveSessionPersistenceMapper.toDomain(
-                    liveSession,
-                ),
-
-            outcome:
-                "already_rejected",
-
+            liveSession: LiveSessionPersistenceMapper.toDomain(liveSession),
+            outcome: "already_rejected",
             refundIds,
-
-            refundedBookingCount:
-                refundIds.length,
-
+            refundedBookingCount: refundIds.length,
             refundAmount,
         };
     }
@@ -870,14 +641,7 @@ export class MongoLiveSessionSettlementRejectionTransaction
     // VALIDATE DATE
     // ============================================
 
-    private isValidDate(
-        value: unknown,
-    ): value is Date {
-        return (
-            value instanceof Date &&
-            Number.isFinite(
-                value.getTime(),
-            )
-        );
+    private isValidDate(value: unknown): value is Date {
+        return value instanceof Date && Number.isFinite(value.getTime());
     }
 }

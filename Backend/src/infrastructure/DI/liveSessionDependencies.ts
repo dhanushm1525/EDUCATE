@@ -8,6 +8,8 @@ import {
     liveSessionAttendanceRepository,
 } from "./repositoryDependencies";
 
+import { studentWalletMutationTransaction } from "./studentWalletDependencies";
+
 import { s3StorageService } from "./storageDependencies";
 
 import {
@@ -598,8 +600,9 @@ export const liveSessionPaymentConfirmationTransaction =
 export const liveSessionRefundFinalizationTransaction =
     new MongoLiveSessionRefundFinalizationTransaction(
         teacherEarningTransaction,
-    );
 
+        studentWalletMutationTransaction,
+    );
 // ============================================
 // LIVE SESSION REFUND PROCESSING TRANSACTION
 // ============================================

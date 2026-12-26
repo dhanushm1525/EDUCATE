@@ -2,34 +2,81 @@ import { Refund } from "../../domain/entities/Refund";
 
 import { RefundResponseDTO } from "../dtos/refund/RefundResponseDTO";
 
+import { RefundDestination } from "../../shared/enums/RefundDestination";
+
+// ============================================
+// REFUND RESPONSE MAPPER
+// ============================================
+
 export class RefundResponseMapper {
-  static toDTO(refund: Refund): RefundResponseDTO {
+  // ============================================
+  // MAP REFUND TO RESPONSE DTO
+  // ============================================
+
+  static toDTO(
+    refund: Refund,
+  ): RefundResponseDTO {
     if (!refund.refundId) {
-      throw new Error("Refund identity is missing");
+      throw new Error(
+        "Refund identity is missing",
+      );
     }
 
     return {
-      refundId: refund.refundId,
+      refundId:
+        refund.refundId,
 
-      paymentId: refund.paymentId,
+      paymentId:
+        refund.paymentId,
 
-      amount: refund.amount,
+      // Legacy refund records without a
+      // destination remain Razorpay refunds.
 
-      currency: refund.currency,
+      destination:
+        refund.destination ??
+        RefundDestination.RAZORPAY,
 
-      reason: refund.reason,
+      // Wallet transaction reference is
+      // available after successful credit.
 
-      status: refund.status,
+      walletTransactionId:
+        refund.walletTransactionId ??
+        null,
 
-      requestedAt: refund.requestedAt.toISOString(),
+      amount:
+        refund.amount,
 
-      processedAt: refund.processedAt?.toISOString() ?? null,
+      currency:
+        refund.currency,
 
-      updatedAt: refund.updatedAt.toISOString(),
+      reason:
+        refund.reason,
+
+      status:
+        refund.status,
+
+      requestedAt:
+        refund.requestedAt.toISOString(),
+
+      processedAt:
+        refund.processedAt?.toISOString() ??
+        null,
+
+      updatedAt:
+        refund.updatedAt.toISOString(),
     };
   }
 
-  static toDTOList(refunds: Refund[]): RefundResponseDTO[] {
-    return refunds.map((refund) => this.toDTO(refund));
+  // ============================================
+  // MAP REFUND LIST TO RESPONSE DTO LIST
+  // ============================================
+
+  static toDTOList(
+    refunds: Refund[],
+  ): RefundResponseDTO[] {
+    return refunds.map(
+      (refund) =>
+        this.toDTO(refund),
+    );
   }
 }
