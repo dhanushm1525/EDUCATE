@@ -103,8 +103,13 @@ export const API_ROUTES = {
   },
 
   payments: {
-    createOrder: (courseId: string) => `/payments/courses/${courseId}/order`,
+    createOrder: (courseId: string) =>
+      `/payments/courses/${courseId}/order`,
+
     verify: "/payments/verify",
+
+    purchaseWithWallet: (courseId: string) =>
+      `/payments/courses/${courseId}/wallet`,
   },
 
   teacher: {

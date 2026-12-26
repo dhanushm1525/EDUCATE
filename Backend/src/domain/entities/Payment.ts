@@ -1,10 +1,20 @@
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
+import { PaymentMethod } from "../../shared/enums/PaymentMethod";
+
+// ============================================
+// PAYMENT STATUS
+// ============================================
+
 export enum PaymentStatus {
   CREATED = "created",
+
   PROCESSING = "processing",
+
   PAID = "paid",
+
   FAILED = "failed",
+
   REFUNDED = "refunded",
 }
 
@@ -12,70 +22,194 @@ export enum PaymentStatus {
 // COMMON PAYMENT PROPERTIES
 // ============================================
 
-export interface BasePayment {
+export interface CommonPaymentProperties {
   paymentId?: string;
 
   userId: string;
 
   sourceId: string;
 
-  razorpayOrderId: string;
-  razorpayPaymentId?: string;
-
   // Pricing snapshot in paise.
   originalAmount?: number;
+
   discountAmount?: number;
 
   amount: number;
+
   currency: string;
 
   status: PaymentStatus;
 
   failureReason?: string;
+
   paidAt?: Date;
 
   createdAt: Date;
+
   updatedAt: Date;
+}
+
+// ============================================
+// RAZORPAY PAYMENT DETAILS
+// ============================================
+
+export interface RazorpayPaymentDetails {
+  // Optional for compatibility with legacy records.
+  paymentMethod?: PaymentMethod.RAZORPAY;
+
+  razorpayOrderId: string;
+
+  razorpayPaymentId?: string;
+
+  // Razorpay payments do not contain wallet deductions.
+  walletRequestId?: never;
+
+  studentWalletDebit?: never;
+
+  teacherWalletDebit?: never;
+
+  studentWalletTransactionId?: never;
+
+  teacherWalletTransactionId?: never;
+}
+
+// ============================================
+// WALLET PAYMENT DETAILS
+// ============================================
+
+export interface WalletPaymentDetails {
+  paymentMethod: PaymentMethod.WALLET;
+
+  // Unique request identity for payment retries.
+  walletRequestId: string;
+
+  // Purchase allocation in paise.
+  studentWalletDebit: number;
+
+  teacherWalletDebit: number;
+
+  // Corresponding wallet ledger references.
+  studentWalletTransactionId?: string;
+
+  teacherWalletTransactionId?: string;
+
+  // Wallet payments do not use Razorpay.
+  razorpayOrderId?: never;
+
+  razorpayPaymentId?: never;
+}
+
+// ============================================
+// SUPPORTED PAYMENT METHODS
+// ============================================
+
+export type PaymentMethodDetails =
+  | RazorpayPaymentDetails
+  | WalletPaymentDetails;
+
+// ============================================
+// BASE PAYMENT
+// ============================================
+
+export type BasePayment =
+  CommonPaymentProperties & PaymentMethodDetails;
+
+// ============================================
+// COURSE PAYMENT DETAILS
+// ============================================
+
+export interface CoursePaymentDetails {
+  sourceType: RevenueSourceType.COURSE;
+
+  courseId: string;
+
+  couponId?: string;
+
+  couponCode?: string;
+
+  couponRedemptionId?: string;
+
+  // Course payments do not contain live session references.
+  liveSessionId?: never;
+
+  bookingId?: never;
+
+  reservationAttemptId?: never;
+}
+
+// ============================================
+// LIVE SESSION PAYMENT DETAILS
+// ============================================
+
+export interface LiveSessionPaymentDetails {
+  sourceType: RevenueSourceType.LIVE_CLASS;
+
+  liveSessionId: string;
+
+  bookingId: string;
+
+  reservationAttemptId: string;
+
+  // Live session payments do not contain course references.
+  courseId?: never;
+
+  couponId?: never;
+
+  couponCode?: never;
+
+  couponRedemptionId?: never;
 }
 
 // ============================================
 // COURSE PAYMENT
 // ============================================
 
-export interface CoursePayment extends BasePayment {
-  sourceType: RevenueSourceType.COURSE;
-
-  courseId: string;
-
-  couponId?: string;
-  couponCode?: string;
-  couponRedemptionId?: string;
-
-  liveSessionId?: never;
-  bookingId?: never;
-  reservationAttemptId?: never;
-}
+export type CoursePayment =
+  BasePayment & CoursePaymentDetails;
 
 // ============================================
 // LIVE SESSION PAYMENT
 // ============================================
 
-export interface LiveSessionPayment extends BasePayment {
-  sourceType: RevenueSourceType.LIVE_CLASS;
+export type LiveSessionPayment =
+  BasePayment & LiveSessionPaymentDetails;
 
-  liveSessionId: string;
-  bookingId: string;
-  reservationAttemptId: string;
+// ============================================
+// PAYMENT TYPES BY METHOD
+// ============================================
 
-  courseId?: never;
+export type RazorpayCoursePayment =
+  CommonPaymentProperties &
+  RazorpayPaymentDetails &
+  CoursePaymentDetails;
 
-  couponId?: never;
-  couponCode?: never;
-  couponRedemptionId?: never;
-}
+export type WalletCoursePayment =
+  CommonPaymentProperties &
+  WalletPaymentDetails &
+  CoursePaymentDetails;
+
+export type RazorpayLiveSessionPayment =
+  CommonPaymentProperties &
+  RazorpayPaymentDetails &
+  LiveSessionPaymentDetails;
+
+export type WalletLiveSessionPayment =
+  CommonPaymentProperties &
+  WalletPaymentDetails &
+  LiveSessionPaymentDetails;
 
 // ============================================
 // GENERALIZED PAYMENT ENTITY
 // ============================================
 
-export type Payment = CoursePayment | LiveSessionPayment;
+export type Payment =
+  | CoursePayment
+  | LiveSessionPayment;
+
+export type RazorpayPayment =
+  | RazorpayCoursePayment
+  | RazorpayLiveSessionPayment;
+
+export type WalletPayment =
+  | WalletCoursePayment
+  | WalletLiveSessionPayment;

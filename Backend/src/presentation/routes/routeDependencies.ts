@@ -104,6 +104,7 @@ export interface RouteDependencies {
     createOrder: RouteController;
     verify: RouteController;
     webhook: RouteController;
+    purchaseWithWallet: RouteController;
   };
 
   courseProgress: {

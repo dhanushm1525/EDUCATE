@@ -4,25 +4,30 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { usePublishedCourse } from "../../hooks/usePublishedCourse";
 import { useCouponCheckout } from "../../hooks/useCouponCheckout";
 import { useAvailableCoupons } from "../../hooks/useAvailableCoupons";
-
+import { useWalletPurchaseBalance } from "../../hooks/useWalletPurchaseBalance";
 import CourseDetailsContent from "../../components/course/CourseDetailsContent";
-
+import CoursePaymentMethodModal from "../../components/course/CoursePaymentMethodModal";
 import { enrollmentService } from "../../services/enrollment.service";
 import { paymentService } from "../../services/payment.service";
-
 import { useAuthStore } from "../../store/authStore";
 import { useWishlistStore } from "../../store/wishlistStore";
-
 import { getApiErrorMessage } from "../../utils/apiError";
 import { loadRazorpayCheckout } from "../../utils/razorpay";
-
 import { rupeesToPaise, formatCouponAmount } from "../../utils/coupon";
-
 import type { CouponCheckoutProps } from "../../types/couponCheckout";
+import type { PaymentMethod } from "../../types/payment";
+
+// ============================================
+// WALLET CHECKOUT REQUEST
+// ============================================
+
+interface WalletCheckoutRequest {
+  key: string;
+  requestId: string;
+}
 
 export default function CourseDetailsPage() {
   const { courseId } = useParams<{ courseId: string }>();
-
   const navigate = useNavigate();
 
   const { course, isLoading, errorMessage } = usePublishedCourse(courseId);
@@ -32,15 +37,11 @@ export default function CourseDetailsPage() {
   // ============================================
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
   const user = useAuthStore((state) => state.user);
 
   const courseTeacherId = course?.teacherId;
-
   const isOwnCourse = Boolean(user && courseTeacherId === user.id);
-
   const isLearner = user?.role === "student" || user?.role === "teacher";
-
   const learningRoute =
     user?.role === "teacher" ? `/teacher/learn/${courseId}` : `/student/courses/${courseId}/learn`;
 
@@ -49,11 +50,8 @@ export default function CourseDetailsPage() {
   // ============================================
 
   const [enrolledCourseKey, setEnrolledCourseKey] = useState<string | null>(null);
-
   const [checkedEnrollmentKey, setCheckedEnrollmentKey] = useState<string | null>(null);
-
   const [enrolling, setEnrolling] = useState(false);
-
   const [enrollmentError, setEnrollmentError] = useState<string | null>(null);
 
   const checkoutLockRef = useRef(false);
@@ -64,8 +62,14 @@ export default function CourseDetailsPage() {
       : null;
 
   const isEnrolled = Boolean(enrollmentKey && enrolledCourseKey === enrollmentKey);
-
   const checkingEnrollment = Boolean(enrollmentKey && checkedEnrollmentKey !== enrollmentKey);
+
+  // ============================================
+  // PAYMENT METHOD MODAL
+  // ============================================
+
+  const [paymentModalKey, setPaymentModalKey] = useState<string | null>(null);
+  const walletCheckoutRequestRef = useRef<WalletCheckoutRequest | null>(null);
 
   // ============================================
   // COUPON ELIGIBILITY
@@ -86,19 +90,19 @@ export default function CourseDetailsPage() {
 
   const originalAmount = rupeesToPaise(course?.finalPrice ?? 0);
 
+  const showPaymentModal = Boolean(
+    canUseCoupon && enrollmentKey && paymentModalKey === enrollmentKey,
+  );
+
   // ============================================
   // COUPON CHECKOUT
   // ============================================
 
   const couponCheckout = useCouponCheckout({
     courseId,
-
     userId: user?.id,
-
     enabled: canUseCoupon,
-
-    disabled: enrolling,
-
+    disabled: enrolling || showPaymentModal,
     originalAmount,
   });
 
@@ -108,11 +112,16 @@ export default function CourseDetailsPage() {
 
   const availableCoupons = useAvailableCoupons({
     courseId,
-
     userId: user?.id,
-
     enabled: canUseCoupon,
   });
+
+  // ============================================
+  // WALLET PURCHASE BALANCE
+  // ============================================
+
+  const walletBalance = useWalletPurchaseBalance(showPaymentModal);
+  const payableAmount = couponCheckout.appliedCoupon?.finalAmount ?? originalAmount;
 
   // ============================================
   // APPLY DISCOVERED COUPON
@@ -122,6 +131,7 @@ export default function CourseDetailsPage() {
     if (
       !canUseCoupon ||
       enrolling ||
+      showPaymentModal ||
       checkoutLockRef.current ||
       couponCheckout.isApplying ||
       couponCheckout.appliedCoupon
@@ -133,7 +143,6 @@ export default function CourseDetailsPage() {
 
     if (!isAvailable) {
       availableCoupons.refresh();
-
       return;
     }
 
@@ -149,12 +158,11 @@ export default function CourseDetailsPage() {
   // ============================================
 
   const handleRemoveCoupon = (): void => {
-    if (enrolling || checkoutLockRef.current) {
+    if (enrolling || showPaymentModal || checkoutLockRef.current) {
       return;
     }
 
     couponCheckout.removeCoupon();
-
     availableCoupons.refresh();
   };
 
@@ -165,36 +173,25 @@ export default function CourseDetailsPage() {
   const couponCheckoutProps: CouponCheckoutProps | undefined = canUseCoupon
     ? {
         couponCode: couponCheckout.couponCode,
-
         appliedCoupon: couponCheckout.appliedCoupon,
-
         isApplying: couponCheckout.isApplying,
-
         errorMessage: couponCheckout.errorMessage,
-
         onCodeChange: couponCheckout.changeCouponCode,
-
         onApply: () => {
-          if (checkoutLockRef.current) {
+          if (checkoutLockRef.current || showPaymentModal) {
             return;
           }
 
           void couponCheckout.applyCoupon();
         },
-
         onRemove: handleRemoveCoupon,
-
         discovery: {
           coupons: availableCoupons.coupons,
-
           isLoading: availableCoupons.isLoading,
-
           errorMessage: availableCoupons.errorMessage,
-
           onApply: (couponCode: string) => {
             void handleApplyAvailableCoupon(couponCode);
           },
-
           onRetry: availableCoupons.refresh,
         },
       }
@@ -212,28 +209,25 @@ export default function CourseDetailsPage() {
 
       if (!enrollmentKey || !courseId) {
         setEnrolledCourseKey(null);
-
         setCheckedEnrollmentKey(null);
-
         return;
       }
 
       setEnrolledCourseKey(null);
-
       setCheckedEnrollmentKey(null);
 
       try {
         const enrolledCourses = await enrollmentService.getMyCourses();
 
-        if (!isMounted) return;
+        if (!isMounted) {
+          return;
+        }
 
         const alreadyEnrolled = enrolledCourses.some((item) => item.course.courseId === courseId);
-
         setEnrolledCourseKey(alreadyEnrolled ? enrollmentKey : null);
       } catch (error: unknown) {
         if (isMounted) {
           setEnrolledCourseKey(null);
-
           setEnrollmentError(getApiErrorMessage(error));
         }
       } finally {
@@ -251,25 +245,41 @@ export default function CourseDetailsPage() {
   }, [courseId, enrollmentKey]);
 
   // ============================================
-  // COURSE ENROLLMENT
+  // CLOSE PAYMENT METHOD MODAL
   // ============================================
 
-  const handleEnroll = async (): Promise<void> => {
-    if (!courseId || !course) return;
+  const handleClosePaymentModal = (): void => {
+    if (enrolling || checkoutLockRef.current) {
+      return;
+    }
 
-    if (course.courseId !== courseId) return;
+    setPaymentModalKey(null);
+  };
 
-    if (user?.id === course.teacherId) return;
+  // ============================================
+  // COURSE ENROLLMENT AND PAYMENT
+  // ============================================
+
+  const handleEnroll = async (paymentMethod?: PaymentMethod): Promise<void> => {
+    if (!courseId || !course) {
+      return;
+    }
+
+    if (course.courseId !== courseId) {
+      return;
+    }
+
+    if (user?.id === course.teacherId) {
+      return;
+    }
 
     if (!isAuthenticated) {
       navigate("/login");
-
       return;
     }
 
     if (!isLearner || !enrollmentKey) {
       setEnrollmentError("Only students and teachers can enroll in courses.");
-
       return;
     }
 
@@ -284,31 +294,151 @@ export default function CourseDetailsPage() {
     }
 
     // ==========================================
+    // SHOW PAYMENT METHOD SELECTION
+    // ==========================================
+
+    if (course.finalPrice > 0 && !paymentMethod) {
+      setEnrollmentError(null);
+      setPaymentModalKey(enrollmentKey);
+      return;
+    }
+
+    // ==========================================
+    // VALIDATE WALLET CHECKOUT
+    // ==========================================
+
+    if (
+      paymentMethod === "wallet" &&
+      (!showPaymentModal || !walletBalance.canAfford(payableAmount))
+    ) {
+      return;
+    }
+
+    // ==========================================
     // LOCK CHECKOUT
     // ==========================================
 
     checkoutLockRef.current = true;
-
     setEnrolling(true);
-
     setEnrollmentError(null);
 
     const releaseCheckout = (): void => {
       checkoutLockRef.current = false;
-
       setEnrolling(false);
     };
 
     // ==========================================
-    // PAID COURSE - RAZORPAY
+    // COMPLETE SUCCESSFUL ENROLLMENT
+    // ==========================================
+
+    const completeEnrollment = (): void => {
+      setEnrolledCourseKey(enrollmentKey);
+      setCheckedEnrollmentKey(enrollmentKey);
+      setPaymentModalKey(null);
+      couponCheckout.resetCoupon();
+      walletCheckoutRequestRef.current = null;
+
+      if (user?.id) {
+        useWishlistStore.getState().removeEnrolledCourse(user.id, courseId);
+      }
+
+      navigate(learningRoute);
+    };
+
+    // ==========================================
+    // PAID COURSE
     // ==========================================
 
     if (course.finalPrice > 0) {
       const appliedCoupon = canUseCoupon ? couponCheckout.appliedCoupon : null;
+      const expectedAmount = appliedCoupon?.finalAmount ?? rupeesToPaise(course.finalPrice);
+
+      // ========================================
+      // WALLET PAYMENT
+      // ========================================
+
+      if (paymentMethod === "wallet") {
+        try {
+          if (!Number.isSafeInteger(expectedAmount) || expectedAmount < 100) {
+            setEnrollmentError("Invalid payable amount. Please refresh the course.");
+            return;
+          }
+
+          // ====================================
+          // STABLE PAYMENT REQUEST ID
+          // ====================================
+
+          const requestKey = JSON.stringify([
+            enrollmentKey,
+            expectedAmount,
+            appliedCoupon?.couponCode ?? null,
+          ]);
+
+          let walletRequest = walletCheckoutRequestRef.current;
+
+          if (!walletRequest || walletRequest.key !== requestKey) {
+            walletRequest = {
+              key: requestKey,
+              requestId: crypto.randomUUID(),
+            };
+
+            walletCheckoutRequestRef.current = walletRequest;
+          }
+
+          // ====================================
+          // EXECUTE WALLET PURCHASE
+          // ====================================
+
+          const result = await paymentService.purchaseWithWallet(courseId, {
+            requestId: walletRequest.requestId,
+            expectedAmount,
+            couponCode: appliedCoupon?.couponCode,
+          });
+
+          // ====================================
+          // VALIDATE PURCHASE RESULT
+          // ====================================
+
+          if (
+            result.payment.paymentMethod !== "wallet" ||
+            result.payment.status !== "paid" ||
+            result.payment.amount !== expectedAmount ||
+            result.payment.currency !== "INR" ||
+            result.payment.courseId !== courseId ||
+            result.payment.userId !== user?.id ||
+            result.enrollment.courseId !== courseId ||
+            result.enrollment.userId !== user?.id ||
+            result.enrollment.status !== "active"
+          ) {
+            setEnrollmentError(
+              "Unable to confirm the purchase. Please check My Learning before retrying.",
+            );
+            return;
+          }
+
+          // ====================================
+          // COMPLETE PURCHASE
+          // ====================================
+
+          completeEnrollment();
+        } catch (error: unknown) {
+          setEnrollmentError(getApiErrorMessage(error));
+        } finally {
+          walletBalance.refresh();
+          availableCoupons.refresh();
+          releaseCheckout();
+        }
+
+        return;
+      }
+
+      // ========================================
+      // RAZORPAY PAYMENT
+      // ========================================
+
+      setPaymentModalKey(null);
 
       try {
-        const expectedAmount = appliedCoupon?.finalAmount ?? rupeesToPaise(course.finalPrice);
-
         // ======================================
         // LOAD RAZORPAY SDK
         // ======================================
@@ -365,7 +495,6 @@ export default function CourseDetailsPage() {
             !order.payment.couponRedemptionId)
         ) {
           couponCheckout.resetCoupon();
-
           throw new Error(
             "Coupon pricing changed during checkout. Please contact support before retrying.",
           );
@@ -383,28 +512,27 @@ export default function CourseDetailsPage() {
         // ======================================
 
         let verificationStarted = false;
-
         let checkoutFinished = false;
 
         const finishCheckout = (): void => {
-          if (checkoutFinished) return;
+          if (checkoutFinished) {
+            return;
+          }
 
           checkoutFinished = true;
-
           releaseCheckout();
         };
 
+        // ======================================
+        // RAZORPAY CHECKOUT
+        // ======================================
+
         const checkout = new Razorpay({
           key: order.razorpayKeyId,
-
           amount: order.amount,
-
           currency: order.currency,
-
           name: "EDUCATE",
-
           description: `Enrollment for ${course.title}`,
-
           order_id: order.razorpayOrderId,
 
           // ====================================
@@ -417,16 +545,13 @@ export default function CourseDetailsPage() {
             }
 
             verificationStarted = true;
-
             setEnrollmentError(null);
 
             void (async () => {
               try {
                 const result = await paymentService.verifyPayment({
                   razorpayOrderId: response.razorpay_order_id,
-
                   razorpayPaymentId: response.razorpay_payment_id,
-
                   razorpaySignature: response.razorpay_signature,
                 });
 
@@ -436,29 +561,7 @@ export default function CourseDetailsPage() {
                   );
                 }
 
-                // ==============================
-                // UPDATE ENROLLMENT STATE
-                // ==============================
-
-                setEnrolledCourseKey(enrollmentKey);
-
-                setCheckedEnrollmentKey(enrollmentKey);
-
-                // ==============================
-                // RESET COUPON STATE
-                // ==============================
-
-                couponCheckout.resetCoupon();
-
-                // ==============================
-                // WISHLIST SYNCHRONIZATION
-                // ==============================
-
-                if (user?.id) {
-                  useWishlistStore.getState().removeEnrolledCourse(user.id, courseId);
-                }
-
-                navigate(learningRoute);
+                completeEnrollment();
               } catch (error: unknown) {
                 setEnrollmentError(getApiErrorMessage(error));
               } finally {
@@ -475,7 +578,6 @@ export default function CourseDetailsPage() {
             ondismiss: () => {
               if (!verificationStarted) {
                 finishCheckout();
-
                 availableCoupons.refresh();
               }
             },
@@ -502,17 +604,13 @@ export default function CourseDetailsPage() {
 
           setEnrollmentError(failureMessage);
 
-          // Keep checkout locked because Razorpay
-          // may allow another payment attempt
-          // inside the existing checkout.
+          // Keep checkout locked while Razorpay allows another attempt.
         });
 
         checkout.open();
       } catch (error: unknown) {
         setEnrollmentError(getApiErrorMessage(error));
-
         releaseCheckout();
-
         availableCoupons.refresh();
       }
 
@@ -525,22 +623,7 @@ export default function CourseDetailsPage() {
 
     try {
       await enrollmentService.enroll(courseId);
-
-      setEnrolledCourseKey(enrollmentKey);
-
-      setCheckedEnrollmentKey(enrollmentKey);
-
-      couponCheckout.resetCoupon();
-
-      // ========================================
-      // WISHLIST SYNCHRONIZATION
-      // ========================================
-
-      if (user?.id) {
-        useWishlistStore.getState().removeEnrolledCourse(user.id, courseId);
-      }
-
-      navigate(learningRoute);
+      completeEnrollment();
     } catch (error: unknown) {
       setEnrollmentError(getApiErrorMessage(error));
     } finally {
@@ -570,7 +653,6 @@ export default function CourseDetailsPage() {
 
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="h-96 rounded-2xl bg-slate-200" />
-
             <div className="h-80 rounded-2xl bg-slate-200" />
           </div>
 
@@ -592,7 +674,6 @@ export default function CourseDetailsPage() {
           className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center"
         >
           <h1 className="text-xl font-bold text-slate-900">Unable to load course</h1>
-
           <p className="mt-3 text-sm leading-6 text-slate-600">
             {errorMessage ?? "This course could not be found."}
           </p>
@@ -609,13 +690,12 @@ export default function CourseDetailsPage() {
   }
 
   // ============================================
-  // COURSE DETAILS
+  // COURSE DETAILS PAGE
   // ============================================
 
   return (
     <main className="min-h-screen bg-slate-50">
       {/* BACK NAVIGATION */}
-
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <Link to="/courses" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
           Back to courses
@@ -623,8 +703,7 @@ export default function CourseDetailsPage() {
       </div>
 
       {/* ENROLLMENT AND PAYMENT ERRORS */}
-
-      {enrollmentError && (
+      {enrollmentError && !showPaymentModal && (
         <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
             role="alert"
@@ -636,18 +715,39 @@ export default function CourseDetailsPage() {
       )}
 
       {/* COURSE INFORMATION AND PURCHASE CARD */}
-
       <CourseDetailsContent
         key={course.courseId}
         course={course}
         isOwnCourse={isOwnCourse}
-        onEnroll={handleEnroll}
+        onEnroll={() => {
+          void handleEnroll();
+        }}
         onGoToLearning={handleGoToLearning}
         isEnrolled={isEnrolled}
         enrolling={enrolling}
         checkingEnrollment={checkingEnrollment}
         couponCheckout={couponCheckoutProps}
       />
+
+      {/* PAYMENT METHOD SELECTION */}
+      {showPaymentModal && (
+        <CoursePaymentMethodModal
+          key={enrollmentKey}
+          courseTitle={course.title}
+          amount={payableAmount}
+          isTeacher={user?.role === "teacher"}
+          isProcessing={enrolling}
+          errorMessage={enrollmentError}
+          balance={walletBalance}
+          onClose={handleClosePaymentModal}
+          onPayWithWallet={() => {
+            void handleEnroll("wallet");
+          }}
+          onPayWithRazorpay={() => {
+            void handleEnroll("razorpay");
+          }}
+        />
+      )}
     </main>
   );
 }

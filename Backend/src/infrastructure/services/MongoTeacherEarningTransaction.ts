@@ -2,28 +2,21 @@ import { ClientSession } from "mongoose";
 
 import { RecordTeacherEarningInput } from "../../application/interfaces/services/RecordTeacherEarningInput";
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
-
 import { CommissionPolicy } from "../../domain/policies/CommissionPolicy";
 import { WalletPolicy } from "../../domain/policies/WalletPolicy";
-
 import { EarningStatus } from "../../shared/enums/EarningStatus";
 import { WalletTransactionType } from "../../shared/enums/WalletTransactionType";
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
-
 import { TeacherEarningModel } from "../database/models/TeacherEarningModel";
 import { WalletModel } from "../database/models/WalletModel";
 import { WalletTransactionModel } from "../database/models/WalletTransactionModel";
 
-export class MongoTeacherEarningTransaction
-  implements IMongoTeacherEarningTransaction {
+export class MongoTeacherEarningTransaction implements IMongoTeacherEarningTransaction {
   // ============================================
   // RECORD TEACHER EARNING
   // ============================================
 
-  async execute(
-    input: RecordTeacherEarningInput,
-    session: ClientSession
-  ): Promise<void> {
+  async execute(input: RecordTeacherEarningInput, session: ClientSession): Promise<void> {
     if (!session.inTransaction()) {
       throw new Error("An active database transaction is required");
     }
@@ -36,10 +29,7 @@ export class MongoTeacherEarningTransaction
       throw new Error("Teachers cannot earn from their own purchases");
     }
 
-    if (
-      input.status !== EarningStatus.AVAILABLE &&
-      input.status !== EarningStatus.PENDING
-    ) {
+    if (input.status !== EarningStatus.AVAILABLE && input.status !== EarningStatus.PENDING) {
       throw new Error("Invalid initial earning status");
     }
 
@@ -77,15 +67,12 @@ export class MongoTeacherEarningTransaction
 
       if (
         !existingTransaction ||
-        existingTransaction.referenceId.toString() !==
-        existingEarning._id.toString() ||
+        existingTransaction.referenceId.toString() !== existingEarning._id.toString() ||
         existingTransaction.userId.toString() !== input.teacherId ||
         existingTransaction.amount !== commission.teacherAmount ||
         existingTransaction.type !== WalletTransactionType.EARNING_CREDIT
       ) {
-        throw new Error(
-          "Existing earning has an inconsistent wallet transaction"
-        );
+        throw new Error("Existing earning has an inconsistent wallet transaction");
       }
 
       return;
@@ -121,7 +108,7 @@ export class MongoTeacherEarningTransaction
           availableAt: isAvailable ? now : undefined,
         },
       ],
-      { session }
+      { session },
     );
 
     // ============================================
@@ -143,10 +130,11 @@ export class MongoTeacherEarningTransaction
             totalEarned: 0,
             totalReversed: 0,
             totalWithdrawn: 0,
+            totalSpent: 0,
             currency: "INR",
           },
         ],
-        { session }
+        { session },
       );
 
       walletDocument = createdWallet;
@@ -157,6 +145,8 @@ export class MongoTeacherEarningTransaction
     // ============================================
 
     WalletPolicy.validate(walletDocument);
+
+    const totalSpent = WalletPolicy.getTotalSpent(walletDocument);
 
     // ============================================
     // CALCULATE UPDATED BALANCES
@@ -173,6 +163,7 @@ export class MongoTeacherEarningTransaction
       totalEarned,
       totalReversed: walletDocument.totalReversed,
       totalWithdrawn: walletDocument.totalWithdrawn,
+      totalSpent,
       currency: walletDocument.currency,
     });
 
@@ -189,24 +180,35 @@ export class MongoTeacherEarningTransaction
         totalEarned: walletDocument.totalEarned,
         totalReversed: walletDocument.totalReversed,
         totalWithdrawn: walletDocument.totalWithdrawn,
+        // Support wallets created before totalSpent.
+        ...(totalSpent === 0
+          ? {
+              $or: [{ totalSpent: 0 }, { totalSpent: { $exists: false } }],
+            }
+          : {
+              totalSpent,
+            }),
       },
       {
         $set: {
           availableBalance,
           pendingBalance,
           totalEarned,
+          totalSpent,
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
         session,
-      }
+      },
     );
 
     if (!updatedWallet) {
       throw new Error("Failed to credit teacher wallet");
     }
+
+    WalletPolicy.validate(updatedWallet);
 
     // ============================================
     // CREATE WALLET TRANSACTION
@@ -228,13 +230,13 @@ export class MongoTeacherEarningTransaction
           referenceId: earningDocument._id,
           idempotencyKey: `earning-credit:${input.paymentId}`,
           description:
-            input.sourceType === "course"
+            input.sourceType === RevenueSourceType.COURSE
               ? "Course purchase earnings"
               : "Live class purchase earnings",
           currency: "INR",
         },
       ],
-      { session }
+      { session },
     );
   }
 
@@ -244,7 +246,7 @@ export class MongoTeacherEarningTransaction
 
   async releasePending(
     input: Omit<RecordTeacherEarningInput, "status">,
-    session: ClientSession
+    session: ClientSession,
   ): Promise<void> {
     if (!session.inTransaction()) {
       throw new Error("An active database transaction is required");
@@ -358,11 +360,7 @@ export class MongoTeacherEarningTransaction
       idempotencyKey: `earning-reversal:${input.paymentId}`,
     }).session(session);
 
-    if (
-      earning.status === EarningStatus.REVERSED ||
-      earning.reversedAt ||
-      existingReversal
-    ) {
+    if (earning.status === EarningStatus.REVERSED || earning.reversedAt || existingReversal) {
       throw new Error("Reversed earnings cannot be released");
     }
 
@@ -371,7 +369,6 @@ export class MongoTeacherEarningTransaction
     // ============================================
 
     const idempotencyKey = `earning-release:${input.paymentId}`;
-
     const existingRelease = await WalletTransactionModel.findOne({
       idempotencyKey,
     }).session(session);
@@ -424,10 +421,10 @@ export class MongoTeacherEarningTransaction
 
     wallet.pendingBalance -= amount;
     wallet.availableBalance += amount;
+    wallet.totalSpent = WalletPolicy.getTotalSpent(wallet);
 
-    // Total earned remains unchanged.
+    // Total earned and total spent remain unchanged.
     // Commission is not deducted again.
-
     WalletPolicy.validate(wallet);
 
     await wallet.save({ session });
@@ -460,12 +457,11 @@ export class MongoTeacherEarningTransaction
           reservedBalanceAfter: wallet.reservedBalance,
           referenceId: earning._id,
           idempotencyKey,
-          description:
-            "Live session earnings released after eligible completion",
+          description: "Live session earnings released after eligible completion",
           currency: "INR",
         },
       ],
-      { session }
+      { session },
     );
   }
 
@@ -475,7 +471,7 @@ export class MongoTeacherEarningTransaction
 
   async reversePending(
     input: Omit<RecordTeacherEarningInput, "status">,
-    session: ClientSession
+    session: ClientSession,
   ): Promise<void> {
     if (!session.inTransaction()) {
       throw new Error("An active database transaction is required");
@@ -513,7 +509,6 @@ export class MongoTeacherEarningTransaction
     // ============================================
 
     const idempotencyKey = `earning-reversal:${input.paymentId}`;
-
     const existingReversal = await WalletTransactionModel.findOne({
       idempotencyKey,
     }).session(session);
@@ -578,6 +573,7 @@ export class MongoTeacherEarningTransaction
 
     wallet.pendingBalance -= amount;
     wallet.totalReversed += amount;
+    wallet.totalSpent = WalletPolicy.getTotalSpent(wallet);
 
     WalletPolicy.validate(wallet);
 
@@ -615,7 +611,7 @@ export class MongoTeacherEarningTransaction
           currency: "INR",
         },
       ],
-      { session }
+      { session },
     );
   }
 }

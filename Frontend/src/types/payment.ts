@@ -1,17 +1,31 @@
-export type PaymentStatus = "created" | "processing" | "paid" | "failed" | "refunded";
+export type PaymentStatus =
+  | "created"
+  | "processing"
+  | "paid"
+  | "failed"
+  | "refunded";
 
-export type EnrollmentStatus = "active" | "pending" | "cancelled";
+export type EnrollmentStatus =
+  | "active"
+  | "pending"
+  | "cancelled";
 
-export interface PaymentRecord {
+export type PaymentMethod = "razorpay" | "wallet";
+
+// ============================================
+// COMMON PAYMENT RECORD
+// ============================================
+
+export interface CommonPaymentRecord {
   paymentId?: string;
 
   userId: string;
 
   courseId: string;
 
-  razorpayOrderId: string;
+  sourceId?: string;
 
-  razorpayPaymentId?: string;
+  sourceType?: "course";
 
   // ============================================
   // PRICING SNAPSHOT - ALL AMOUNTS IN PAISE
@@ -50,6 +64,51 @@ export interface PaymentRecord {
   updatedAt: string;
 }
 
+// ============================================
+// RAZORPAY PAYMENT RECORD
+// ============================================
+
+export interface PaymentRecord extends CommonPaymentRecord {
+  paymentMethod?: "razorpay";
+
+  razorpayOrderId: string;
+
+  razorpayPaymentId?: string;
+}
+
+// ============================================
+// WALLET PAYMENT RECORD
+// ============================================
+
+export interface WalletCoursePaymentRecord
+  extends CommonPaymentRecord {
+  paymentMethod: "wallet";
+
+  walletRequestId: string;
+
+  studentWalletDebit: number;
+
+  teacherWalletDebit: number;
+
+  studentWalletTransactionId?: string;
+
+  teacherWalletTransactionId?: string;
+
+  status: "paid" | "refunded";
+}
+
+// ============================================
+// COURSE PAYMENT RECORD
+// ============================================
+
+export type CoursePaymentRecord =
+  | PaymentRecord
+  | WalletCoursePaymentRecord;
+
+// ============================================
+// PAYMENT ENROLLMENT
+// ============================================
+
 export interface PaymentEnrollment {
   enrollmentId?: string;
 
@@ -67,7 +126,7 @@ export interface PaymentEnrollment {
 }
 
 // ============================================
-// CREATE PAYMENT ORDER
+// CREATE RAZORPAY PAYMENT ORDER
 // ============================================
 
 export interface CreatePaymentOrderInput {
@@ -95,7 +154,7 @@ export interface CreatePaymentOrderResponse {
 }
 
 // ============================================
-// VERIFY PAYMENT
+// VERIFY RAZORPAY PAYMENT
 // ============================================
 
 export interface VerifyPaymentInput {
@@ -120,4 +179,32 @@ export interface VerifyPaymentResponse {
   message: string;
 
   data: VerifyPaymentResult;
+}
+
+// ============================================
+// PURCHASE COURSE WITH WALLET
+// ============================================
+
+export interface PurchaseCourseWithWalletInput {
+  requestId: string;
+
+  expectedAmount: number;
+
+  couponCode?: string;
+}
+
+export interface PurchaseCourseWithWalletResult {
+  payment: WalletCoursePaymentRecord;
+
+  enrollment: PaymentEnrollment;
+
+  alreadyCompleted: boolean;
+}
+
+export interface PurchaseCourseWithWalletResponse {
+  success: boolean;
+
+  message: string;
+
+  data: PurchaseCourseWithWalletResult;
 }

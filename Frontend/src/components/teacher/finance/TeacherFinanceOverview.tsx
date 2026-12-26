@@ -5,6 +5,7 @@ import type { FinanceSummary, Wallet as WalletData } from "../../../types/financ
 import { formatMoney } from "../../../utils/finance";
 
 import FinanceStatCard from "../../common/finance/FinanceStatCard";
+
 import RevenueBreakdown from "../../common/finance/RevenueBreakdown";
 
 // ============================================
@@ -31,9 +32,7 @@ export default function TeacherFinanceOverview({ summary, wallet }: TeacherFinan
 
   return (
     <div className="space-y-6">
-      {/* ============================================ */}
       {/* FINANCIAL STATISTICS */}
-      {/* ============================================ */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <FinanceStatCard
@@ -48,7 +47,7 @@ export default function TeacherFinanceOverview({ summary, wallet }: TeacherFinan
           label="Available earnings"
           value={formatMoney(wallet.availableBalance)}
           icon={Wallet}
-          description="Earnings eligible for withdrawal"
+          description="Available for purchases or withdrawal"
           variant="green"
         />
 
@@ -85,16 +84,12 @@ export default function TeacherFinanceOverview({ summary, wallet }: TeacherFinan
         />
       </div>
 
-      {/* ============================================ */}
       {/* REVENUE DISTRIBUTION */}
-      {/* ============================================ */}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <RevenueBreakdown summary={summary} />
 
-        {/* ============================================ */}
         {/* EARNINGS ACCOUNTING SUMMARY */}
-        {/* ============================================ */}
 
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">Earnings summary</h2>
@@ -128,6 +123,18 @@ export default function TeacherFinanceOverview({ summary, wallet }: TeacherFinan
               <span className="font-semibold text-gray-900">
                 {formatMoney(wallet.totalWithdrawn)}
               </span>
+            </div>
+
+            {/* PLATFORM PURCHASES */}
+
+            <div className="flex justify-between gap-3">
+              <div>
+                <p className="text-sm text-gray-600">Spent from earnings</p>
+
+                <p className="mt-1 text-xs text-gray-400">Platform purchases</p>
+              </div>
+
+              <span className="font-semibold text-gray-900">{formatMoney(wallet.totalSpent)}</span>
             </div>
 
             {/* AVAILABLE EARNINGS */}
@@ -174,8 +181,9 @@ export default function TeacherFinanceOverview({ summary, wallet }: TeacherFinan
 
             <div className="rounded-lg bg-gray-50 p-3">
               <p className="text-xs leading-relaxed text-gray-500">
-                Recharge and refund balances are not considered teaching earnings. View the Wallet
-                tab to manage your combined available balance.
+                Recharge and refund balances are not considered teaching earnings. Spending from
+                those balances is not included in the earnings summary. View the Wallet tab to
+                manage your combined available balance.
               </p>
             </div>
           </div>

@@ -2,11 +2,24 @@
 // FINANCIAL STATUS TYPES
 // ============================================
 
-export type RevenueSourceType = "course" | "live_class";
+export type RevenueSourceType =
+  | "course"
+  | "live_class";
 
-export type EarningStatus = "pending" | "available" | "reversed";
+export type EarningStatus =
+  | "pending"
+  | "available"
+  | "reversed";
 
-export type PayoutStatus = "pending" | "approved" | "rejected" | "paid";
+export type PayoutStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "paid";
+
+// ============================================
+// WALLET TRANSACTION TYPES
+// ============================================
 
 export type WalletTransactionType =
   | "earning_credit"
@@ -14,7 +27,10 @@ export type WalletTransactionType =
   | "payout_reservation"
   | "payout_release"
   | "payout_settlement"
-  | "earning_reversal";
+  | "earning_reversal"
+  | "course_purchase"
+  | "live_session_purchase"
+  | "subscription_purchase";
 
 // ============================================
 // PAGINATION
@@ -95,13 +111,15 @@ export interface TeacherEarning {
   updatedAt: string;
 }
 
-export interface TeacherEarningsQuery extends FinancePaginationInput {
+export interface TeacherEarningsQuery
+  extends FinancePaginationInput {
   sourceType?: RevenueSourceType;
 
   status?: EarningStatus;
 }
 
-export interface AdminEarningsQuery extends TeacherEarningsQuery {
+export interface AdminEarningsQuery
+  extends TeacherEarningsQuery {
   teacherId?: string;
 }
 
@@ -112,7 +130,7 @@ export interface TeacherEarningsResult {
 }
 
 // ============================================
-// WALLET
+// TEACHER WALLET
 // ============================================
 
 export interface Wallet {
@@ -131,6 +149,8 @@ export interface Wallet {
   totalReversed: number;
 
   totalWithdrawn: number;
+
+  totalSpent: number;
 
   currency: "INR";
 }
@@ -171,7 +191,8 @@ export interface WalletTransaction {
   createdAt: string;
 }
 
-export interface WalletTransactionsQuery extends FinancePaginationInput {
+export interface WalletTransactionsQuery
+  extends FinancePaginationInput {
   type?: WalletTransactionType;
 }
 
@@ -215,11 +236,13 @@ export interface PayoutRequest {
   updatedAt: string;
 }
 
-export interface PayoutRequestsQuery extends FinancePaginationInput {
+export interface PayoutRequestsQuery
+  extends FinancePaginationInput {
   status?: PayoutStatus;
 }
 
-export interface AdminPayoutRequestsQuery extends PayoutRequestsQuery {
+export interface AdminPayoutRequestsQuery
+  extends PayoutRequestsQuery {
   teacherId?: string;
 }
 

@@ -11,14 +11,23 @@ import {
   verifyPaymentSchema,
 } from "../../shared/schema/payment/paymentSchema";
 
+import { walletCoursePurchaseSchema } from "../../shared/schema/payment/walletCoursePurchaseSchema";
+
 import type { RouteDependencies } from "./routeDependencies";
 
 export const createPaymentRoutes = (
-  dependencies: Pick<RouteDependencies, "authenticateUser" | "payments">,
+  dependencies: Pick<
+    RouteDependencies,
+    "authenticateUser" | "payments"
+  >,
 ) => {
   const router = Router();
 
-  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
+  const learnerRoles = [
+    UserRole.STUDENT,
+
+    UserRole.TEACHER,
+  ];
 
   // ============================================
   // RAZORPAY WEBHOOK
@@ -27,11 +36,13 @@ export const createPaymentRoutes = (
   router.post(
     "/webhook",
 
-    dependencies.payments.webhook.handle.bind(dependencies.payments.webhook),
+    dependencies.payments.webhook.handle.bind(
+      dependencies.payments.webhook,
+    ),
   );
 
   // ============================================
-  // CREATE PAYMENT ORDER
+  // CREATE RAZORPAY PAYMENT ORDER
   // ============================================
 
   router.post(
@@ -43,11 +54,13 @@ export const createPaymentRoutes = (
 
     validate(createPaymentOrderSchema),
 
-    dependencies.payments.createOrder.handle.bind(dependencies.payments.createOrder),
+    dependencies.payments.createOrder.handle.bind(
+      dependencies.payments.createOrder,
+    ),
   );
 
   // ============================================
-  // VERIFY PAYMENT
+  // VERIFY RAZORPAY PAYMENT
   // ============================================
 
   router.post(
@@ -59,7 +72,27 @@ export const createPaymentRoutes = (
 
     validate(verifyPaymentSchema),
 
-    dependencies.payments.verify.handle.bind(dependencies.payments.verify),
+    dependencies.payments.verify.handle.bind(
+      dependencies.payments.verify,
+    ),
+  );
+
+  // ============================================
+  // PURCHASE COURSE WITH WALLET
+  // ============================================
+
+  router.post(
+    "/courses/:courseId/wallet",
+
+    dependencies.authenticateUser,
+
+    roleMiddleware(learnerRoles),
+
+    validate(walletCoursePurchaseSchema),
+
+    dependencies.payments.purchaseWithWallet.handle.bind(
+      dependencies.payments.purchaseWithWallet,
+    ),
   );
 
   return router;

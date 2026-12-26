@@ -5,45 +5,37 @@ import {
   CompletePaidEnrollmentResult,
   IPaidEnrollmentTransaction,
 } from "../../application/interfaces/services/IPaidEnrollmentTransaction";
-
 import { EnrollmentStatus } from "../../domain/entities/Enrollment";
-
 import { PaymentStatus } from "../../domain/entities/Payment";
-
 import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
-
 import { CourseStatus } from "../../shared/enums/CourseStatus";
-
 import { CouponRedemptionStatus } from "../../shared/enums/CouponRedemptionStatus";
-
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
-
 import { EarningStatus } from "../../shared/enums/EarningStatus";
-
+import { PaymentMethod } from "../../shared/enums/PaymentMethod";
 import { PaymentModel, PaymentDocument } from "../database/models/PaymentModel";
-
 import { EnrollmentModel } from "../database/models/EnrollmentModel";
-
 import { CourseModel } from "../database/models/CourseModel";
-
 import { WishlistModel } from "../database/models/WishlistModel";
-
 import { CouponModel } from "../database/models/CouponModel";
-
 import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel";
-
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
-
 import { EnrollmentPersistenceMapper } from "../mappers/EnrollmentPersistenceMapper";
-
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
 
 export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransaction {
-  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
+  constructor(
+    private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
+  ) {}
 
-  async execute(input: CompletePaidEnrollmentInput): Promise<CompletePaidEnrollmentResult> {
+  // ============================================
+  // EXECUTE PAID COURSE ENROLLMENT
+  // ============================================
+
+  async execute(
+    input: CompletePaidEnrollmentInput,
+  ): Promise<CompletePaidEnrollmentResult> {
     const session = await mongoose.startSession();
-
     let result: CompletePaidEnrollmentResult | null = null;
 
     try {
@@ -52,7 +44,9 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         // FIND PAYMENT RECORD
         // ============================================
 
-        const paymentDocument = await PaymentModel.findById(input.paymentRecordId).session(session);
+        const paymentDocument = await PaymentModel.findById(
+          input.paymentRecordId,
+        ).session(session);
 
         if (!paymentDocument) {
           throw new Error("Payment record not found");
@@ -73,10 +67,27 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         }
 
         // ============================================
+        // VALIDATE PAYMENT METHOD
+        // ============================================
+
+        if (domainPayment.paymentMethod === PaymentMethod.WALLET) {
+          throw new Error(
+            "Wallet payments require a dedicated wallet enrollment transaction",
+          );
+        }
+
+        if (!domainPayment.razorpayOrderId) {
+          throw new Error("Razorpay order ID is missing");
+        }
+
+        // ============================================
         // VALIDATE PAYMENT OWNERSHIP
         // ============================================
 
-        if (domainPayment.userId !== input.userId || domainPayment.courseId !== input.courseId) {
+        if (
+          domainPayment.userId !== input.userId ||
+          domainPayment.courseId !== input.courseId
+        ) {
           throw new Error("Payment ownership or course mismatch");
         }
 
@@ -86,42 +97,35 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         if (paymentDocument.status === PaymentStatus.PAID) {
           if (paymentDocument.razorpayPaymentId !== input.razorpayPaymentId) {
-            throw new Error("Payment was completed with another payment ID");
+            throw new Error(
+              "Payment was completed with another payment ID",
+            );
           }
 
-          // Validate coupon consistency without
-          // updating usage counters again.
-
+          // Validate coupon consistency without updating usage counters again.
           await this._redeemCoupon(paymentDocument, session, true);
 
           const existingEnrollment = await EnrollmentModel.findOne({
             userId: input.userId,
-
             courseId: input.courseId,
           }).session(session);
 
-          if (!existingEnrollment || existingEnrollment.status !== EnrollmentStatus.ACTIVE) {
+          if (
+            !existingEnrollment ||
+            existingEnrollment.status !== EnrollmentStatus.ACTIVE
+          ) {
             throw new Error("Paid payment exists without an active enrollment");
           }
 
           // Remove any remaining wishlist entry.
-
           await WishlistModel.deleteOne(
-            {
-              userId: input.userId,
-
-              courseId: input.courseId,
-            },
-            {
-              session,
-            },
+            { userId: input.userId, courseId: input.courseId },
+            { session },
           );
 
           result = {
             payment: PaymentPersistenceMapper.toDomain(paymentDocument),
-
             enrollment: EnrollmentPersistenceMapper.toDomain(existingEnrollment),
-
             alreadyCompleted: true,
           };
 
@@ -145,7 +149,6 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         const courseDocument = await CourseModel.findOne({
           _id: input.courseId,
-
           status: CourseStatus.PUBLISHED,
         }).session(session);
 
@@ -159,7 +162,6 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         const existingEnrollment = await EnrollmentModel.findOne({
           userId: input.userId,
-
           courseId: input.courseId,
         }).session(session);
 
@@ -177,25 +179,15 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
           }
 
           // Activate pending or cancelled enrollment.
-
           enrollmentDocument = await EnrollmentModel.findOneAndUpdate(
-            {
-              _id: existingEnrollment._id,
-            },
+            { _id: existingEnrollment._id },
             {
               $set: {
                 status: EnrollmentStatus.ACTIVE,
-
                 enrolledAt: new Date(),
               },
             },
-            {
-              new: true,
-
-              runValidators: true,
-
-              session,
-            },
+            { new: true, runValidators: true, session },
           );
 
           if (!enrollmentDocument) {
@@ -210,17 +202,12 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
             [
               {
                 userId: input.userId,
-
                 courseId: input.courseId,
-
                 status: EnrollmentStatus.ACTIVE,
-
                 enrolledAt: new Date(),
               },
             ],
-            {
-              session,
-            },
+            { session },
           );
 
           enrollmentDocument = createdEnrollment;
@@ -232,16 +219,8 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         const updatedCourse = await CourseModel.findByIdAndUpdate(
           input.courseId,
-          {
-            $inc: {
-              totalStudents: 1,
-            },
-          },
-          {
-            new: true,
-
-            session,
-          },
+          { $inc: { totalStudents: 1 } },
+          { new: true, session },
         );
 
         if (!updatedCourse) {
@@ -255,33 +234,29 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         await this._redeemCoupon(paymentDocument, session);
 
         // ============================================
-        // MARK PAYMENT AS PAID
+        // MARK RAZORPAY PAYMENT AS PAID
         // ============================================
 
         const updatedPayment = await PaymentModel.findOneAndUpdate(
           {
             _id: input.paymentRecordId,
-
             status: {
               $in: [PaymentStatus.CREATED, PaymentStatus.PROCESSING],
             },
+            // Accept Razorpay and legacy Razorpay records.
+            $or: [
+              { paymentMethod: PaymentMethod.RAZORPAY },
+              { paymentMethod: { $exists: false } },
+            ],
           },
           {
             $set: {
               status: PaymentStatus.PAID,
-
               razorpayPaymentId: input.razorpayPaymentId,
-
               paidAt: new Date(),
             },
           },
-          {
-            new: true,
-
-            runValidators: true,
-
-            session,
-          },
+          { returnDocument: "after", runValidators: true, session },
         );
 
         if (!updatedPayment) {
@@ -295,19 +270,12 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         await this._teacherEarningTransaction.execute(
           {
             paymentId: updatedPayment._id.toString(),
-
             sourceType: RevenueSourceType.COURSE,
-
             sourceId: input.courseId,
-
             teacherId: courseDocument.teacherId.toString(),
-
             learnerId: input.userId,
-
             grossAmount: updatedPayment.amount,
-
             currency: updatedPayment.currency,
-
             status: EarningStatus.AVAILABLE,
           },
           session,
@@ -318,14 +286,8 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         // ============================================
 
         await WishlistModel.deleteOne(
-          {
-            userId: input.userId,
-
-            courseId: input.courseId,
-          },
-          {
-            session,
-          },
+          { userId: input.userId, courseId: input.courseId },
+          { session },
         );
 
         // ============================================
@@ -334,9 +296,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         result = {
           payment: PaymentPersistenceMapper.toDomain(updatedPayment),
-
           enrollment: EnrollmentPersistenceMapper.toDomain(enrollmentDocument),
-
           alreadyCompleted: false,
         };
       });
@@ -399,9 +359,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
     PaymentAmountPolicy.validatePricing(
       payment.originalAmount,
-
       payment.discountAmount,
-
       payment.amount,
     );
 
@@ -409,9 +367,9 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
     // FIND COUPON RESERVATION
     // ============================================
 
-    const redemption = await CouponRedemptionModel.findById(payment.couponRedemptionId).session(
-      session,
-    );
+    const redemption = await CouponRedemptionModel.findById(
+      payment.couponRedemptionId,
+    ).session(session);
 
     if (!redemption) {
       throw new Error("Coupon reservation not found");
@@ -443,7 +401,9 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
       : CouponRedemptionStatus.RESERVED;
 
     if (redemption.status !== expectedStatus) {
-      throw new Error("Coupon reservation status does not match payment status");
+      throw new Error(
+        "Coupon reservation status does not match payment status",
+      );
     }
 
     // ============================================
@@ -461,25 +421,16 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
     const redeemedCoupon = await CouponRedemptionModel.findOneAndUpdate(
       {
         _id: redemption._id,
-
         paymentId: payment._id,
-
         status: CouponRedemptionStatus.RESERVED,
       },
       {
         $set: {
           status: CouponRedemptionStatus.REDEEMED,
-
           redeemedAt: new Date(),
         },
       },
-      {
-        new: true,
-
-        runValidators: true,
-
-        session,
-      },
+      { new: true, runValidators: true, session },
     );
 
     if (!redeemedCoupon) {
@@ -493,27 +444,16 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
     const updatedCoupon = await CouponModel.findOneAndUpdate(
       {
         _id: redemption.couponId,
-
-        reservedCount: {
-          $gt: 0,
-        },
+        reservedCount: { $gt: 0 },
       },
       {
         $inc: {
           reservedCount: -1,
-
           usedCount: 1,
-
           version: 1,
         },
       },
-      {
-        new: true,
-
-        runValidators: true,
-
-        session,
-      },
+      { new: true, runValidators: true, session },
     );
 
     if (!updatedCoupon) {

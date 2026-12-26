@@ -1,6 +1,13 @@
-import { WalletBalances, WalletPolicy } from "./WalletPolicy";
+import {
+  WalletBalances,
+  WalletPolicy,
+} from "./WalletPolicy";
 
 import { PayoutPolicy } from "./PayoutPolicy";
+
+// ============================================
+// WALLET PAYOUT BALANCE CHANGES
+// ============================================
 
 export interface WalletPayoutBalanceChanges {
   availableBalance: number;
@@ -39,6 +46,8 @@ export class WalletPayoutPolicy {
 
       totalWithdrawn: wallet.totalWithdrawn,
 
+      totalSpent: WalletPolicy.getTotalSpent(wallet),
+
       currency: wallet.currency,
     };
   }
@@ -73,13 +82,17 @@ export class WalletPayoutPolicy {
     WalletPolicy.validate(updatedWallet);
 
     return {
-      availableBalance: updatedWallet.availableBalance,
+      availableBalance:
+        updatedWallet.availableBalance,
 
-      pendingBalance: updatedWallet.pendingBalance,
+      pendingBalance:
+        updatedWallet.pendingBalance,
 
-      reservedBalance: updatedWallet.reservedBalance,
+      reservedBalance:
+        updatedWallet.reservedBalance,
 
-      totalWithdrawn: updatedWallet.totalWithdrawn,
+      totalWithdrawn:
+        updatedWallet.totalWithdrawn,
 
       availableBalanceChange: -amount,
 
@@ -122,13 +135,17 @@ export class WalletPayoutPolicy {
     WalletPolicy.validate(updatedWallet);
 
     return {
-      availableBalance: updatedWallet.availableBalance,
+      availableBalance:
+        updatedWallet.availableBalance,
 
-      pendingBalance: updatedWallet.pendingBalance,
+      pendingBalance:
+        updatedWallet.pendingBalance,
 
-      reservedBalance: updatedWallet.reservedBalance,
+      reservedBalance:
+        updatedWallet.reservedBalance,
 
-      totalWithdrawn: updatedWallet.totalWithdrawn,
+      totalWithdrawn:
+        updatedWallet.totalWithdrawn,
 
       availableBalanceChange: amount,
 
@@ -171,13 +188,17 @@ export class WalletPayoutPolicy {
     WalletPolicy.validate(updatedWallet);
 
     return {
-      availableBalance: updatedWallet.availableBalance,
+      availableBalance:
+        updatedWallet.availableBalance,
 
-      pendingBalance: updatedWallet.pendingBalance,
+      pendingBalance:
+        updatedWallet.pendingBalance,
 
-      reservedBalance: updatedWallet.reservedBalance,
+      reservedBalance:
+        updatedWallet.reservedBalance,
 
-      totalWithdrawn: updatedWallet.totalWithdrawn,
+      totalWithdrawn:
+        updatedWallet.totalWithdrawn,
 
       availableBalanceChange: 0,
 

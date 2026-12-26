@@ -3,6 +3,16 @@ import { env } from "../config/env";
 import { paymentGateway } from "./paymentDependencies";
 
 // ============================================
+// SHARED WALLET TRANSACTION
+// ============================================
+
+import {
+  studentWalletMutationTransaction,
+} from "./walletPurchaseDependencies";
+
+export { studentWalletMutationTransaction };
+
+// ============================================
 // REPOSITORIES
 // ============================================
 
@@ -15,8 +25,6 @@ import { MongoStudentWalletRechargeRepository } from "../repositories/MongoStude
 // ============================================
 // TRANSACTION SERVICES
 // ============================================
-
-import { MongoStudentWalletMutationTransaction } from "../services/MongoStudentWalletMutationTransaction";
 
 import { MongoStudentWalletRechargeCreditTransaction } from "../services/MongoStudentWalletRechargeCreditTransaction";
 
@@ -49,124 +57,117 @@ import { VerifyStudentWalletRechargeController } from "../../presentation/contro
 // ============================================
 
 export const studentWalletRepository =
-    new MongoStudentWalletRepository();
+  new MongoStudentWalletRepository();
 
 export const studentWalletTransactionRepository =
-    new MongoStudentWalletTransactionRepository();
+  new MongoStudentWalletTransactionRepository();
 
 export const studentWalletRechargeRepository =
-    new MongoStudentWalletRechargeRepository();
-
-// ============================================
-// INITIALIZE WALLET MUTATION TRANSACTION
-// ============================================
-
-export const studentWalletMutationTransaction =
-    new MongoStudentWalletMutationTransaction();
+  new MongoStudentWalletRechargeRepository();
 
 // ============================================
 // INITIALIZE RECHARGE CREDIT TRANSACTION
 // ============================================
 
 export const studentWalletRechargeCreditTransaction =
-    new MongoStudentWalletRechargeCreditTransaction(
-        studentWalletMutationTransaction,
-    );
+  new MongoStudentWalletRechargeCreditTransaction(
+    studentWalletMutationTransaction,
+  );
 
 // ============================================
 // GET STUDENT WALLET USE CASE
 // ============================================
 
 export const getStudentWalletUseCase =
-    new GetStudentWalletUseCase(
-        studentWalletRepository,
-    );
+  new GetStudentWalletUseCase(
+    studentWalletRepository,
+  );
 
 // ============================================
 // GET WALLET TRANSACTIONS USE CASE
 // ============================================
 
 export const getStudentWalletTransactionsUseCase =
-    new GetStudentWalletTransactionsUseCase(
-        studentWalletTransactionRepository,
-    );
+  new GetStudentWalletTransactionsUseCase(
+    studentWalletTransactionRepository,
+  );
 
 // ============================================
 // CREATE RECHARGE ORDER USE CASE
 // ============================================
 
 export const createStudentWalletRechargeOrderUseCase =
-    new CreateStudentWalletRechargeOrderUseCase(
-        studentWalletRechargeRepository,
+  new CreateStudentWalletRechargeOrderUseCase(
+    studentWalletRechargeRepository,
 
-        paymentGateway,
+    paymentGateway,
 
-        env.razorpayKeyId,
-    );
+    env.razorpayKeyId,
+  );
 
 // ============================================
 // VERIFY RECHARGE PAYMENT USE CASE
 // ============================================
 
 export const verifyStudentWalletRechargeUseCase =
-    new VerifyStudentWalletRechargeUseCase(
-        studentWalletRechargeRepository,
+  new VerifyStudentWalletRechargeUseCase(
+    studentWalletRechargeRepository,
 
-        paymentGateway,
+    paymentGateway,
 
-        studentWalletRechargeCreditTransaction,
-    );
+    studentWalletRechargeCreditTransaction,
+  );
 
 // ============================================
 // GET STUDENT WALLET CONTROLLER
 // ============================================
 
 export const getStudentWalletController =
-    new GetStudentWalletController(
-        getStudentWalletUseCase,
-    );
+  new GetStudentWalletController(
+    getStudentWalletUseCase,
+  );
 
 // ============================================
 // GET WALLET TRANSACTIONS CONTROLLER
 // ============================================
 
 export const getStudentWalletTransactionsController =
-    new GetStudentWalletTransactionsController(
-        getStudentWalletTransactionsUseCase,
-    );
+  new GetStudentWalletTransactionsController(
+    getStudentWalletTransactionsUseCase,
+  );
 
 // ============================================
 // CREATE RECHARGE ORDER CONTROLLER
 // ============================================
 
 export const createStudentWalletRechargeOrderController =
-    new CreateStudentWalletRechargeOrderController(
-        createStudentWalletRechargeOrderUseCase,
-    );
+  new CreateStudentWalletRechargeOrderController(
+    createStudentWalletRechargeOrderUseCase,
+  );
 
 // ============================================
 // VERIFY RECHARGE PAYMENT CONTROLLER
 // ============================================
 
 export const verifyStudentWalletRechargeController =
-    new VerifyStudentWalletRechargeController(
-        verifyStudentWalletRechargeUseCase,
-    );
+  new VerifyStudentWalletRechargeController(
+    verifyStudentWalletRechargeUseCase,
+  );
 
 // ============================================
 // EXPORT CONTROLLER GROUP
 // ============================================
 
 export const studentWalletControllers = {
-    getWallet:
-        getStudentWalletController,
+  getWallet:
+    getStudentWalletController,
 
-    getTransactions:
-        getStudentWalletTransactionsController,
+  getTransactions:
+    getStudentWalletTransactionsController,
 
-    createRechargeOrder:
-        createStudentWalletRechargeOrderController,
+  createRechargeOrder:
+    createStudentWalletRechargeOrderController,
 
-    verifyRecharge:
-        verifyStudentWalletRechargeController,
+  verifyRecharge:
+    verifyStudentWalletRechargeController,
 };

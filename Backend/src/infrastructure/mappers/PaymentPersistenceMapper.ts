@@ -1,6 +1,13 @@
-import { BasePayment, Payment } from "../../domain/entities/Payment";
+import {
+  BasePayment,
+  Payment,
+  PaymentMethodDetails,
+  PaymentStatus,
+} from "../../domain/entities/Payment";
 
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
+
+import { PaymentMethod } from "../../shared/enums/PaymentMethod";
 
 import { PaymentDocument } from "../database/models/PaymentModel";
 
@@ -9,36 +16,54 @@ export class PaymentPersistenceMapper {
   // DATABASE DOCUMENT TO DOMAIN ENTITY
   // ============================================
 
-  static toDomain(document: PaymentDocument): Payment {
+  static toDomain(
+    document: PaymentDocument,
+  ): Payment {
+    const paymentMethodDetails =
+      this.resolvePaymentMethodDetails(document);
+
     const basePayment: BasePayment = {
-      paymentId: document._id.toString(),
+      ...paymentMethodDetails,
 
-      userId: document.userId.toString(),
+      paymentId:
+        document._id.toString(),
 
-      sourceId: this.resolveSourceId(document),
+      userId:
+        document.userId.toString(),
 
-      razorpayOrderId: document.razorpayOrderId,
+      sourceId:
+        this.resolveSourceId(document),
 
-      razorpayPaymentId: document.razorpayPaymentId,
+      originalAmount:
+        document.originalAmount ?? document.amount,
 
-      originalAmount: document.originalAmount ?? document.amount,
+      discountAmount:
+        document.discountAmount ?? 0,
 
-      discountAmount: document.discountAmount ?? 0,
+      amount:
+        document.amount,
 
-      amount: document.amount,
-      currency: document.currency,
+      currency:
+        document.currency,
 
-      status: document.status,
+      status:
+        document.status,
 
-      failureReason: document.failureReason,
+      failureReason:
+        document.failureReason,
 
-      paidAt: document.paidAt,
+      paidAt:
+        document.paidAt,
 
-      createdAt: document.createdAt,
-      updatedAt: document.updatedAt,
+      createdAt:
+        document.createdAt,
+
+      updatedAt:
+        document.updatedAt,
     };
 
-    const sourceType = this.resolveSourceType(document);
+    const sourceType =
+      this.resolveSourceType(document);
 
     // ============================================
     // COURSE PAYMENT
@@ -47,26 +72,34 @@ export class PaymentPersistenceMapper {
     if (sourceType === RevenueSourceType.COURSE) {
       if (
         !document.courseId ||
-        document.courseId.toString() !== basePayment.sourceId ||
+        document.courseId.toString() !==
+        basePayment.sourceId ||
         document.liveSessionId !== undefined ||
         document.bookingId !== undefined ||
         document.reservationAttemptId !== undefined
       ) {
-        throw new Error("Invalid course payment source");
+        throw new Error(
+          "Invalid course payment source",
+        );
       }
 
       return {
         ...basePayment,
 
-        sourceType: RevenueSourceType.COURSE,
+        sourceType:
+          RevenueSourceType.COURSE,
 
-        courseId: document.courseId.toString(),
+        courseId:
+          document.courseId.toString(),
 
-        couponId: document.couponId?.toString(),
+        couponId:
+          document.couponId?.toString(),
 
-        couponCode: document.couponCode,
+        couponCode:
+          document.couponCode,
 
-        couponRedemptionId: document.couponRedemptionId?.toString(),
+        couponRedemptionId:
+          document.couponRedemptionId?.toString(),
       };
     }
 
@@ -79,38 +112,264 @@ export class PaymentPersistenceMapper {
         !document.liveSessionId ||
         !document.bookingId ||
         !document.reservationAttemptId ||
-        document.liveSessionId.toString() !== basePayment.sourceId ||
+        document.liveSessionId.toString() !==
+        basePayment.sourceId ||
         document.courseId !== undefined ||
         document.couponId !== undefined ||
         document.couponCode !== undefined ||
         document.couponRedemptionId !== undefined ||
         basePayment.discountAmount !== 0 ||
-        basePayment.originalAmount !== basePayment.amount
+        basePayment.originalAmount !==
+        basePayment.amount
       ) {
-        throw new Error("Invalid live session payment source");
+        throw new Error(
+          "Invalid live session payment source",
+        );
       }
 
       return {
         ...basePayment,
 
-        sourceType: RevenueSourceType.LIVE_CLASS,
+        sourceType:
+          RevenueSourceType.LIVE_CLASS,
 
-        liveSessionId: document.liveSessionId.toString(),
+        liveSessionId:
+          document.liveSessionId.toString(),
 
-        bookingId: document.bookingId.toString(),
+        bookingId:
+          document.bookingId.toString(),
 
-        reservationAttemptId: document.reservationAttemptId,
+        reservationAttemptId:
+          document.reservationAttemptId,
       };
     }
 
-    throw new Error("Unsupported payment source type");
+    throw new Error(
+      "Unsupported payment source type",
+    );
   }
 
   // ============================================
-  // RESOLVE SOURCE TYPE
+  // RESOLVE PAYMENT METHOD DETAILS
   // ============================================
 
-  private static resolveSourceType(document: PaymentDocument): RevenueSourceType {
+  private static resolvePaymentMethodDetails(
+    document: PaymentDocument,
+  ): PaymentMethodDetails {
+    const paymentMethod =
+      document.paymentMethod === undefined
+        ? PaymentMethod.RAZORPAY
+        : document.paymentMethod;
+
+    // ============================================
+    // RAZORPAY PAYMENT
+    // ============================================
+
+    if (paymentMethod === PaymentMethod.RAZORPAY) {
+      if (
+        typeof document.razorpayOrderId !== "string" ||
+        !document.razorpayOrderId.trim()
+      ) {
+        throw new Error(
+          "Razorpay payment order ID is missing",
+        );
+      }
+
+      if (
+        document.walletRequestId !== undefined ||
+        document.studentWalletDebit !== undefined ||
+        document.teacherWalletDebit !== undefined ||
+        document.studentWalletTransactionId !== undefined ||
+        document.teacherWalletTransactionId !== undefined
+      ) {
+        throw new Error(
+          "Razorpay payment contains invalid wallet references",
+        );
+      }
+
+      return {
+        paymentMethod:
+          PaymentMethod.RAZORPAY,
+
+        razorpayOrderId:
+          document.razorpayOrderId,
+
+        razorpayPaymentId:
+          document.razorpayPaymentId,
+      };
+    }
+
+    // ============================================
+    // VALIDATE SUPPORTED PAYMENT METHOD
+    // ============================================
+
+    if (paymentMethod !== PaymentMethod.WALLET) {
+      throw new Error(
+        "Unsupported payment method",
+      );
+    }
+
+    // ============================================
+    // VALIDATE WALLET REQUEST ID
+    // ============================================
+
+    const requestIdPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    if (
+      typeof document.walletRequestId !== "string" ||
+      !requestIdPattern.test(document.walletRequestId)
+    ) {
+      throw new Error(
+        "Invalid wallet payment request ID",
+      );
+    }
+
+    // ============================================
+    // VALIDATE WALLET PAYMENT REFERENCES
+    // ============================================
+
+    if (
+      document.razorpayOrderId !== undefined ||
+      document.razorpayPaymentId !== undefined
+    ) {
+      throw new Error(
+        "Wallet payment contains Razorpay references",
+      );
+    }
+
+    // ============================================
+    // VALIDATE WALLET PAYMENT STATUS
+    // ============================================
+
+    if (
+      document.status !== PaymentStatus.PAID &&
+      document.status !== PaymentStatus.REFUNDED
+    ) {
+      throw new Error(
+        "Invalid wallet payment status",
+      );
+    }
+
+    if (
+      !(document.paidAt instanceof Date) ||
+      !Number.isFinite(document.paidAt.getTime())
+    ) {
+      throw new Error(
+        "Wallet payment has no valid paid timestamp",
+      );
+    }
+
+    // ============================================
+    // VALIDATE WALLET PAYMENT AMOUNT
+    // ============================================
+
+    if (
+      document.currency !== "INR" ||
+      !Number.isSafeInteger(document.amount) ||
+      document.amount <= 0
+    ) {
+      throw new Error(
+        "Invalid wallet payment amount or currency",
+      );
+    }
+
+    // ============================================
+    // VALIDATE WALLET DEBIT ALLOCATION
+    // ============================================
+
+    const studentWalletDebit =
+      document.studentWalletDebit;
+
+    const teacherWalletDebit =
+      document.teacherWalletDebit;
+
+    if (
+      typeof studentWalletDebit !== "number" ||
+      typeof teacherWalletDebit !== "number" ||
+      !Number.isSafeInteger(studentWalletDebit) ||
+      !Number.isSafeInteger(teacherWalletDebit) ||
+      studentWalletDebit < 0 ||
+      teacherWalletDebit < 0
+    ) {
+      throw new Error(
+        "Invalid wallet payment debit allocation",
+      );
+    }
+
+    const totalDebit =
+      studentWalletDebit +
+      teacherWalletDebit;
+
+    if (
+      !Number.isSafeInteger(totalDebit) ||
+      totalDebit !== document.amount
+    ) {
+      throw new Error(
+        "Wallet payment debit allocation is inconsistent",
+      );
+    }
+
+    // ============================================
+    // VALIDATE STUDENT WALLET LEDGER REFERENCE
+    // ============================================
+
+    if (
+      (studentWalletDebit > 0 &&
+        !document.studentWalletTransactionId) ||
+      (studentWalletDebit === 0 &&
+        document.studentWalletTransactionId !== undefined)
+    ) {
+      throw new Error(
+        "Invalid student wallet transaction reference",
+      );
+    }
+
+    // ============================================
+    // VALIDATE TEACHER WALLET LEDGER REFERENCE
+    // ============================================
+
+    if (
+      (teacherWalletDebit > 0 &&
+        !document.teacherWalletTransactionId) ||
+      (teacherWalletDebit === 0 &&
+        document.teacherWalletTransactionId !== undefined)
+    ) {
+      throw new Error(
+        "Invalid teacher wallet transaction reference",
+      );
+    }
+
+    // ============================================
+    // RETURN WALLET PAYMENT DETAILS
+    // ============================================
+
+    return {
+      paymentMethod:
+        PaymentMethod.WALLET,
+
+      walletRequestId:
+        document.walletRequestId.toLowerCase(),
+
+      studentWalletDebit,
+
+      teacherWalletDebit,
+
+      studentWalletTransactionId:
+        document.studentWalletTransactionId?.toString(),
+
+      teacherWalletTransactionId:
+        document.teacherWalletTransactionId?.toString(),
+    };
+  }
+
+  // ============================================
+  // RESOLVE PAYMENT SOURCE TYPE
+  // ============================================
+
+  private static resolveSourceType(
+    document: PaymentDocument,
+  ): RevenueSourceType {
     if (
       document.sourceType === RevenueSourceType.COURSE ||
       document.sourceType === RevenueSourceType.LIVE_CLASS
@@ -131,27 +390,34 @@ export class PaymentPersistenceMapper {
       return RevenueSourceType.COURSE;
     }
 
-    throw new Error("Payment source type is missing or invalid");
+    throw new Error(
+      "Payment source type is missing or invalid",
+    );
   }
 
   // ============================================
-  // RESOLVE SOURCE ID
+  // RESOLVE PAYMENT SOURCE ID
   // ============================================
 
-  private static resolveSourceId(document: PaymentDocument): string {
+  private static resolveSourceId(
+    document: PaymentDocument,
+  ): string {
     if (document.sourceId) {
       return document.sourceId.toString();
     }
 
     if (
       document.sourceType === undefined &&
-      this.resolveSourceType(document) === RevenueSourceType.COURSE &&
+      this.resolveSourceType(document) ===
+      RevenueSourceType.COURSE &&
       document.courseId
     ) {
       return document.courseId.toString();
     }
 
-    throw new Error("Payment source ID is missing");
+    throw new Error(
+      "Payment source ID is missing",
+    );
   }
 
   // ============================================
@@ -160,51 +426,112 @@ export class PaymentPersistenceMapper {
 
   static toPersistence(payment: Payment) {
     const commonData = {
-      userId: payment.userId,
+      userId:
+        payment.userId,
 
-      sourceType: payment.sourceType,
-      sourceId: payment.sourceId,
+      sourceType:
+        payment.sourceType,
 
-      razorpayOrderId: payment.razorpayOrderId,
+      sourceId:
+        payment.sourceId,
 
-      razorpayPaymentId: payment.razorpayPaymentId,
+      paymentMethod:
+        payment.paymentMethod ??
+        PaymentMethod.RAZORPAY,
 
-      originalAmount: payment.originalAmount ?? payment.amount,
+      originalAmount:
+        payment.originalAmount ?? payment.amount,
 
-      discountAmount: payment.discountAmount ?? 0,
+      discountAmount:
+        payment.discountAmount ?? 0,
 
-      amount: payment.amount,
-      currency: payment.currency,
+      amount:
+        payment.amount,
 
-      status: payment.status,
+      currency:
+        payment.currency,
 
-      failureReason: payment.failureReason,
+      status:
+        payment.status,
 
-      paidAt: payment.paidAt,
+      failureReason:
+        payment.failureReason,
+
+      paidAt:
+        payment.paidAt,
     };
+
+    // ============================================
+    // MAP METHOD-SPECIFIC PAYMENT DETAILS
+    // ============================================
+
+    const methodData =
+      payment.paymentMethod === PaymentMethod.WALLET
+        ? {
+          walletRequestId:
+            payment.walletRequestId,
+
+          studentWalletDebit:
+            payment.studentWalletDebit,
+
+          teacherWalletDebit:
+            payment.teacherWalletDebit,
+
+          studentWalletTransactionId:
+            payment.studentWalletTransactionId,
+
+          teacherWalletTransactionId:
+            payment.teacherWalletTransactionId,
+        }
+        : {
+          razorpayOrderId:
+            payment.razorpayOrderId,
+
+          razorpayPaymentId:
+            payment.razorpayPaymentId,
+        };
+
+    // ============================================
+    // MAP COURSE PAYMENT
+    // ============================================
 
     if (payment.sourceType === RevenueSourceType.COURSE) {
       return {
         ...commonData,
 
-        courseId: payment.courseId,
+        ...methodData,
 
-        couponId: payment.couponId,
+        courseId:
+          payment.courseId,
 
-        couponCode: payment.couponCode,
+        couponId:
+          payment.couponId,
 
-        couponRedemptionId: payment.couponRedemptionId,
+        couponCode:
+          payment.couponCode,
+
+        couponRedemptionId:
+          payment.couponRedemptionId,
       };
     }
+
+    // ============================================
+    // MAP LIVE SESSION PAYMENT
+    // ============================================
 
     return {
       ...commonData,
 
-      liveSessionId: payment.liveSessionId,
+      ...methodData,
 
-      bookingId: payment.bookingId,
+      liveSessionId:
+        payment.liveSessionId,
 
-      reservationAttemptId: payment.reservationAttemptId,
+      bookingId:
+        payment.bookingId,
+
+      reservationAttemptId:
+        payment.reservationAttemptId,
     };
   }
 
@@ -212,28 +539,43 @@ export class PaymentPersistenceMapper {
   // ALLOWED PAYMENT UPDATES
   // ============================================
 
-  static toPersistenceUpdate(payment: Partial<Payment>) {
+  static toPersistenceUpdate(
+    payment: Partial<Payment>,
+  ) {
     const updateData: {
       razorpayPaymentId?: string;
+
       status?: Payment["status"];
+
       failureReason?: string;
+
       paidAt?: Date;
     } = {};
 
-    if (payment.razorpayPaymentId !== undefined) {
-      updateData.razorpayPaymentId = payment.razorpayPaymentId;
+    if (payment.paymentMethod === PaymentMethod.WALLET) {
+      if (payment.razorpayPaymentId !== undefined) {
+        throw new Error(
+          "Wallet payments cannot contain a Razorpay payment ID",
+        );
+      }
+    } else if (payment.razorpayPaymentId !== undefined) {
+      updateData.razorpayPaymentId =
+        payment.razorpayPaymentId;
     }
 
     if (payment.status !== undefined) {
-      updateData.status = payment.status;
+      updateData.status =
+        payment.status;
     }
 
     if (payment.failureReason !== undefined) {
-      updateData.failureReason = payment.failureReason;
+      updateData.failureReason =
+        payment.failureReason;
     }
 
     if (payment.paidAt !== undefined) {
-      updateData.paidAt = payment.paidAt;
+      updateData.paidAt =
+        payment.paidAt;
     }
 
     return updateData;

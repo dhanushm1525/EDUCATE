@@ -1,8 +1,14 @@
 import { ClientSession } from "mongoose";
 
-import { IMongoPayoutWalletService, PayoutWalletMutationInput } from "./IMongoPayoutWalletService";
+import {
+  IMongoPayoutWalletService,
+  PayoutWalletMutationInput,
+} from "./IMongoPayoutWalletService";
 
-import { WalletDocument, WalletModel } from "../database/models/WalletModel";
+import {
+  WalletDocument,
+  WalletModel,
+} from "../database/models/WalletModel";
 
 import { WalletTransactionModel } from "../database/models/WalletTransactionModel";
 
@@ -15,15 +21,28 @@ import { WalletTransactionType } from "../../shared/enums/WalletTransactionType"
 import { WalletPayoutPolicy } from "../../domain/policies/WalletPayoutPolicy";
 
 export class MongoPayoutWalletService implements IMongoPayoutWalletService {
-  async execute(input: PayoutWalletMutationInput, session: ClientSession): Promise<WalletDocument> {
-    const { wallet, changes, payoutId, amount, type, idempotencyKey, description } = input;
+  async execute(
+    input: PayoutWalletMutationInput,
+    session: ClientSession,
+  ): Promise<WalletDocument> {
+    const {
+      wallet,
+      changes,
+      payoutId,
+      amount,
+      type,
+      idempotencyKey,
+      description,
+    } = input;
 
     // ============================================
     // VALIDATE ACTIVE TRANSACTION
     // ============================================
 
     if (!session.inTransaction()) {
-      throw new Error("An active database transaction is required");
+      throw new Error(
+        "An active database transaction is required",
+      );
     }
 
     // ============================================
@@ -34,6 +53,8 @@ export class MongoPayoutWalletService implements IMongoPayoutWalletService {
 
     PayoutPolicy.validateAmount(amount);
 
+    const totalSpent = WalletPolicy.getTotalSpent(wallet);
+
     // ============================================
     // VALIDATE EXPECTED BALANCE CHANGES
     // ============================================
@@ -42,34 +63,54 @@ export class MongoPayoutWalletService implements IMongoPayoutWalletService {
 
     switch (type) {
       case WalletTransactionType.PAYOUT_RESERVATION:
-        expectedChanges = WalletPayoutPolicy.reserve(wallet, amount);
+        expectedChanges = WalletPayoutPolicy.reserve(
+          wallet,
+          amount,
+        );
 
         break;
 
       case WalletTransactionType.PAYOUT_RELEASE:
-        expectedChanges = WalletPayoutPolicy.release(wallet, amount);
+        expectedChanges = WalletPayoutPolicy.release(
+          wallet,
+          amount,
+        );
 
         break;
 
       case WalletTransactionType.PAYOUT_SETTLEMENT:
-        expectedChanges = WalletPayoutPolicy.settle(wallet, amount);
+        expectedChanges = WalletPayoutPolicy.settle(
+          wallet,
+          amount,
+        );
 
         break;
 
       default:
-        throw new Error("Unsupported payout wallet transaction");
+        throw new Error(
+          "Unsupported payout wallet transaction",
+        );
     }
 
     if (
-      changes.availableBalance !== expectedChanges.availableBalance ||
-      changes.pendingBalance !== expectedChanges.pendingBalance ||
-      changes.reservedBalance !== expectedChanges.reservedBalance ||
-      changes.totalWithdrawn !== expectedChanges.totalWithdrawn ||
-      changes.availableBalanceChange !== expectedChanges.availableBalanceChange ||
-      changes.pendingBalanceChange !== expectedChanges.pendingBalanceChange ||
-      changes.reservedBalanceChange !== expectedChanges.reservedBalanceChange
+      changes.availableBalance !==
+        expectedChanges.availableBalance ||
+      changes.pendingBalance !==
+        expectedChanges.pendingBalance ||
+      changes.reservedBalance !==
+        expectedChanges.reservedBalance ||
+      changes.totalWithdrawn !==
+        expectedChanges.totalWithdrawn ||
+      changes.availableBalanceChange !==
+        expectedChanges.availableBalanceChange ||
+      changes.pendingBalanceChange !==
+        expectedChanges.pendingBalanceChange ||
+      changes.reservedBalanceChange !==
+        expectedChanges.reservedBalanceChange
     ) {
-      throw new Error("Invalid payout wallet balance changes");
+      throw new Error(
+        "Invalid payout wallet balance changes",
+      );
     }
 
     // ============================================
@@ -95,6 +136,18 @@ export class MongoPayoutWalletService implements IMongoPayoutWalletService {
         totalReversed: wallet.totalReversed,
 
         totalWithdrawn: wallet.totalWithdrawn,
+
+        // Support existing wallets without totalSpent.
+        ...(totalSpent === 0
+          ? {
+              $or: [
+                { totalSpent: 0 },
+                { totalSpent: { $exists: false } },
+              ],
+            }
+          : {
+              totalSpent,
+            }),
       },
       {
         $set: {
@@ -105,18 +158,28 @@ export class MongoPayoutWalletService implements IMongoPayoutWalletService {
           reservedBalance: changes.reservedBalance,
 
           totalWithdrawn: changes.totalWithdrawn,
+
+          totalSpent,
         },
       },
       {
-        new: true,
+        returnDocument: "after",
+
         runValidators: true,
+
         session,
       },
     );
 
     if (!updatedWallet) {
-      throw new Error("Failed to update payout wallet balance");
+      throw new Error(
+        "Failed to update payout wallet balance",
+      );
     }
+
+    // ============================================
+    // VALIDATE UPDATED WALLET
+    // ============================================
 
     WalletPolicy.validate(updatedWallet);
 
@@ -135,17 +198,23 @@ export class MongoPayoutWalletService implements IMongoPayoutWalletService {
 
           amount,
 
-          availableBalanceChange: changes.availableBalanceChange,
+          availableBalanceChange:
+            changes.availableBalanceChange,
 
-          pendingBalanceChange: changes.pendingBalanceChange,
+          pendingBalanceChange:
+            changes.pendingBalanceChange,
 
-          reservedBalanceChange: changes.reservedBalanceChange,
+          reservedBalanceChange:
+            changes.reservedBalanceChange,
 
-          availableBalanceAfter: updatedWallet.availableBalance,
+          availableBalanceAfter:
+            updatedWallet.availableBalance,
 
-          pendingBalanceAfter: updatedWallet.pendingBalance,
+          pendingBalanceAfter:
+            updatedWallet.pendingBalance,
 
-          reservedBalanceAfter: updatedWallet.reservedBalance,
+          reservedBalanceAfter:
+            updatedWallet.reservedBalance,
 
           referenceId: payoutId,
 
