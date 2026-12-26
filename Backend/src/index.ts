@@ -14,6 +14,8 @@ import { initializeLiveSessionIndexes } from "./infrastructure/database/initiali
 
 import { initializePaymentIndexes } from "./infrastructure/database/initializePaymentIndexes";
 
+import { initializeStudentWalletIndexes } from "./infrastructure/database/initializeStudentWalletIndexes";
+
 import {
   liveSessionReservationExpirationWorker,
   liveSessionCheckoutRecoveryWorker,
@@ -45,19 +47,29 @@ const SHUTDOWN_TIMEOUT_MS = 30_000;
 // ============================================
 
 const startServer = async (): Promise<void> => {
-  // Connect to MongoDB.
+  // ============================================
+  // CONNECT TO MONGODB
+  // ============================================
+
   await connectDatabase();
 
   if (shutdownRequested) {
     return;
   }
 
-  // Verify critical database indexes.
+  // ============================================
+  // INITIALIZE PAYMENT INDEXES
+  // ============================================
+
   await initializePaymentIndexes();
 
   if (shutdownRequested) {
     return;
   }
+
+  // ============================================
+  // INITIALIZE LIVE SESSION INDEXES
+  // ============================================
 
   await initializeLiveSessionIndexes();
 
@@ -65,12 +77,28 @@ const startServer = async (): Promise<void> => {
     return;
   }
 
-  // Create the HTTP server.
+  // ============================================
+  // INITIALIZE STUDENT WALLET INDEXES
+  // ============================================
+
+  await initializeStudentWalletIndexes();
+
+  if (shutdownRequested) {
+    return;
+  }
+
+  // ============================================
+  // CREATE HTTP AND SOCKET.IO SERVER
+  // ============================================
+
   server = http.createServer(app);
 
   socketServer = createEducateSocketServer(server);
 
-  const listeningPromise = once(server, "listening");
+  const listeningPromise = once(
+    server,
+    "listening",
+  );
 
   server.listen(env.port);
 
@@ -80,9 +108,14 @@ const startServer = async (): Promise<void> => {
     return;
   }
 
-  logger.info(`EDUCATE server running on port ${env.port}`);
+  logger.info(
+    `EDUCATE server running on port ${env.port}`,
+  );
 
-  // Start background processing.
+  // ============================================
+  // START BACKGROUND WORKERS
+  // ============================================
+
   liveSessionReservationExpirationWorker.start();
 
   liveSessionCheckoutRecoveryWorker.start();
@@ -104,41 +137,51 @@ const closeHttpServer = async (): Promise<void> => {
       if (
         !(error instanceof Error) ||
         (error as NodeJS.ErrnoException).code !==
-          "ERR_SERVER_NOT_RUNNING"
+        "ERR_SERVER_NOT_RUNNING"
       ) {
         throw error;
       }
     } finally {
-      // Disconnect callbacks may have started asynchronous
-      // attendance writes. Wait before disconnecting MongoDB.
+      // Disconnect callbacks may have started
+      // asynchronous attendance writes.
+      // Wait before disconnecting MongoDB.
 
       await waitForPendingClassroomOperations();
     }
 
-    logger.info("Pending classroom operations completed");
+    logger.info(
+      "Pending classroom operations completed",
+    );
 
-    logger.info("Socket.IO and HTTP server closed");
+    logger.info(
+      "Socket.IO and HTTP server closed",
+    );
 
     return;
   }
 
   const activeServer = server;
 
-  if (!activeServer || !activeServer.listening) {
+  if (
+    !activeServer ||
+    !activeServer.listening
+  ) {
     return;
   }
 
-  await new Promise<void>((resolve, reject) => {
-    activeServer.close((error) => {
-      if (error) {
-        reject(error);
+  await new Promise<void>(
+    (resolve, reject) => {
+      activeServer.close((error) => {
+        if (error) {
+          reject(error);
 
-        return;
-      }
+          return;
+        }
 
-      resolve();
-    });
-  });
+        resolve();
+      });
+    },
+  );
 
   logger.info("HTTP server closed");
 };
@@ -149,6 +192,7 @@ const closeHttpServer = async (): Promise<void> => {
 
 const gracefulShutdown = (
   signal: string,
+
   exitCode = 0,
 ): Promise<void> => {
   if (shutdownPromise) {
@@ -163,13 +207,18 @@ const gracefulShutdown = (
     );
 
     const shutdownTimeout = setTimeout(() => {
-      logger.error("Graceful shutdown timed out");
+      logger.error(
+        "Graceful shutdown timed out",
+      );
 
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
 
     try {
-      // Wait for startup to finish or fail.
+      // ============================================
+      // WAIT FOR STARTUP TO FINISH OR FAIL
+      // ============================================
+
       if (startupPromise) {
         try {
           await startupPromise;
@@ -183,38 +232,57 @@ const gracefulShutdown = (
         }
       }
 
-      // Stop accepting HTTP requests and stop scheduling
-      // background batches.
-      const shutdownResults = await Promise.allSettled([
-        closeHttpServer(),
+      // ============================================
+      // STOP SERVER AND BACKGROUND WORKERS
+      // ============================================
 
-        liveSessionReservationExpirationWorker.stop(),
+      const shutdownResults =
+        await Promise.allSettled([
+          closeHttpServer(),
 
-        liveSessionCheckoutRecoveryWorker.stop(),
+          liveSessionReservationExpirationWorker.stop(),
 
-        liveSessionSettlementRecoveryWorker.stop(),
-      ]);
+          liveSessionCheckoutRecoveryWorker.stop(),
+
+          liveSessionSettlementRecoveryWorker.stop(),
+        ]);
 
       for (const result of shutdownResults) {
         if (result.status === "rejected") {
           exitCode = 1;
 
-          logger.error("Shutdown operation failed", {
-            error: result.reason,
-          });
+          logger.error(
+            "Shutdown operation failed",
+            {
+              error: result.reason,
+            },
+          );
         }
       }
 
-      // Disconnect only after pending operations have finished.
+      // ============================================
+      // DISCONNECT MONGODB
+      // ============================================
+
+      // Disconnect only after pending operations
+      // have finished.
+
       await disconnectDatabase();
 
-      logger.info("MongoDB connection closed");
+      logger.info(
+        "MongoDB connection closed",
+      );
 
-      logger.info("Graceful shutdown completed");
+      logger.info(
+        "Graceful shutdown completed",
+      );
     } catch (error: unknown) {
       exitCode = 1;
 
-      logger.error("Graceful shutdown failed", { error });
+      logger.error(
+        "Graceful shutdown failed",
+        { error },
+      );
     } finally {
       clearTimeout(shutdownTimeout);
 
@@ -243,8 +311,16 @@ process.on("SIGINT", () => {
 
 const startupPromise = startServer();
 
-void startupPromise.catch((error: unknown) => {
-  logger.error("Failed to start server", { error });
+void startupPromise.catch(
+  (error: unknown) => {
+    logger.error(
+      "Failed to start server",
+      { error },
+    );
 
-  void gracefulShutdown("STARTUP_FAILURE", 1);
-});
+    void gracefulShutdown(
+      "STARTUP_FAILURE",
+      1,
+    );
+  },
+);

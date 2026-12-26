@@ -153,6 +153,12 @@ export interface RouteDependencies {
     getAvailable: RouteController;
   };
 
+  studentWallet: {
+    getWallet: RouteController;
+
+    getTransactions: RouteController;
+  };
+
   teacherFinance: {
     getSummary: RouteController;
 
@@ -204,14 +210,14 @@ export interface RouteDependencies {
   };
 
   adminLiveSessionSettlements: {
-  getReviews: RouteController;
+    getReviews: RouteController;
 
-  getReviewDetails: RouteController;
+    getReviewDetails: RouteController;
 
-  approveSettlement: RouteController;
+    approveSettlement: RouteController;
 
-  rejectSettlement: RouteController;
-};
+    rejectSettlement: RouteController;
+  };
 
   publicLiveSessions: {
     getPublished: RouteController;
