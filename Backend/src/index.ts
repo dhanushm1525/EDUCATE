@@ -23,6 +23,8 @@ import {
 
 import { liveSessionSettlementRecoveryWorker } from "./infrastructure/DI/liveSessionSettlementRecoveryDependencies";
 
+import { studentWalletRechargeRecoveryWorker } from "./infrastructure/DI/studentWalletRechargeRecoveryDependencies";
+
 import { logger } from "./infrastructure/services/logger";
 
 import {
@@ -121,6 +123,8 @@ const startServer = async (): Promise<void> => {
   liveSessionCheckoutRecoveryWorker.start();
 
   liveSessionSettlementRecoveryWorker.start();
+
+  studentWalletRechargeRecoveryWorker.start();
 };
 
 // ============================================
@@ -245,6 +249,8 @@ const gracefulShutdown = (
           liveSessionCheckoutRecoveryWorker.stop(),
 
           liveSessionSettlementRecoveryWorker.stop(),
+
+          studentWalletRechargeRecoveryWorker.stop(),
         ]);
 
       for (const result of shutdownResults) {

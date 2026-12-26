@@ -157,6 +157,10 @@ export interface RouteDependencies {
     getWallet: RouteController;
 
     getTransactions: RouteController;
+
+    createRechargeOrder: RouteController;
+
+    verifyRecharge: RouteController;
   };
 
   teacherFinance: {

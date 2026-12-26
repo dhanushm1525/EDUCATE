@@ -10,6 +10,11 @@ import { UserRole } from "../../shared/enums/UserRole";
 
 import { getStudentWalletTransactionsSchema } from "../../shared/schema/studentWallet/studentWalletSchema";
 
+import {
+    createStudentWalletRechargeOrderSchema,
+    verifyStudentWalletRechargeSchema,
+} from "../../shared/schema/studentWallet/studentWalletRechargeSchema";
+
 // ============================================
 // STUDENT WALLET ROUTES
 // ============================================
@@ -67,6 +72,38 @@ export const createStudentWalletRoutes = (
 
         studentWallet.getTransactions.handle.bind(
             studentWallet.getTransactions,
+        ),
+    );
+
+    // ============================================
+    // CREATE WALLET RECHARGE ORDER
+    // ============================================
+
+    router.post(
+        "/recharges/order",
+
+        validate(
+            createStudentWalletRechargeOrderSchema,
+        ),
+
+        studentWallet.createRechargeOrder.handle.bind(
+            studentWallet.createRechargeOrder,
+        ),
+    );
+
+    // ============================================
+    // VERIFY WALLET RECHARGE PAYMENT
+    // ============================================
+
+    router.post(
+        "/recharges/verify",
+
+        validate(
+            verifyStudentWalletRechargeSchema,
+        ),
+
+        studentWallet.verifyRecharge.handle.bind(
+            studentWallet.verifyRecharge,
         ),
     );
 
