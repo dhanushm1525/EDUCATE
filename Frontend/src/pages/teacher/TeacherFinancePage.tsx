@@ -1,8 +1,13 @@
 import { useState } from "react";
 
-import { Wallet, RefreshCw } from "lucide-react";
+import { Wallet, RefreshCw, AlertCircle } from "lucide-react";
 
 import { useTeacherFinance } from "../../hooks/useTeacherFinance";
+import { useStudentWallet } from "../../hooks/useStudentWallet";
+import { useStudentWalletRecharge } from "../../hooks/useStudentWalletRecharge";
+
+import { useAuthStore } from "../../store/authStore";
+import { useToastStore } from "../../store/toastStore";
 
 import type { TeacherFinanceTab } from "../../hooks/useTeacherFinance";
 
@@ -14,26 +19,20 @@ import {
 } from "../../constants/finance";
 
 import FinanceTabs from "../../components/common/finance/FinanceTabs";
-
 import FinanceFilter from "../../components/common/finance/FinanceFilter";
-
 import FinanceContentState from "../../components/common/finance/FinanceContentState";
-
 import FinancePagination from "../../components/common/finance/FinancePagination";
 
 import FinanceEarningsTable from "../../components/common/finance/FinanceEarningsTable";
-
 import WalletTransactionsTable from "../../components/common/finance/WalletTransactionsTable";
-
 import PayoutRequestsTable from "../../components/common/finance/PayoutRequestsTable";
 
-import FinanceStatCard from "../../components/common/finance/FinanceStatCard";
-
 import TeacherFinanceOverview from "../../components/teacher/finance/TeacherFinanceOverview";
-
+import TeacherUnifiedWalletBalance from "../../components/teacher/finance/TeacherUnifiedWalletBalance";
 import WithdrawalModal from "../../components/teacher/finance/WithdrawalModal";
 
-import { formatMoney } from "../../utils/finance";
+import StudentWalletRechargeModal from "../../components/student/wallet/StudentWalletRechargeModal";
+import StudentWalletTransactionsTable from "../../components/student/wallet/StudentWalletTransactionsTable";
 
 // ============================================
 // FINANCE TABS
@@ -41,24 +40,20 @@ import { formatMoney } from "../../utils/finance";
 
 const FINANCE_TABS: {
   label: string;
-
   value: TeacherFinanceTab;
 }[] = [
   {
     label: "Overview",
     value: "overview",
   },
-
   {
     label: "Earnings",
     value: "earnings",
   },
-
   {
     label: "Wallet",
     value: "wallet",
   },
-
   {
     label: "Payouts",
     value: "payouts",
@@ -66,13 +61,33 @@ const FINANCE_TABS: {
 ];
 
 // ============================================
-// TEACHER FINANCE PAGE
+// WALLET HISTORY TYPE
 // ============================================
 
-export default function TeacherFinancePage() {
+type WalletHistoryType = "earnings" | "purchases";
+
+// ============================================
+// FINANCE CONTENT PROPS
+// ============================================
+
+interface TeacherFinanceContentProps {
+  userId: string;
+}
+
+// ============================================
+// TEACHER FINANCE CONTENT
+// ============================================
+
+function TeacherFinanceContent({ userId }: TeacherFinanceContentProps) {
   const finance = useTeacherFinance();
 
+  const studentWallet = useStudentWallet();
+
   const [isWithdrawalOpen, setIsWithdrawalOpen] = useState(false);
+
+  const [isRechargeOpen, setIsRechargeOpen] = useState(false);
+
+  const [walletHistoryType, setWalletHistoryType] = useState<WalletHistoryType>("earnings");
 
   const {
     activeTab,
@@ -101,16 +116,72 @@ export default function TeacherFinancePage() {
     refreshAll,
   } = finance;
 
+  // ============================================
+  // RECHARGE SUCCESS
+  // ============================================
+
+  const handleRechargeSuccess = () => {
+    studentWallet.resetTransactionsFilters();
+
+    studentWallet.refreshAll();
+
+    setWalletHistoryType("purchases");
+
+    setActiveTab("wallet");
+
+    setIsRechargeOpen(false);
+
+    useToastStore.getState().addToast("Wallet recharge completed successfully.", "success");
+  };
+
+  // ============================================
+  // RECHARGE HOOK
+  // ============================================
+
+  const recharge = useStudentWalletRecharge({
+    userId,
+    onSuccess: handleRechargeSuccess,
+  });
+
+  // ============================================
+  // BALANCE AND ACTION STATES
+  // ============================================
+
   const availableBalance = wallet.data?.availableBalance ?? 0;
 
-  const canWithdraw = !wallet.isLoading && !wallet.errorMessage && availableBalance > 0;
+  const canWithdraw =
+    !wallet.isLoading &&
+    !wallet.errorMessage &&
+    Number.isSafeInteger(availableBalance) &&
+    availableBalance > 0 &&
+    !isRechargeOpen &&
+    !recharge.isBusy;
+
+  const canRecharge =
+    !studentWallet.wallet.isLoading &&
+    !studentWallet.wallet.errorMessage &&
+    Boolean(studentWallet.wallet.data) &&
+    !isWithdrawalOpen &&
+    !recharge.isBusy;
 
   const isRefreshing =
     summary.isLoading ||
     wallet.isLoading ||
     earnings.isLoading ||
     transactions.isLoading ||
-    payouts.isLoading;
+    payouts.isLoading ||
+    studentWallet.wallet.isLoading ||
+    studentWallet.transactions.isLoading;
+
+  // ============================================
+  // REFRESH ALL FINANCIAL DATA
+  // ============================================
+
+  const handleRefreshAll = () => {
+    refreshAll();
+
+    studentWallet.refreshAll();
+  };
 
   // ============================================
   // WITHDRAWAL SUCCESS
@@ -123,12 +194,38 @@ export default function TeacherFinancePage() {
 
     setActiveTab("payouts");
 
-    refreshAll();
+    handleRefreshAll();
+  };
+
+  // ============================================
+  // OPEN WITHDRAWAL MODAL
+  // ============================================
+
+  const handleOpenWithdrawal = () => {
+    if (!canWithdraw) {
+      return;
+    }
+
+    setIsWithdrawalOpen(true);
+  };
+
+  // ============================================
+  // OPEN RECHARGE MODAL
+  // ============================================
+
+  const handleOpenRecharge = () => {
+    if (!canRecharge) {
+      return;
+    }
+
+    setIsRechargeOpen(true);
   };
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
+      {/* ============================================ */}
       {/* PAGE HEADER */}
+      {/* ============================================ */}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -142,41 +239,66 @@ export default function TeacherFinancePage() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-
-            disabled={isRefreshing || isWithdrawalOpen}
-
-            onClick={refreshAll}
-
+            disabled={isRefreshing || isWithdrawalOpen || isRechargeOpen || recharge.isBusy}
+            onClick={handleRefreshAll}
             className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
             Refresh
           </button>
 
-          <button
-            type="button"
-
-            disabled={!canWithdraw}
-
-            onClick={() => setIsWithdrawalOpen(true)}
-
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Wallet className="h-4 w-4" />
-            Request withdrawal
-          </button>
+          {activeTab !== "wallet" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("wallet")}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              <Wallet className="h-4 w-4" />
+              My Wallet
+            </button>
+          )}
         </div>
       </div>
 
+      {/* ============================================ */}
+      {/* PENDING RECHARGE NOTICE */}
+      {/* ============================================ */}
+
+      {recharge.hasPendingRecharge && !isRechargeOpen && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+
+            <div>
+              <p className="text-sm font-semibold text-amber-900">Pending wallet recharge</p>
+
+              <p className="mt-1 text-sm text-amber-700">
+                You have an unfinished recharge request. Continue the existing request to check its
+                payment status.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={recharge.isBusy || isWithdrawalOpen}
+            onClick={() => {
+              setActiveTab("wallet");
+
+              setIsRechargeOpen(true);
+            }}
+            className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          >
+            Continue recharge
+          </button>
+        </div>
+      )}
+
+      {/* ============================================ */}
       {/* FINANCE TABS */}
+      {/* ============================================ */}
 
-      <FinanceTabs
-        tabs={FINANCE_TABS}
-
-        activeTab={activeTab}
-
-        onTabChange={setActiveTab}
-      />
+      <FinanceTabs tabs={FINANCE_TABS} activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* ============================================ */}
       {/* OVERVIEW TAB */}
@@ -185,17 +307,11 @@ export default function TeacherFinancePage() {
       {activeTab === "overview" && (
         <FinanceContentState
           isLoading={summary.isLoading || wallet.isLoading}
-
           errorMessage={summary.errorMessage || wallet.errorMessage}
-
-          onRetry={refreshAll}
+          onRetry={handleRefreshAll}
         >
           {summary.data && wallet.data && (
-            <TeacherFinanceOverview
-              summary={summary.data}
-
-              wallet={wallet.data}
-            />
+            <TeacherFinanceOverview summary={summary.data} wallet={wallet.data} />
           )}
         </FinanceContentState>
       )}
@@ -218,21 +334,15 @@ export default function TeacherFinancePage() {
             <div className="flex flex-wrap gap-3">
               <FinanceFilter
                 label="Revenue source"
-
                 value={earningsQuery.sourceType}
-
                 options={REVENUE_SOURCE_OPTIONS}
-
                 onChange={setEarningsSource}
               />
 
               <FinanceFilter
                 label="Status"
-
                 value={earningsQuery.status}
-
                 options={EARNING_STATUS_OPTIONS}
-
                 onChange={setEarningsStatus}
               />
             </div>
@@ -240,15 +350,10 @@ export default function TeacherFinancePage() {
 
           <FinanceContentState
             isLoading={earnings.isLoading}
-
             errorMessage={earnings.errorMessage}
-
             isEmpty={earnings.data?.earnings.length === 0}
-
             emptyTitle="No earnings found"
-
-            emptyDescription="Your earnings will appear here when learners purchase your courses."
-
+            emptyDescription="Your earnings will appear here when learners purchase your courses or live sessions."
             onRetry={earnings.refresh}
           >
             {earnings.data && <FinanceEarningsTable earnings={earnings.data.earnings} />}
@@ -257,7 +362,6 @@ export default function TeacherFinancePage() {
           {earnings.data && (
             <FinancePagination
               pagination={earnings.data.pagination}
-
               onPageChange={setEarningsPage}
             />
           )}
@@ -265,105 +369,125 @@ export default function TeacherFinancePage() {
       )}
 
       {/* ============================================ */}
-      {/* WALLET TAB */}
+      {/* UNIFIED WALLET TAB */}
       {/* ============================================ */}
 
       {activeTab === "wallet" && (
         <div className="space-y-6">
+          {/* UNIFIED WALLET BALANCE */}
+
           <FinanceContentState
-            isLoading={wallet.isLoading}
-
-            errorMessage={wallet.errorMessage}
-
-            onRetry={wallet.refresh}
+            isLoading={wallet.isLoading || studentWallet.wallet.isLoading}
+            errorMessage={wallet.errorMessage || studentWallet.wallet.errorMessage}
+            onRetry={handleRefreshAll}
           >
-            {wallet.data && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <FinanceStatCard
-                  label="Available"
-
-                  value={formatMoney(wallet.data.availableBalance)}
-
-                  icon={Wallet}
-
-                  variant="green"
-                />
-
-                <FinanceStatCard
-                  label="Pending"
-
-                  value={formatMoney(wallet.data.pendingBalance)}
-
-                  icon={Wallet}
-
-                  variant="amber"
-                />
-
-                <FinanceStatCard
-                  label="Reserved"
-
-                  value={formatMoney(wallet.data.reservedBalance)}
-
-                  icon={Wallet}
-
-                  variant="amber"
-                />
-
-                <FinanceStatCard
-                  label="Withdrawn"
-
-                  value={formatMoney(wallet.data.totalWithdrawn)}
-
-                  icon={Wallet}
-
-                  variant="slate"
-                />
-              </div>
+            {wallet.data && studentWallet.wallet.data && (
+              <TeacherUnifiedWalletBalance
+                earningsWallet={wallet.data}
+                learnerWallet={studentWallet.wallet.data}
+                onRecharge={handleOpenRecharge}
+                onWithdraw={handleOpenWithdrawal}
+                isRechargeDisabled={!canRecharge}
+                isWithdrawalDisabled={!canWithdraw}
+              />
             )}
           </FinanceContentState>
 
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div className="flex flex-wrap items-end justify-between gap-4 p-5">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">Wallet transactions</h2>
+          {/* ============================================ */}
+          {/* WALLET TRANSACTION HISTORY FILTER */}
+          {/* ============================================ */}
 
-                <p className="mt-1 text-sm text-gray-500">View all movements in your wallet.</p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-lg font-semibold text-gray-900">Transaction history</h2>
+
+              <div className="inline-flex flex-wrap gap-1 rounded-xl border border-gray-200 bg-gray-100 p-1">
+                <button
+                  type="button"
+                  aria-pressed={walletHistoryType === "earnings"}
+                  onClick={() => setWalletHistoryType("earnings")}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                    walletHistoryType === "earnings"
+                      ? "bg-white text-blue-600 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Earnings &amp; withdrawals
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={walletHistoryType === "purchases"}
+                  onClick={() => setWalletHistoryType("purchases")}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                    walletHistoryType === "purchases"
+                      ? "bg-white text-blue-600 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Recharges &amp; purchases
+                </button>
               </div>
-
-              <FinanceFilter
-                label="Transaction type"
-
-                value={transactionsQuery.type}
-
-                options={WALLET_TRANSACTION_OPTIONS}
-
-                onChange={setTransactionsType}
-              />
             </div>
 
-            <FinanceContentState
-              isLoading={transactions.isLoading}
+            {/* ============================================ */}
+            {/* EARNINGS TRANSACTIONS */}
+            {/* ============================================ */}
 
-              errorMessage={transactions.errorMessage}
+            {walletHistoryType === "earnings" && (
+              <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="flex flex-wrap items-end justify-between gap-4 p-5">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Earnings transactions</h3>
 
-              isEmpty={transactions.data?.transactions.length === 0}
+                    <p className="mt-1 text-sm text-gray-500">
+                      Earnings, releases, reversals and withdrawals.
+                    </p>
+                  </div>
 
-              emptyTitle="No wallet transactions"
+                  <FinanceFilter
+                    label="Transaction type"
+                    value={transactionsQuery.type}
+                    options={WALLET_TRANSACTION_OPTIONS}
+                    onChange={setTransactionsType}
+                  />
+                </div>
 
-              emptyDescription="Your wallet activity will appear here."
+                <FinanceContentState
+                  isLoading={transactions.isLoading}
+                  errorMessage={transactions.errorMessage}
+                  isEmpty={transactions.data?.transactions.length === 0}
+                  emptyTitle="No transactions"
+                  emptyDescription="Your earnings and withdrawal transactions will appear here."
+                  onRetry={transactions.refresh}
+                >
+                  {transactions.data && (
+                    <WalletTransactionsTable transactions={transactions.data.transactions} />
+                  )}
+                </FinanceContentState>
 
-              onRetry={transactions.refresh}
-            >
-              {transactions.data && (
-                <WalletTransactionsTable transactions={transactions.data.transactions} />
-              )}
-            </FinanceContentState>
+                {transactions.data && (
+                  <FinancePagination
+                    pagination={transactions.data.pagination}
+                    onPageChange={setTransactionsPage}
+                  />
+                )}
+              </div>
+            )}
 
-            {transactions.data && (
-              <FinancePagination
-                pagination={transactions.data.pagination}
+            {/* ============================================ */}
+            {/* RECHARGE AND PURCHASE TRANSACTIONS */}
+            {/* ============================================ */}
 
-                onPageChange={setTransactionsPage}
+            {walletHistoryType === "purchases" && (
+              <StudentWalletTransactionsTable
+                result={studentWallet.transactions.data}
+                isLoading={studentWallet.transactions.isLoading}
+                errorMessage={studentWallet.transactions.errorMessage}
+                selectedType={studentWallet.transactionsQuery.type}
+                onTypeChange={studentWallet.setTransactionsType}
+                onPageChange={studentWallet.setTransactionsPage}
+                onRetry={studentWallet.transactions.refresh}
               />
             )}
           </div>
@@ -387,37 +511,25 @@ export default function TeacherFinancePage() {
 
             <FinanceFilter
               label="Payout status"
-
               value={payoutsQuery.status}
-
               options={PAYOUT_STATUS_OPTIONS}
-
               onChange={setPayoutsStatus}
             />
           </div>
 
           <FinanceContentState
             isLoading={payouts.isLoading}
-
             errorMessage={payouts.errorMessage}
-
             isEmpty={payouts.data?.payouts.length === 0}
-
             emptyTitle="No withdrawal requests"
-
             emptyDescription="Your withdrawal requests will appear here."
-
             onRetry={payouts.refresh}
           >
             {payouts.data && <PayoutRequestsTable payouts={payouts.data.payouts} />}
           </FinanceContentState>
 
           {payouts.data && (
-            <FinancePagination
-              pagination={payouts.data.pagination}
-
-              onPageChange={setPayoutsPage}
-            />
+            <FinancePagination pagination={payouts.data.pagination} onPageChange={setPayoutsPage} />
           )}
         </div>
       )}
@@ -429,12 +541,39 @@ export default function TeacherFinancePage() {
       {isWithdrawalOpen && (
         <WithdrawalModal
           availableBalance={availableBalance}
-
           onClose={() => setIsWithdrawalOpen(false)}
-
           onSuccess={handleWithdrawalSuccess}
+        />
+      )}
+
+      {/* ============================================ */}
+      {/* RECHARGE MODAL */}
+      {/* ============================================ */}
+
+      {isRechargeOpen && (
+        <StudentWalletRechargeModal
+          recharge={recharge}
+          onClose={() => {
+            if (!recharge.isBusy) {
+              setIsRechargeOpen(false);
+            }
+          }}
         />
       )}
     </div>
   );
+}
+
+// ============================================
+// TEACHER FINANCE PAGE
+// ============================================
+
+export default function TeacherFinancePage() {
+  const user = useAuthStore((state) => state.user);
+
+  if (!user) {
+    return null;
+  }
+
+  return <TeacherFinanceContent key={user.id} userId={user.id} />;
 }

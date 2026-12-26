@@ -216,6 +216,21 @@ export const API_ROUTES = {
     getAvailable: (courseId: string) => `/coupons/courses/${courseId}/available`,
   },
 
+
+  // ============================================
+  // STUDENT WALLET
+  // ============================================
+
+  studentWallet: {
+    getWallet: "/student-wallet",
+
+    getTransactions: "/student-wallet/transactions",
+
+    createRechargeOrder: "/student-wallet/recharges/order",
+
+    verifyRecharge: "/student-wallet/recharges/verify",
+  },
+
   // ============================================
   // TEACHER FINANCE
   // ============================================

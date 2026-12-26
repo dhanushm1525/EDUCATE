@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Link, NavLink } from "react-router-dom";
 
-import { LogOut, GraduationCap, Heart, Video } from "lucide-react";
+import { LogOut, GraduationCap, Heart, Video, Wallet } from "lucide-react";
 
 import { useLogout } from "../../hooks/useLogout";
 
@@ -132,6 +132,17 @@ export function StudentNavbar() {
                 <span className="inline-flex items-center gap-1.5">
                   <Heart size={16} />
                   Wishlist
+                </span>
+              </NavLink>
+
+              {/* ============================================
+                  STUDENT WALLET
+              ============================================ */}
+
+              <NavLink to="/student/wallet" className={navLinkClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Wallet size={16} />
+                  Wallet
                 </span>
               </NavLink>
 

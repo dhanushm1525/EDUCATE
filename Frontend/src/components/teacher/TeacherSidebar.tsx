@@ -26,105 +26,79 @@ import { useLogout } from "../../hooks/useLogout";
 const menuItems = [
   {
     name: "Dashboard",
-
     path: "/teacher",
-
     icon: LayoutDashboard,
   },
 
   {
     name: "My Courses",
-
     path: "/teacher/courses",
-
     icon: BookOpen,
   },
 
   {
     name: "Explore Courses",
-
     path: "/teacher/explore-courses",
-
     icon: Search,
   },
 
   {
     name: "My Learning",
-
     path: "/teacher/my-learning",
-
     icon: GraduationCap,
   },
 
   {
     name: "Wishlist",
-
     path: "/teacher/wishlist",
-
     icon: Heart,
   },
 
   {
     name: "Create Course",
-
     path: "/teacher/courses/create",
-
     icon: PlusCircle,
   },
 
   {
     name: "Assignments",
-
     path: "/teacher/assignments",
-
     icon: FileText,
   },
 
   {
     name: "Written Assignments",
-
     path: "/teacher/written-assignments",
-
     icon: ClipboardList,
   },
 
   {
     name: "Q&A",
-
     path: "/teacher/questions",
-
     icon: MessageSquare,
   },
 
   {
     name: "Live Sessions",
-
     path: "/teacher/live-sessions",
-
     icon: Video,
   },
 
   {
     name: "Explore Live Sessions",
-
     path: "/teacher/explore-live-sessions",
-
     icon: Search,
   },
 
   {
     name: "My Live Sessions",
-
     path: "/teacher/my-live-sessions",
-
     icon: CalendarCheck,
   },
 
   {
     name: "My Finance",
-
     path: "/teacher/finance",
-
     icon: Wallet,
   },
 ];

@@ -25,6 +25,7 @@ import StudentCoursesPage from "../../pages/student/StudentCoursesPage";
 import StudentLearningPage from "../../pages/student/StudentLearningPage";
 import BecomeTeacherPage from "../../pages/student/BecomeTeacherPage";
 import StudentWishlistPage from "../../pages/student/StudentWishlistPage";
+import StudentWalletPage from "../../pages/student/StudentWalletPage";
 
 // ============================================
 // TEACHER PAGES
@@ -168,8 +169,14 @@ export function AppRouter() {
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
 
         {/* ============================================
-    STUDENT LIVE CLASSROOM
-============================================ */}
+            STUDENT WALLET
+        ============================================ */}
+
+        <Route path="/student/wallet" element={<StudentWalletPage role="student" />} />
+
+        {/* ============================================
+            STUDENT LIVE CLASSROOM
+        ============================================ */}
 
         <Route
           path="/student/my-live-sessions/classroom/:liveSessionId"
@@ -177,8 +184,8 @@ export function AppRouter() {
         />
 
         {/* ============================================
-    STUDENT REFUNDS
-============================================ */}
+            STUDENT REFUNDS
+        ============================================ */}
 
         <Route path="/student/refunds" element={<MyRefundsPage role="student" />} />
 
@@ -213,8 +220,8 @@ export function AppRouter() {
         <Route path="/teacher" element={<TeacherDashboard />} />
 
         {/* ============================================
-    TEACHER HOST CLASSROOM
-============================================ */}
+            TEACHER HOST CLASSROOM
+        ============================================ */}
 
         <Route
           path="/teacher/live-sessions/:liveSessionId/classroom"
@@ -222,8 +229,8 @@ export function AppRouter() {
         />
 
         {/* ============================================
-    TEACHER PARTICIPANT CLASSROOM
-============================================ */}
+            TEACHER PARTICIPANT CLASSROOM
+        ============================================ */}
 
         <Route
           path="/teacher/my-live-sessions/classroom/:liveSessionId"
@@ -231,8 +238,8 @@ export function AppRouter() {
         />
 
         {/* ============================================
-    TEACHER REFUNDS
-============================================ */}
+            TEACHER REFUNDS
+        ============================================ */}
 
         <Route path="/teacher/refunds" element={<MyRefundsPage role="teacher" />} />
 
@@ -360,7 +367,7 @@ export function AppRouter() {
         />
 
         {/* ============================================
-            TEACHER FINANCE
+            TEACHER FINANCE AND UNIFIED WALLET
         ============================================ */}
 
         <Route
@@ -404,7 +411,9 @@ export function AppRouter() {
 
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
 
-          {/* ADMIN LIVE SESSION SETTLEMENT REVIEWS */}
+          {/* ============================================
+              ADMIN LIVE SESSION SETTLEMENT REVIEWS
+          ============================================ */}
 
           <Route
             path="/admin/live-sessions/settlement-reviews"
