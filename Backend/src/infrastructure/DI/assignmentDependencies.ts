@@ -37,6 +37,8 @@ import { GetAssignmentByLessonUseCase } from "../../application/use-cases/assing
 
 import { GetAssignmentByLessonController } from "../../presentation/controllers/assingment/GetAssignmentByLessonController";
 
+import { certificateIssuanceService } from "./courseProgressDependencies";
+
 import {
   enrollmentRepository,
   assignmentSubmissionRepository,
@@ -105,8 +107,8 @@ const submitAssignmentUseCase = new SubmitAssignmentUseCase(
   enrollmentRepository,
   assignmentSubmissionRepository,
   courseProgressRepository,
+  certificateIssuanceService,
 );
-
 const getAssignmentResultsUseCase = new GetAssignmentResultsUseCase(
   assignmentRepository,
   assignmentSubmissionRepository,

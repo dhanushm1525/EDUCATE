@@ -253,4 +253,18 @@ export interface RouteDependencies {
 
     refreshLiveSessionRefund: RouteController;
   };
+
+  // ============================================
+  // CERTIFICATES
+  // ============================================
+
+  certificates: {
+    getMine: RouteController;
+
+    verify: RouteController;
+
+    download: RouteController;
+
+    revoke: RouteController;
+  };
 }

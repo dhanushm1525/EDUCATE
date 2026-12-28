@@ -31,6 +31,9 @@ export const env = {
 
   clientUrl: process.env.CLIENT_URL ?? "http://localhost:5173",
 
+  certificateFontPath:
+    process.env.CERTIFICATE_FONT_PATH?.trim() || undefined,
+
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET!,
 
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? "15m",
@@ -50,6 +53,7 @@ export const env = {
   emailVerificationOtpExpiresInMs: Number(
     process.env.EMAIL_VERIFICATION_OTP_EXPIRES_IN_MS ?? 600000,
   ),
+
   passwordResetOtpExpiresInMs: Number(process.env.PASSWORD_RESET_OTP_EXPIRES_IN_MS),
 
   awsRegion: process.env.AWS_REGION!,

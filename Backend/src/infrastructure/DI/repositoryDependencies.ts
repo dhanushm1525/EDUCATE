@@ -27,6 +27,7 @@ import { MongoRefundRepository } from "../repositories/MongoRefundRepository";
 import { MongoLiveSessionCheckoutIntentRepository } from "../repositories/MongoLiveSessionCheckoutIntentRepository";
 
 import { MongoLiveSessionScheduleGuard } from "../services/MongoLiveSessionScheduleGuard";
+import { MongoCertificateRepository } from "../repositories/MongoCertificateRepository";
 
 // ============================================
 // USER & COURSE REPOSITORIES
@@ -100,3 +101,7 @@ export const liveSessionCheckoutIntentRepository = new MongoLiveSessionCheckoutI
 // ============================================
 
 export const refundRepository = new MongoRefundRepository();
+
+
+
+export const certificateRepository = new MongoCertificateRepository();

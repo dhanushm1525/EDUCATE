@@ -199,39 +199,71 @@ export default function StudentLearningPage({ isTeacher = false }: StudentLearni
   };
 
   const handleVideoProgress = async (lessonId: string, percentage: number) => {
-    if (!courseId || !lessonId) return;
-
-    const now = Date.now();
-    const lastSavedAt = lastVideoSaveTimeRef.current.get(lessonId) ?? 0;
-
-    if (now - lastSavedAt >= 10_000) {
-      lastVideoSaveTimeRef.current.set(lessonId, now);
-
-      try {
-        await courseProgressService.saveVideoProgress(courseId, lessonId, percentage);
-      } catch (error) {
-        console.error("Unable to save video progress:", error);
-      }
-    }
-
     if (
-      percentage < 90 ||
-      completingLessonsRef.current.has(lessonId) ||
-      completedLessonIds.includes(lessonId)
+      !courseId ||
+      !lessonId ||
+      !Number.isFinite(percentage) ||
+      percentage < 0 ||
+      percentage > 100
     ) {
       return;
     }
 
-    completingLessonsRef.current.add(lessonId);
+    if (completedLessonIds.includes(lessonId) || completingLessonsRef.current.has(lessonId)) {
+      return;
+    }
+
+    const VIDEO_COMPLETION_THRESHOLD = 90;
+
+    const VIDEO_PROGRESS_SAVE_INTERVAL = 10_000;
+
+    const now = Date.now();
+
+    // ============================================
+    // COMPLETE VIDEO LESSON
+    // ============================================
+
+    if (percentage >= VIDEO_COMPLETION_THRESHOLD) {
+      completingLessonsRef.current.add(lessonId);
+
+      try {
+        // Always persist the latest watch percentage
+        // before requesting lesson completion.
+
+        await courseProgressService.saveVideoProgress(courseId, lessonId, percentage);
+
+        lastVideoSaveTimeRef.current.set(lessonId, Date.now());
+
+        await courseProgressService.completeLesson(courseId, lessonId);
+
+        await refreshCourseProgress();
+      } catch (error) {
+        console.error("Unable to complete video lesson:", error);
+
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        completingLessonsRef.current.delete(lessonId);
+      }
+
+      return;
+    }
+
+    // ============================================
+    // SAVE NORMAL VIDEO PROGRESS
+    // ============================================
+
+    const lastSavedAt = lastVideoSaveTimeRef.current.get(lessonId) ?? 0;
+
+    if (now - lastSavedAt < VIDEO_PROGRESS_SAVE_INTERVAL) {
+      return;
+    }
+
+    lastVideoSaveTimeRef.current.set(lessonId, now);
 
     try {
-      await courseProgressService.completeLesson(courseId, lessonId);
-      await refreshCourseProgress();
+      await courseProgressService.saveVideoProgress(courseId, lessonId, percentage);
     } catch (error) {
-      console.error("Unable to complete video lesson:", error);
-      setErrorMessage(getApiErrorMessage(error));
-    } finally {
-      completingLessonsRef.current.delete(lessonId);
+      console.error("Unable to save video progress:", error);
     }
   };
 

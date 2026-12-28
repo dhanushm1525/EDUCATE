@@ -16,6 +16,8 @@ import { ICourseProgressRepository } from "../../../domain/repositories/courseRe
 import { ReviewWrittenAssignmentSubmissionDTO } from "../../dtos/writtenAssignment/ReviewWrittenAssignmentSubmissionDTO";
 import { IReviewWrittenAssignmentSubmissionUseCase } from "../../interfaces/writtenAssignment/IReviewWrittenAssignmentSubmissionUseCase";
 
+import { CertificateIssuanceService } from "../../services/CertificateIssuanceService";
+
 import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
@@ -28,7 +30,12 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
     private readonly _courseRepository: ICourseRepository,
     private readonly _enrollmentRepository: IEnrollmentRepository,
     private readonly _progressRepository: ICourseProgressRepository,
-  ) {}
+
+    private readonly _certificateIssuanceService: Pick<
+      CertificateIssuanceService,
+      "tryIssueIfEligible"
+    >,
+  ) { }
 
   async execute(
     submissionId: string,
@@ -39,7 +46,10 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
     const submission = await this._submissionRepository.findById(submissionId);
 
     if (!submission) {
-      throw new AppError("Written assignment submission not found", HttpStatusCode.NOT_FOUND);
+      throw new AppError(
+        "Written assignment submission not found",
+        HttpStatusCode.NOT_FOUND,
+      );
     }
 
     if (!submission.submissionId) {
@@ -93,16 +103,23 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
       );
     }
 
-    // 6. Handle retry of an already approved submission.
-    // The original marks and feedback remain unchanged.
-    // This path only repairs a potentially failed progress update.
+    // ============================================
+    // HANDLE ALREADY APPROVED SUBMISSION
+    // ============================================
+
     if (submission.status === WrittenAssignmentSubmissionStatus.APPROVED) {
       if (dto.decision !== WrittenAssignmentSubmissionStatus.APPROVED) {
-        throw new AppError("An approved submission cannot be changed", HttpStatusCode.CONFLICT);
+        throw new AppError(
+          "An approved submission cannot be changed",
+          HttpStatusCode.CONFLICT,
+        );
       }
 
       if (assignment.isRequired !== false) {
-        const enrollmentId = await this.getActiveEnrollmentId(submission.userId, chapter.courseId);
+        const enrollmentId = await this.getActiveEnrollmentId(
+          submission.userId,
+          chapter.courseId,
+        );
 
         await this._progressRepository.recordWrittenAssignmentCompletion(
           enrollmentId,
@@ -111,6 +128,13 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
           submission.writtenAssignmentId,
           submission.submissionId,
           submission.reviewedAt ?? new Date(),
+        );
+
+        // Retry certificate issuance if eligible.
+
+        await this._certificateIssuanceService.tryIssueIfEligible(
+          submission.userId,
+          chapter.courseId,
         );
       }
 
@@ -142,7 +166,10 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
     }
 
     // 9. Validate feedback.
-    if (typeof dto.teacherFeedback !== "string" || dto.teacherFeedback.length > 2000) {
+    if (
+      typeof dto.teacherFeedback !== "string" ||
+      dto.teacherFeedback.length > 2000
+    ) {
       throw new AppError(
         "Teacher feedback cannot exceed 2000 characters",
         HttpStatusCode.BAD_REQUEST,
@@ -151,7 +178,10 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
 
     const teacherFeedback = dto.teacherFeedback.trim();
 
-    if (dto.decision === WrittenAssignmentSubmissionStatus.NEEDS_REVISION && !teacherFeedback) {
+    if (
+      dto.decision === WrittenAssignmentSubmissionStatus.NEEDS_REVISION &&
+      !teacherFeedback
+    ) {
       throw new AppError(
         "Feedback is required when requesting a revision",
         HttpStatusCode.BAD_REQUEST,
@@ -159,15 +189,16 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
     }
 
     // 10. Verify active enrollment before approving a required assignment.
-    // This prevents approval from succeeding when progress cannot be recorded
-    // because the learner no longer has an active enrollment.
     let enrollmentId: string | null = null;
 
     if (
       dto.decision === WrittenAssignmentSubmissionStatus.APPROVED &&
       assignment.isRequired !== false
     ) {
-      enrollmentId = await this.getActiveEnrollmentId(submission.userId, chapter.courseId);
+      enrollmentId = await this.getActiveEnrollmentId(
+        submission.userId,
+        chapter.courseId,
+      );
     }
 
     // 11. Perform a concurrency-safe review update.
@@ -190,8 +221,14 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
       );
     }
 
-    // 12. Record course progress only after successful approval.
-    if (dto.decision === WrittenAssignmentSubmissionStatus.APPROVED && enrollmentId) {
+    // ============================================
+    // RECORD APPROVED ASSIGNMENT COMPLETION
+    // ============================================
+
+    if (
+      dto.decision === WrittenAssignmentSubmissionStatus.APPROVED &&
+      enrollmentId
+    ) {
       await this._progressRepository.recordWrittenAssignmentCompletion(
         enrollmentId,
         submission.userId,
@@ -200,15 +237,39 @@ export class ReviewWrittenAssignmentSubmissionUseCase implements IReviewWrittenA
         submission.submissionId,
         reviewedSubmission.reviewedAt ?? new Date(),
       );
+
+      // ============================================
+      // ISSUE CERTIFICATE IF ELIGIBLE
+      // ============================================
+
+      await this._certificateIssuanceService.tryIssueIfEligible(
+        submission.userId,
+        chapter.courseId,
+      );
     }
 
     return reviewedSubmission;
   }
 
-  private async getActiveEnrollmentId(userId: string, courseId: string): Promise<string> {
-    const enrollment = await this._enrollmentRepository.findByUserAndCourse(userId, courseId);
+  // ============================================
+  // GET ACTIVE ENROLLMENT ID
+  // ============================================
 
-    if (!enrollment || enrollment.status !== EnrollmentStatus.ACTIVE || !enrollment.enrollmentId) {
+  private async getActiveEnrollmentId(
+    userId: string,
+    courseId: string,
+  ): Promise<string> {
+    const enrollment =
+      await this._enrollmentRepository.findByUserAndCourse(
+        userId,
+        courseId,
+      );
+
+    if (
+      !enrollment ||
+      enrollment.status !== EnrollmentStatus.ACTIVE ||
+      !enrollment.enrollmentId
+    ) {
       throw new AppError(
         "The learner must have an active enrollment to complete this assignment",
         HttpStatusCode.FORBIDDEN,

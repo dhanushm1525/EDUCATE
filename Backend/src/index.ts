@@ -16,6 +16,8 @@ import { initializePaymentIndexes } from "./infrastructure/database/initializePa
 
 import { initializeStudentWalletIndexes } from "./infrastructure/database/initializeStudentWalletIndexes";
 
+import { CertificateModel } from "./infrastructure/database/models/CertificateModel";
+
 import {
   liveSessionReservationExpirationWorker,
   liveSessionCheckoutRecoveryWorker,
@@ -90,6 +92,18 @@ const startServer = async (): Promise<void> => {
   }
 
   // ============================================
+  // INITIALIZE CERTIFICATE INDEXES
+  // ============================================
+
+  await CertificateModel.createIndexes();
+
+  logger.info("Certificate indexes initialized successfully");
+
+  if (shutdownRequested) {
+    return;
+  }
+
+  // ============================================
   // CREATE HTTP AND SOCKET.IO SERVER
   // ============================================
 
@@ -119,11 +133,8 @@ const startServer = async (): Promise<void> => {
   // ============================================
 
   liveSessionReservationExpirationWorker.start();
-
   liveSessionCheckoutRecoveryWorker.start();
-
   liveSessionSettlementRecoveryWorker.start();
-
   studentWalletRechargeRecoveryWorker.start();
 };
 
@@ -178,7 +189,6 @@ const closeHttpServer = async (): Promise<void> => {
       activeServer.close((error) => {
         if (error) {
           reject(error);
-
           return;
         }
 
@@ -196,7 +206,6 @@ const closeHttpServer = async (): Promise<void> => {
 
 const gracefulShutdown = (
   signal: string,
-
   exitCode = 0,
 ): Promise<void> => {
   if (shutdownPromise) {
@@ -269,9 +278,6 @@ const gracefulShutdown = (
       // ============================================
       // DISCONNECT MONGODB
       // ============================================
-
-      // Disconnect only after pending operations
-      // have finished.
 
       await disconnectDatabase();
 

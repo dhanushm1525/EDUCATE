@@ -27,6 +27,7 @@ import { createTeacherLiveSessionRoutes } from "./teacherLiveSessionRoutes";
 import { createPublicLiveSessionRoutes } from "./publicLiveSessionRoutes";
 import { createLiveSessionBookingRoutes } from "./liveSessionBookingRoutes";
 import { createAdminLiveSessionSettlementRoutes } from "./adminLiveSessionSettlementRoutes";
+import { createCertificateRoutes } from "./certificateRoutes";
 import { createRefundRoutes } from "./refundRoutes";
 
 // ============================================
@@ -212,6 +213,12 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   // ============================================
 
   router.use("/refunds", createRefundRoutes(dependencies));
+
+  // ============================================
+  // CERTIFICATE ROUTES
+  // ============================================
+
+  router.use("/certificates", createCertificateRoutes(dependencies),);
 
   return router;
 };

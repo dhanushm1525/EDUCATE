@@ -13,6 +13,7 @@ import {
   Heart,
   Video,
   CalendarCheck,
+  Award,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -46,6 +47,12 @@ const menuItems = [
     name: "My Learning",
     path: "/teacher/my-learning",
     icon: GraduationCap,
+  },
+
+  {
+    name: "My Certificates",
+    path: "/teacher/certificates",
+    icon: Award,
   },
 
   {

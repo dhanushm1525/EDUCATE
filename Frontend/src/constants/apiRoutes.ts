@@ -360,4 +360,18 @@ export const API_ROUTES = {
       `/refunds/${refundId}/refresh`,
   },
 
+
+  certificates: {
+  getMine: "/certificates/me",
+
+  verify: (verificationId: string) =>
+    `/certificates/verify/${encodeURIComponent(verificationId)}`,
+
+  download: (verificationId: string) =>
+    `/certificates/${encodeURIComponent(verificationId)}/download`,
+
+  revoke: (verificationId: string) =>
+    `/certificates/${encodeURIComponent(verificationId)}/revoke`,
+},
+
 } as const;
