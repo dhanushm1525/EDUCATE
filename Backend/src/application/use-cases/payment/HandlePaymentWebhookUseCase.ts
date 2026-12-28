@@ -22,11 +22,14 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 export class HandlePaymentWebhookUseCase
   implements IHandlePaymentWebhookUseCase {
   constructor(
-    private readonly _paymentRepository: IPaymentRepository,
+    private readonly _paymentRepository:
+      IPaymentRepository,
 
-    private readonly _webhookVerifier: IPaymentWebhookVerifier,
+    private readonly _webhookVerifier:
+      IPaymentWebhookVerifier,
 
-    private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
+    private readonly _paidEnrollmentTransaction:
+      IPaidEnrollmentTransaction,
   ) { }
 
   async execute(
@@ -151,7 +154,8 @@ export class HandlePaymentWebhookUseCase
     // ============================================
 
     if (
-      payment.sourceType !== RevenueSourceType.COURSE
+      payment.sourceType !==
+      RevenueSourceType.COURSE
     ) {
       throw new AppError(
         "Payment source completion is not implemented",
@@ -164,7 +168,8 @@ export class HandlePaymentWebhookUseCase
     // ============================================
 
     if (
-      payment.paymentMethod === PaymentMethod.WALLET
+      payment.paymentMethod ===
+      PaymentMethod.WALLET
     ) {
       throw new AppError(
         "Wallet payments cannot be completed through Razorpay webhooks",
@@ -217,6 +222,44 @@ export class HandlePaymentWebhookUseCase
     }
 
     // ============================================
+    // HANDLE ALREADY REFUNDED ABANDONED PAYMENT
+    // ============================================
+
+    if (
+      payment.status === PaymentStatus.REFUNDED &&
+      payment.abandonedAt &&
+      payment.razorpayPaymentId ===
+      razorpayPayment.id
+    ) {
+      return;
+    }
+
+    // ============================================
+    // HANDLE LATE CAPTURE
+    // ============================================
+
+    if (
+      payment.status ===
+      PaymentStatus.ABANDONED
+    ) {
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
+
+          razorpayPayment.id,
+        );
+
+      if (recorded) {
+        return;
+      }
+
+      throw new AppError(
+        "Abandoned payment state changed",
+        HttpStatusCode.CONFLICT,
+      );
+    }
+
+    // ============================================
     // VALIDATE PAYMENT STATUS
     // ============================================
 
@@ -235,18 +278,36 @@ export class HandlePaymentWebhookUseCase
     // COMPLETE PAID COURSE ENROLLMENT
     // ============================================
 
-    await this._paidEnrollmentTransaction.execute({
-      paymentRecordId:
-        payment.paymentId,
+    try {
+      await this._paidEnrollmentTransaction.execute({
+        paymentRecordId:
+          payment.paymentId,
 
-      razorpayPaymentId:
-        razorpayPayment.id,
+        razorpayPaymentId:
+          razorpayPayment.id,
 
-      userId:
-        payment.userId,
+        userId:
+          payment.userId,
 
-      courseId:
-        payment.courseId,
-    });
+        courseId:
+          payment.courseId,
+      });
+    } catch (error: unknown) {
+      // Checkout may have been abandoned while
+      // enrollment completion was being attempted.
+
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
+
+          razorpayPayment.id,
+        );
+
+      if (recorded) {
+        return;
+      }
+
+      throw error;
+    }
   }
 }

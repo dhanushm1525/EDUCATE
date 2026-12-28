@@ -1,8 +1,8 @@
 import {
-  Document,
-  Schema,
-  model,
-  Types,
+    Document,
+    Schema,
+    model,
+    Types,
 } from "mongoose";
 
 import { PaymentStatus } from "../../../domain/entities/Payment";
@@ -16,79 +16,87 @@ import { PaymentMethod } from "../../../shared/enums/PaymentMethod";
 // ============================================
 
 export interface PaymentDocument extends Document {
-  userId: Types.ObjectId;
+    userId: Types.ObjectId;
 
-  sourceType?: RevenueSourceType;
+    sourceType?: RevenueSourceType;
 
-  sourceId?: Types.ObjectId;
+    sourceId?: Types.ObjectId;
 
-  courseId?: Types.ObjectId;
+    courseId?: Types.ObjectId;
 
-  liveSessionId?: Types.ObjectId;
+    liveSessionId?: Types.ObjectId;
 
-  bookingId?: Types.ObjectId;
+    bookingId?: Types.ObjectId;
 
-  reservationAttemptId?: string;
+    reservationAttemptId?: string;
 
-  paymentMethod?: PaymentMethod;
+    paymentMethod?: PaymentMethod;
 
-  // ============================================
-  // RAZORPAY PAYMENT REFERENCES
-  // ============================================
+    // ============================================
+    // RAZORPAY PAYMENT REFERENCES
+    // ============================================
 
-  razorpayOrderId?: string;
+    razorpayOrderId?: string;
 
-  razorpayPaymentId?: string;
+    razorpayPaymentId?: string;
 
-  // ============================================
-  // WALLET PAYMENT REFERENCES
-  // ============================================
+    // ============================================
+    // WALLET PAYMENT REFERENCES
+    // ============================================
 
-  walletRequestId?: string;
+    walletRequestId?: string;
 
-  studentWalletDebit?: number;
+    studentWalletDebit?: number;
 
-  teacherWalletDebit?: number;
+    teacherWalletDebit?: number;
 
-  studentWalletTransactionId?: Types.ObjectId;
+    studentWalletTransactionId?: Types.ObjectId;
 
-  teacherWalletTransactionId?: Types.ObjectId;
+    teacherWalletTransactionId?: Types.ObjectId;
 
-  // ============================================
-  // PRICING
-  // ============================================
+    // ============================================
+    // PRICING
+    // ============================================
 
-  originalAmount?: number;
+    originalAmount?: number;
 
-  discountAmount?: number;
+    discountAmount?: number;
 
-  amount: number;
+    amount: number;
 
-  currency: string;
+    currency: string;
 
-  // ============================================
-  // COUPON REFERENCES
-  // ============================================
+    // ============================================
+    // COUPON REFERENCES
+    // ============================================
 
-  couponId?: Types.ObjectId;
+    couponId?: Types.ObjectId;
 
-  couponCode?: string;
+    couponCode?: string;
 
-  couponRedemptionId?: Types.ObjectId;
+    couponRedemptionId?: Types.ObjectId;
 
-  // ============================================
-  // PAYMENT STATUS
-  // ============================================
+    // ============================================
+    // PAYMENT STATUS
+    // ============================================
 
-  status: PaymentStatus;
+    status: PaymentStatus;
 
-  failureReason?: string;
+    failureReason?: string;
 
-  paidAt?: Date;
+    paidAt?: Date;
 
-  createdAt: Date;
+    // ============================================
+    // ABANDONED PAYMENT RECONCILIATION
+    // ============================================
 
-  updatedAt: Date;
+    abandonedAt?: Date;
+
+    nextAbandonedReconciliationAt?: Date;
+
+    createdAt: Date;
+
+    updatedAt: Date;
 }
 
 // ============================================
@@ -96,213 +104,225 @@ export interface PaymentDocument extends Document {
 // ============================================
 
 const paymentSchema = new Schema<PaymentDocument>(
-  {
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      immutable: true,
+    {
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            immutable: true,
+        },
+
+        // ============================================
+        // PAYMENT SOURCE
+        // ============================================
+
+        sourceType: {
+            type: String,
+            enum: Object.values(RevenueSourceType),
+            required: true,
+            immutable: true,
+        },
+
+        sourceId: {
+            type: Schema.Types.ObjectId,
+            required: true,
+            immutable: true,
+        },
+
+        courseId: {
+            type: Schema.Types.ObjectId,
+            ref: "Course",
+            immutable: true,
+        },
+
+        liveSessionId: {
+            type: Schema.Types.ObjectId,
+            ref: "LiveSession",
+            immutable: true,
+        },
+
+        bookingId: {
+            type: Schema.Types.ObjectId,
+            ref: "LiveSessionBooking",
+            immutable: true,
+        },
+
+        reservationAttemptId: {
+            type: String,
+            trim: true,
+            immutable: true,
+            match:
+                /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+        },
+
+        // ============================================
+        // PAYMENT METHOD
+        // ============================================
+
+        paymentMethod: {
+            type: String,
+            enum: Object.values(PaymentMethod),
+            required: true,
+            default: PaymentMethod.RAZORPAY,
+            immutable: true,
+        },
+
+        // ============================================
+        // RAZORPAY PAYMENT REFERENCES
+        // ============================================
+
+        razorpayOrderId: {
+            type: String,
+            immutable: true,
+        },
+
+        razorpayPaymentId: {
+            type: String,
+            unique: true,
+            sparse: true,
+        },
+
+        // ============================================
+        // WALLET PAYMENT REFERENCES
+        // ============================================
+
+        walletRequestId: {
+            type: String,
+            trim: true,
+            lowercase: true,
+            immutable: true,
+            match:
+                /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+        },
+
+        studentWalletDebit: {
+            type: Number,
+            min: 0,
+            immutable: true,
+            validate: Number.isSafeInteger,
+        },
+
+        teacherWalletDebit: {
+            type: Number,
+            min: 0,
+            immutable: true,
+            validate: Number.isSafeInteger,
+        },
+
+        studentWalletTransactionId: {
+            type: Schema.Types.ObjectId,
+            ref: "StudentWalletTransaction",
+            immutable: true,
+        },
+
+        teacherWalletTransactionId: {
+            type: Schema.Types.ObjectId,
+            ref: "WalletTransaction",
+            immutable: true,
+        },
+
+        // ============================================
+        // PRICING
+        // ============================================
+
+        originalAmount: {
+            type: Number,
+            min: 1,
+            immutable: true,
+            validate: {
+                validator: Number.isSafeInteger,
+                message:
+                    "Original amount must be an integer",
+            },
+        },
+
+        discountAmount: {
+            type: Number,
+            min: 0,
+            immutable: true,
+            validate: {
+                validator: Number.isSafeInteger,
+                message:
+                    "Discount amount must be an integer",
+            },
+        },
+
+        amount: {
+            type: Number,
+            required: true,
+            min: 1,
+            immutable: true,
+            validate: {
+                validator: Number.isSafeInteger,
+                message:
+                    "Payment amount must be an integer",
+            },
+        },
+
+        currency: {
+            type: String,
+            required: true,
+            default: "INR",
+            immutable: true,
+        },
+
+        // ============================================
+        // COUPON REFERENCES
+        // ============================================
+
+        couponId: {
+            type: Schema.Types.ObjectId,
+            ref: "Coupon",
+            immutable: true,
+        },
+
+        couponCode: {
+            type: String,
+            trim: true,
+            uppercase: true,
+            immutable: true,
+        },
+
+        couponRedemptionId: {
+            type: Schema.Types.ObjectId,
+            ref: "CouponRedemption",
+            immutable: true,
+        },
+
+        // ============================================
+        // PAYMENT STATUS
+        // ============================================
+
+        status: {
+            type: String,
+            enum: Object.values(PaymentStatus),
+            required: true,
+            default: PaymentStatus.CREATED,
+        },
+
+        failureReason: {
+            type: String,
+        },
+
+        paidAt: {
+            type: Date,
+        },
+
+        // ============================================
+        // ABANDONED PAYMENT RECONCILIATION
+        // ============================================
+
+        abandonedAt: {
+            type: Date,
+        },
+
+        nextAbandonedReconciliationAt: {
+            type: Date,
+        },
     },
-
-    // ============================================
-    // PAYMENT SOURCE
-    // ============================================
-
-    sourceType: {
-      type: String,
-      enum: Object.values(RevenueSourceType),
-      required: true,
-      immutable: true,
+    {
+        timestamps: true,
     },
-
-    sourceId: {
-      type: Schema.Types.ObjectId,
-      required: true,
-      immutable: true,
-    },
-
-    courseId: {
-      type: Schema.Types.ObjectId,
-      ref: "Course",
-      immutable: true,
-    },
-
-    liveSessionId: {
-      type: Schema.Types.ObjectId,
-      ref: "LiveSession",
-      immutable: true,
-    },
-
-    bookingId: {
-      type: Schema.Types.ObjectId,
-      ref: "LiveSessionBooking",
-      immutable: true,
-    },
-
-    reservationAttemptId: {
-      type: String,
-      trim: true,
-      immutable: true,
-      match:
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    },
-
-    // ============================================
-    // PAYMENT METHOD
-    // ============================================
-
-    paymentMethod: {
-      type: String,
-      enum: Object.values(PaymentMethod),
-      required: true,
-      default: PaymentMethod.RAZORPAY,
-      immutable: true,
-    },
-
-    // ============================================
-    // RAZORPAY PAYMENT REFERENCES
-    // ============================================
-
-    razorpayOrderId: {
-      type: String,
-      immutable: true,
-    },
-
-    razorpayPaymentId: {
-      type: String,
-      unique: true,
-      sparse: true,
-    },
-
-    // ============================================
-    // WALLET PAYMENT REFERENCES
-    // ============================================
-
-    walletRequestId: {
-      type: String,
-      trim: true,
-      lowercase: true,
-      immutable: true,
-      match:
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    },
-
-    studentWalletDebit: {
-      type: Number,
-      min: 0,
-      immutable: true,
-      validate: Number.isSafeInteger,
-    },
-
-    teacherWalletDebit: {
-      type: Number,
-      min: 0,
-      immutable: true,
-      validate: Number.isSafeInteger,
-    },
-
-    studentWalletTransactionId: {
-      type: Schema.Types.ObjectId,
-      ref: "StudentWalletTransaction",
-      immutable: true,
-    },
-
-    teacherWalletTransactionId: {
-      type: Schema.Types.ObjectId,
-      ref: "WalletTransaction",
-      immutable: true,
-    },
-
-    // ============================================
-    // PRICING
-    // ============================================
-
-    originalAmount: {
-      type: Number,
-      min: 1,
-      immutable: true,
-      validate: {
-        validator: Number.isSafeInteger,
-        message:
-          "Original amount must be an integer",
-      },
-    },
-
-    discountAmount: {
-      type: Number,
-      min: 0,
-      immutable: true,
-      validate: {
-        validator: Number.isSafeInteger,
-        message:
-          "Discount amount must be an integer",
-      },
-    },
-
-    amount: {
-      type: Number,
-      required: true,
-      min: 1,
-      immutable: true,
-      validate: {
-        validator: Number.isSafeInteger,
-        message:
-          "Payment amount must be an integer",
-      },
-    },
-
-    currency: {
-      type: String,
-      required: true,
-      default: "INR",
-      immutable: true,
-    },
-
-    // ============================================
-    // COUPON REFERENCES
-    // ============================================
-
-    couponId: {
-      type: Schema.Types.ObjectId,
-      ref: "Coupon",
-      immutable: true,
-    },
-
-    couponCode: {
-      type: String,
-      trim: true,
-      uppercase: true,
-      immutable: true,
-    },
-
-    couponRedemptionId: {
-      type: Schema.Types.ObjectId,
-      ref: "CouponRedemption",
-      immutable: true,
-    },
-
-    // ============================================
-    // PAYMENT STATUS
-    // ============================================
-
-    status: {
-      type: String,
-      enum: Object.values(PaymentStatus),
-      required: true,
-      default: PaymentStatus.CREATED,
-    },
-
-    failureReason: {
-      type: String,
-    },
-
-    paidAt: {
-      type: Date,
-    },
-  },
-  {
-    timestamps: true,
-  },
 );
 
 // ============================================
@@ -310,181 +330,181 @@ const paymentSchema = new Schema<PaymentDocument>(
 // ============================================
 
 paymentSchema.pre("validate", function () {
-  const paymentMethod =
-    this.paymentMethod === undefined
-      ? PaymentMethod.RAZORPAY
-      : this.paymentMethod;
+    const paymentMethod =
+        this.paymentMethod === undefined
+            ? PaymentMethod.RAZORPAY
+            : this.paymentMethod;
 
-  // ============================================
-  // VALIDATE RAZORPAY PAYMENT
-  // ============================================
+    // ============================================
+    // VALIDATE RAZORPAY PAYMENT
+    // ============================================
 
-  if (paymentMethod === PaymentMethod.RAZORPAY) {
+    if (paymentMethod === PaymentMethod.RAZORPAY) {
+        if (
+            typeof this.razorpayOrderId !== "string" ||
+            !this.razorpayOrderId.trim()
+        ) {
+            this.invalidate(
+                "razorpayOrderId",
+                "Razorpay payments require an order ID",
+            );
+        }
+
+        if (
+            this.walletRequestId !== undefined ||
+            this.studentWalletDebit !== undefined ||
+            this.teacherWalletDebit !== undefined ||
+            this.studentWalletTransactionId !== undefined ||
+            this.teacherWalletTransactionId !== undefined
+        ) {
+            this.invalidate(
+                "paymentMethod",
+                "Razorpay payments cannot contain wallet debit references",
+            );
+        }
+
+        return;
+    }
+
+    // ============================================
+    // VALIDATE SUPPORTED PAYMENT METHOD
+    // ============================================
+
+    if (paymentMethod !== PaymentMethod.WALLET) {
+        this.invalidate(
+            "paymentMethod",
+            "Unsupported payment method",
+        );
+
+        return;
+    }
+
+    // ============================================
+    // VALIDATE WALLET REQUEST ID
+    // ============================================
+
+    if (!this.walletRequestId) {
+        this.invalidate(
+            "walletRequestId",
+            "Wallet payments require a request ID",
+        );
+    }
+
+    // ============================================
+    // PROHIBIT RAZORPAY REFERENCES
+    // ============================================
+
     if (
-      typeof this.razorpayOrderId !== "string" ||
-      !this.razorpayOrderId.trim()
+        this.razorpayOrderId !== undefined ||
+        this.razorpayPaymentId !== undefined
     ) {
-      this.invalidate(
-        "razorpayOrderId",
-        "Razorpay payments require an order ID",
-      );
+        this.invalidate(
+            "paymentMethod",
+            "Wallet payments cannot contain Razorpay references",
+        );
+    }
+
+    // ============================================
+    // VALIDATE WALLET PAYMENT STATUS
+    // ============================================
+
+    if (
+        this.status !== PaymentStatus.PAID &&
+        this.status !== PaymentStatus.REFUNDED
+    ) {
+        this.invalidate(
+            "status",
+            "Wallet payment must be paid or refunded",
+        );
     }
 
     if (
-      this.walletRequestId !== undefined ||
-      this.studentWalletDebit !== undefined ||
-      this.teacherWalletDebit !== undefined ||
-      this.studentWalletTransactionId !== undefined ||
-      this.teacherWalletTransactionId !== undefined
+        !(this.paidAt instanceof Date) ||
+        !Number.isFinite(this.paidAt.getTime())
     ) {
-      this.invalidate(
-        "paymentMethod",
-        "Razorpay payments cannot contain wallet debit references",
-      );
+        this.invalidate(
+            "paidAt",
+            "Wallet payments require a valid paid timestamp",
+        );
     }
 
-    return;
-  }
+    if (this.currency !== "INR") {
+        this.invalidate(
+            "currency",
+            "Wallet payments must use INR",
+        );
+    }
 
-  // ============================================
-  // VALIDATE SUPPORTED PAYMENT METHOD
-  // ============================================
+    // ============================================
+    // VALIDATE WALLET PAYMENT ALLOCATION
+    // ============================================
 
-  if (paymentMethod !== PaymentMethod.WALLET) {
-    this.invalidate(
-      "paymentMethod",
-      "Unsupported payment method",
-    );
+    const studentDebit =
+        this.studentWalletDebit;
 
-    return;
-  }
+    const teacherDebit =
+        this.teacherWalletDebit;
 
-  // ============================================
-  // VALIDATE WALLET REQUEST ID
-  // ============================================
+    if (
+        typeof studentDebit !== "number" ||
+        typeof teacherDebit !== "number" ||
+        !Number.isSafeInteger(studentDebit) ||
+        !Number.isSafeInteger(teacherDebit) ||
+        studentDebit < 0 ||
+        teacherDebit < 0
+    ) {
+        this.invalidate(
+            "studentWalletDebit",
+            "Wallet deductions must be non-negative integer amounts",
+        );
 
-  if (!this.walletRequestId) {
-    this.invalidate(
-      "walletRequestId",
-      "Wallet payments require a request ID",
-    );
-  }
+        return;
+    }
 
-  // ============================================
-  // PROHIBIT RAZORPAY REFERENCES
-  // ============================================
+    const totalDebit =
+        studentDebit + teacherDebit;
 
-  if (
-    this.razorpayOrderId !== undefined ||
-    this.razorpayPaymentId !== undefined
-  ) {
-    this.invalidate(
-      "paymentMethod",
-      "Wallet payments cannot contain Razorpay references",
-    );
-  }
+    if (
+        !Number.isSafeInteger(totalDebit) ||
+        totalDebit !== this.amount
+    ) {
+        this.invalidate(
+            "amount",
+            "Wallet deductions must equal the full payment amount",
+        );
+    }
 
-  // ============================================
-  // VALIDATE WALLET PAYMENT STATUS
-  // ============================================
+    // ============================================
+    // VALIDATE STUDENT WALLET LEDGER REFERENCE
+    // ============================================
 
-  if (
-    this.status !== PaymentStatus.PAID &&
-    this.status !== PaymentStatus.REFUNDED
-  ) {
-    this.invalidate(
-      "status",
-      "Wallet payment must be paid or refunded",
-    );
-  }
+    if (
+        (studentDebit > 0 &&
+            !this.studentWalletTransactionId) ||
+        (studentDebit === 0 &&
+            this.studentWalletTransactionId !== undefined)
+    ) {
+        this.invalidate(
+            "studentWalletTransactionId",
+            "Student wallet deduction and transaction reference must match",
+        );
+    }
 
-  if (
-    !(this.paidAt instanceof Date) ||
-    !Number.isFinite(this.paidAt.getTime())
-  ) {
-    this.invalidate(
-      "paidAt",
-      "Wallet payments require a valid paid timestamp",
-    );
-  }
+    // ============================================
+    // VALIDATE TEACHER WALLET LEDGER REFERENCE
+    // ============================================
 
-  if (this.currency !== "INR") {
-    this.invalidate(
-      "currency",
-      "Wallet payments must use INR",
-    );
-  }
-
-  // ============================================
-  // VALIDATE WALLET PAYMENT ALLOCATION
-  // ============================================
-
-  const studentDebit =
-    this.studentWalletDebit;
-
-  const teacherDebit =
-    this.teacherWalletDebit;
-
-  if (
-    typeof studentDebit !== "number" ||
-    typeof teacherDebit !== "number" ||
-    !Number.isSafeInteger(studentDebit) ||
-    !Number.isSafeInteger(teacherDebit) ||
-    studentDebit < 0 ||
-    teacherDebit < 0
-  ) {
-    this.invalidate(
-      "studentWalletDebit",
-      "Wallet deductions must be non-negative integer amounts",
-    );
-
-    return;
-  }
-
-  const totalDebit =
-    studentDebit + teacherDebit;
-
-  if (
-    !Number.isSafeInteger(totalDebit) ||
-    totalDebit !== this.amount
-  ) {
-    this.invalidate(
-      "amount",
-      "Wallet deductions must equal the full payment amount",
-    );
-  }
-
-  // ============================================
-  // VALIDATE STUDENT WALLET LEDGER REFERENCE
-  // ============================================
-
-  if (
-    (studentDebit > 0 &&
-      !this.studentWalletTransactionId) ||
-    (studentDebit === 0 &&
-      this.studentWalletTransactionId !== undefined)
-  ) {
-    this.invalidate(
-      "studentWalletTransactionId",
-      "Student wallet deduction and transaction reference must match",
-    );
-  }
-
-  // ============================================
-  // VALIDATE TEACHER WALLET LEDGER REFERENCE
-  // ============================================
-
-  if (
-    (teacherDebit > 0 &&
-      !this.teacherWalletTransactionId) ||
-    (teacherDebit === 0 &&
-      this.teacherWalletTransactionId !== undefined)
-  ) {
-    this.invalidate(
-      "teacherWalletTransactionId",
-      "Teacher wallet deduction and transaction reference must match",
-    );
-  }
+    if (
+        (teacherDebit > 0 &&
+            !this.teacherWalletTransactionId) ||
+        (teacherDebit === 0 &&
+            this.teacherWalletTransactionId !== undefined)
+    ) {
+        this.invalidate(
+            "teacherWalletTransactionId",
+            "Teacher wallet deduction and transaction reference must match",
+        );
+    }
 });
 
 // ============================================
@@ -492,107 +512,109 @@ paymentSchema.pre("validate", function () {
 // ============================================
 
 paymentSchema.pre("validate", function () {
-  // ============================================
-  // COURSE PAYMENT
-  // ============================================
-
-  if (this.sourceType === RevenueSourceType.COURSE) {
-    if (!this.courseId) {
-      this.invalidate(
-        "courseId",
-        "Course payments require a course ID",
-      );
-    }
+    // ============================================
+    // COURSE PAYMENT
+    // ============================================
 
     if (
-      this.sourceId?.toString() !==
-      this.courseId?.toString()
+        this.sourceType === RevenueSourceType.COURSE
     ) {
-      this.invalidate(
-        "sourceId",
-        "Payment source must match course ID",
-      );
+        if (!this.courseId) {
+            this.invalidate(
+                "courseId",
+                "Course payments require a course ID",
+            );
+        }
+
+        if (
+            this.sourceId?.toString() !==
+            this.courseId?.toString()
+        ) {
+            this.invalidate(
+                "sourceId",
+                "Payment source must match course ID",
+            );
+        }
+
+        if (
+            this.liveSessionId !== undefined ||
+            this.bookingId !== undefined ||
+            this.reservationAttemptId !== undefined
+        ) {
+            this.invalidate(
+                "sourceType",
+                "Course payments cannot contain live session references",
+            );
+        }
     }
+
+    // ============================================
+    // LIVE SESSION PAYMENT
+    // ============================================
 
     if (
-      this.liveSessionId !== undefined ||
-      this.bookingId !== undefined ||
-      this.reservationAttemptId !== undefined
+        this.sourceType === RevenueSourceType.LIVE_CLASS
     ) {
-      this.invalidate(
-        "sourceType",
-        "Course payments cannot contain live session references",
-      );
-    }
-  }
+        if (!this.liveSessionId) {
+            this.invalidate(
+                "liveSessionId",
+                "Live session payments require a session ID",
+            );
+        }
 
-  // ============================================
-  // LIVE SESSION PAYMENT
-  // ============================================
+        if (!this.bookingId) {
+            this.invalidate(
+                "bookingId",
+                "Live session payments require a booking ID",
+            );
+        }
 
-  if (
-    this.sourceType === RevenueSourceType.LIVE_CLASS
-  ) {
-    if (!this.liveSessionId) {
-      this.invalidate(
-        "liveSessionId",
-        "Live session payments require a session ID",
-      );
-    }
+        if (!this.reservationAttemptId) {
+            this.invalidate(
+                "reservationAttemptId",
+                "Live session payments require a reservation attempt ID",
+            );
+        }
 
-    if (!this.bookingId) {
-      this.invalidate(
-        "bookingId",
-        "Live session payments require a booking ID",
-      );
-    }
+        if (
+            this.sourceId?.toString() !==
+            this.liveSessionId?.toString()
+        ) {
+            this.invalidate(
+                "sourceId",
+                "Payment source must match live session ID",
+            );
+        }
 
-    if (!this.reservationAttemptId) {
-      this.invalidate(
-        "reservationAttemptId",
-        "Live session payments require a reservation attempt ID",
-      );
-    }
+        if (this.courseId !== undefined) {
+            this.invalidate(
+                "sourceType",
+                "Live session payments cannot contain a course ID",
+            );
+        }
 
-    if (
-      this.sourceId?.toString() !==
-      this.liveSessionId?.toString()
-    ) {
-      this.invalidate(
-        "sourceId",
-        "Payment source must match live session ID",
-      );
-    }
+        if (
+            this.couponId !== undefined ||
+            this.couponCode !== undefined ||
+            this.couponRedemptionId !== undefined ||
+            (this.discountAmount ?? 0) !== 0
+        ) {
+            this.invalidate(
+                "couponId",
+                "Coupons are not supported for live session payments",
+            );
+        }
 
-    if (this.courseId !== undefined) {
-      this.invalidate(
-        "courseId",
-        "Live session payments cannot contain a course ID",
-      );
+        if (
+            this.originalAmount !== undefined &&
+            this.originalAmount !== this.amount
+        ) {
+            this.invalidate(
+                "originalAmount",
+                "Live session payments cannot contain discounted pricing",
+            );
+        }
     }
-
-    if (
-      this.couponId !== undefined ||
-      this.couponCode !== undefined ||
-      this.couponRedemptionId !== undefined ||
-      (this.discountAmount ?? 0) !== 0
-    ) {
-      this.invalidate(
-        "couponId",
-        "Coupons are not supported for live session payments",
-      );
-    }
-
-    if (
-      this.originalAmount !== undefined &&
-      this.originalAmount !== this.amount
-    ) {
-      this.invalidate(
-        "originalAmount",
-        "Live session payments cannot contain discounted pricing",
-      );
-    }
-  }
 });
 
 // ============================================
@@ -603,149 +625,142 @@ paymentSchema.pre("validate", function () {
 // Wallet payments are excluded from this index.
 
 paymentSchema.index(
-  {
-    razorpayOrderId: 1,
-  },
-  {
-    name: "payment_razorpay_order_unique",
-
-    unique: true,
-
-    partialFilterExpression: {
-      razorpayOrderId: {
-        $type: "string",
-      },
+    {
+        razorpayOrderId: 1,
     },
-  },
+    {
+        name: "payment_razorpay_order_unique",
+
+        unique: true,
+
+        partialFilterExpression: {
+            razorpayOrderId: {
+                $type: "string",
+            },
+        },
+    },
 );
 
 // Prevent duplicate wallet payment requests.
 
 paymentSchema.index(
-  {
-    userId: 1,
-
-    walletRequestId: 1,
-  },
-  {
-    unique: true,
-
-    partialFilterExpression: {
-      walletRequestId: {
-        $type: "string",
-      },
+    {
+        userId: 1,
+        walletRequestId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            walletRequestId: {
+                $type: "string",
+            },
+        },
+    },
 );
 
 // Prevent reusing a student wallet ledger entry.
 
 paymentSchema.index(
-  {
-    studentWalletTransactionId: 1,
-  },
-  {
-    unique: true,
-
-    partialFilterExpression: {
-      studentWalletTransactionId: {
-        $type: "objectId",
-      },
+    {
+        studentWalletTransactionId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            studentWalletTransactionId: {
+                $type: "objectId",
+            },
+        },
+    },
 );
 
 // Prevent reusing a teacher wallet ledger entry.
 
 paymentSchema.index(
-  {
-    teacherWalletTransactionId: 1,
-  },
-  {
-    unique: true,
-
-    partialFilterExpression: {
-      teacherWalletTransactionId: {
-        $type: "objectId",
-      },
+    {
+        teacherWalletTransactionId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            teacherWalletTransactionId: {
+                $type: "objectId",
+            },
+        },
+    },
 );
 
 // User payment history.
 
 paymentSchema.index({
-  userId: 1,
-
-  createdAt: -1,
+    userId: 1,
+    createdAt: -1,
 });
 
 // Existing course-level queries.
 
 paymentSchema.index({
-  courseId: 1,
-
-  status: 1,
+    courseId: 1,
+    status: 1,
 });
 
 // Generalized payment source queries.
 
 paymentSchema.index({
-  sourceType: 1,
-
-  sourceId: 1,
-
-  status: 1,
+    sourceType: 1,
+    sourceId: 1,
+    status: 1,
 });
 
 // Coupon-related queries.
 
 paymentSchema.index({
-  couponId: 1,
-
-  status: 1,
+    couponId: 1,
+    status: 1,
 });
 
 // Prevent multiple payments for one coupon redemption.
 
 paymentSchema.index(
-  {
-    couponRedemptionId: 1,
-  },
-  {
-    unique: true,
-
-    partialFilterExpression: {
-      couponRedemptionId: {
-        $type: "objectId",
-      },
+    {
+        couponRedemptionId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            couponRedemptionId: {
+                $type: "objectId",
+            },
+        },
+    },
 );
 
 // One payment per live session reservation attempt.
 
 paymentSchema.index(
-  {
-    reservationAttemptId: 1,
-  },
-  {
-    unique: true,
-
-    partialFilterExpression: {
-      reservationAttemptId: {
-        $type: "string",
-      },
+    {
+        reservationAttemptId: 1,
     },
-  },
+    {
+        unique: true,
+
+        partialFilterExpression: {
+            reservationAttemptId: {
+                $type: "string",
+            },
+        },
+    },
 );
 
 // Booking payment history.
 
 paymentSchema.index({
-  bookingId: 1,
-
-  createdAt: -1,
+    bookingId: 1,
+    createdAt: -1,
 });
 
 // ============================================
@@ -753,6 +768,6 @@ paymentSchema.index({
 // ============================================
 
 export const PaymentModel = model<PaymentDocument>(
-  "Payment",
-  paymentSchema,
+    "Payment",
+    paymentSchema,
 );

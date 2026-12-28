@@ -55,6 +55,16 @@ export class PaymentPersistenceMapper {
       paidAt:
         document.paidAt,
 
+      // ============================================
+      // ABANDONED PAYMENT RECONCILIATION
+      // ============================================
+
+      abandonedAt:
+        document.abandonedAt,
+
+      nextAbandonedReconciliationAt:
+        document.nextAbandonedReconciliationAt,
+
       createdAt:
         document.createdAt,
 
@@ -459,6 +469,16 @@ export class PaymentPersistenceMapper {
 
       paidAt:
         payment.paidAt,
+
+      // ============================================
+      // ABANDONED PAYMENT RECONCILIATION
+      // ============================================
+
+      abandonedAt:
+        payment.abandonedAt,
+
+      nextAbandonedReconciliationAt:
+        payment.nextAbandonedReconciliationAt,
     };
 
     // ============================================
@@ -495,7 +515,10 @@ export class PaymentPersistenceMapper {
     // MAP COURSE PAYMENT
     // ============================================
 
-    if (payment.sourceType === RevenueSourceType.COURSE) {
+    if (
+      payment.sourceType ===
+      RevenueSourceType.COURSE
+    ) {
       return {
         ...commonData,
 
@@ -552,13 +575,17 @@ export class PaymentPersistenceMapper {
       paidAt?: Date;
     } = {};
 
-    if (payment.paymentMethod === PaymentMethod.WALLET) {
+    if (
+      payment.paymentMethod === PaymentMethod.WALLET
+    ) {
       if (payment.razorpayPaymentId !== undefined) {
         throw new Error(
           "Wallet payments cannot contain a Razorpay payment ID",
         );
       }
-    } else if (payment.razorpayPaymentId !== undefined) {
+    } else if (
+      payment.razorpayPaymentId !== undefined
+    ) {
       updateData.razorpayPaymentId =
         payment.razorpayPaymentId;
     }

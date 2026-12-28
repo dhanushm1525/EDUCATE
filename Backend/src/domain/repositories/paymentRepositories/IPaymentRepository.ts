@@ -20,4 +20,9 @@ export interface IPaymentRepository {
     expectedStatus: PaymentStatus,
     payment: Partial<Payment>,
   ): Promise<Payment | null>;
+
+  recordAbandonedCapture(
+    paymentId: string,
+    razorpayPaymentId: string,
+): Promise<boolean>;
 }

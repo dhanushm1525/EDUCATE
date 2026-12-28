@@ -22,6 +22,8 @@ import { MongoCouponReleaseTransaction } from "../services/MongoCouponReleaseTra
 
 import { RazorpayRefundGateway } from "../services/RazorpayRefundGateway";
 
+import { MongoAbandonCoursePaymentTransaction } from "../services/MongoAbandonCoursePaymentTransaction";
+
 // ============================================
 // APPLICATION SERVICES
 // ============================================
@@ -32,6 +34,8 @@ import { PaymentOrderService } from "../../application/services/PaymentOrderServ
 
 import { PaymentRecoveryService } from "../../application/services/PaymentRecoveryService";
 
+import { CoursePaymentInvestigationService } from "../../application/services/CoursePaymentInvestigationService";
+
 // ============================================
 // USE CASES
 // ============================================
@@ -41,6 +45,8 @@ import { CreatePaymentOrderUseCase } from "../../application/use-cases/payment/C
 import { VerifyPaymentUseCase } from "../../application/use-cases/payment/VerifyPaymentUseCase";
 
 import { HandlePaymentWebhookUseCase } from "../../application/use-cases/payment/HandlePaymentWebhookUseCase";
+
+import { AbandonCoursePaymentUseCase } from "../../application/use-cases/payment/AbandonCoursePaymentUseCase";
 
 // ============================================
 // CONTROLLERS
@@ -58,7 +64,10 @@ import { HandlePaymentWebhookController } from "../../presentation/controllers/p
 
 import { paymentRepository } from "./repositoryDependencies";
 
-import { paidCourseEligibilityService, couponEligibilityService } from "./couponDependencies";
+import {
+    paidCourseEligibilityService,
+    couponEligibilityService,
+} from "./couponDependencies";
 
 import type { IPaymentReconciliationGateway } from "../../application/interfaces/services/IPaymentReconciliationGateway";
 
@@ -67,114 +76,177 @@ import type { IPaymentReconciliationGateway } from "../../application/interfaces
 // ============================================
 
 const razorpayClient = new Razorpay({
-  key_id: env.razorpayKeyId,
-  key_secret: env.razorpayKeySecret,
+    key_id: env.razorpayKeyId,
+
+    key_secret: env.razorpayKeySecret,
 });
 
 // ============================================
 // PAYMENT GATEWAY
 // ============================================
 
-export const paymentGateway = new RazorpayPaymentGateway(
-  razorpayClient,
-  env.razorpayKeySecret,
-  env.razorpayWebhookSecret,
-);
+export const paymentGateway =
+    new RazorpayPaymentGateway(
+        razorpayClient,
+
+        env.razorpayKeySecret,
+
+        env.razorpayWebhookSecret,
+    );
 
 // ============================================
 // PAYMENT REFUND GATEWAY
 // ============================================
 
-export const paymentRefundGateway = new RazorpayRefundGateway(
-  env.razorpayKeyId,
-  env.razorpayKeySecret,
-);
+export const paymentRefundGateway =
+    new RazorpayRefundGateway(
+        env.razorpayKeyId,
+
+        env.razorpayKeySecret,
+    );
 
 // ============================================
 // PAYMENT RECONCILIATION GATEWAY
 // ============================================
 
-export const paymentReconciliationGateway: IPaymentReconciliationGateway = paymentGateway;
+export const paymentReconciliationGateway:
+    IPaymentReconciliationGateway = paymentGateway;
 
 // ============================================
 // TRANSACTION SERVICES
 // ============================================
 
-export const teacherEarningTransaction = new MongoTeacherEarningTransaction();
+export const teacherEarningTransaction =
+    new MongoTeacherEarningTransaction();
 
-export const paidEnrollmentTransaction = new MongoPaidEnrollmentTransaction(
-  teacherEarningTransaction,
-);
+export const paidEnrollmentTransaction =
+    new MongoPaidEnrollmentTransaction(
+        teacherEarningTransaction,
+    );
 
-export const couponReservationTransaction = new MongoCouponReservationTransaction();
+export const couponReservationTransaction =
+    new MongoCouponReservationTransaction();
 
-export const couponPaymentTransaction = new MongoCouponPaymentTransaction();
+export const couponPaymentTransaction =
+    new MongoCouponPaymentTransaction();
 
-export const couponReleaseTransaction = new MongoCouponReleaseTransaction();
+export const couponReleaseTransaction =
+    new MongoCouponReleaseTransaction();
+
+// ============================================
+// COURSE PAYMENT ABANDONMENT
+// ============================================
+
+export const coursePaymentInvestigationService =
+    new CoursePaymentInvestigationService(
+        paymentReconciliationGateway,
+    );
+
+export const abandonCoursePaymentTransaction =
+    new MongoAbandonCoursePaymentTransaction(
+        couponReleaseTransaction,
+    );
+
+export const abandonCoursePaymentUseCase =
+    new AbandonCoursePaymentUseCase(
+        paymentRepository,
+
+        coursePaymentInvestigationService,
+
+        abandonCoursePaymentTransaction,
+
+        paidEnrollmentTransaction,
+    );
 
 // ============================================
 // COUPON CHECKOUT SERVICE
 // ============================================
 
-export const couponCheckoutService = new CouponCheckoutService(
-  couponEligibilityService,
-  couponReservationTransaction,
-);
+export const couponCheckoutService =
+    new CouponCheckoutService(
+        couponEligibilityService,
+
+        couponReservationTransaction,
+    );
 
 // ============================================
 // PAYMENT ORDER SERVICE
 // ============================================
 
-export const paymentOrderService = new PaymentOrderService(
-  paymentGateway,
-  paymentRepository,
-  couponPaymentTransaction,
-);
+export const paymentOrderService =
+    new PaymentOrderService(
+        paymentGateway,
+
+        paymentRepository,
+
+        couponPaymentTransaction,
+    );
 
 // ============================================
 // PAYMENT RECOVERY SERVICE
 // ============================================
 
-export const paymentRecoveryService = new PaymentRecoveryService(couponReleaseTransaction, logger);
+export const paymentRecoveryService =
+    new PaymentRecoveryService(
+        couponReleaseTransaction,
+
+        logger,
+    );
 
 // ============================================
 // CREATE PAYMENT ORDER
 // ============================================
 
-export const createPaymentOrderUseCase = new CreatePaymentOrderUseCase(
-  paidCourseEligibilityService,
-  couponCheckoutService,
-  paymentOrderService,
-  paymentRecoveryService,
-  env.razorpayKeyId,
-);
+export const createPaymentOrderUseCase =
+    new CreatePaymentOrderUseCase(
+        paidCourseEligibilityService,
 
-export const createPaymentOrderController = new CreatePaymentOrderController(
-  createPaymentOrderUseCase,
-);
+        couponCheckoutService,
+
+        paymentOrderService,
+
+        paymentRecoveryService,
+
+        env.razorpayKeyId,
+    );
+
+export const createPaymentOrderController =
+    new CreatePaymentOrderController(
+        createPaymentOrderUseCase,
+    );
 
 // ============================================
 // VERIFY PAYMENT
 // ============================================
 
-export const verifyPaymentUseCase = new VerifyPaymentUseCase(
-  paymentRepository,
-  paymentGateway,
-  paidEnrollmentTransaction,
-);
+export const verifyPaymentUseCase =
+    new VerifyPaymentUseCase(
+        paymentRepository,
 
-export const verifyPaymentController = new VerifyPaymentController(verifyPaymentUseCase);
+        paymentGateway,
+
+        paidEnrollmentTransaction,
+    );
+
+export const verifyPaymentController =
+    new VerifyPaymentController(
+        verifyPaymentUseCase,
+    );
 
 // ============================================
 // HANDLE PAYMENT WEBHOOK
 // ============================================
 
-export const handlePaymentWebhookUseCase = new HandlePaymentWebhookUseCase(
-  paymentRepository,
-  paymentGateway,
-  paidEnrollmentTransaction,
-);
+export const handlePaymentWebhookUseCase =
+    new HandlePaymentWebhookUseCase(
+        paymentRepository,
 
-export const handlePaymentWebhookController = new HandlePaymentWebhookController(
-  handlePaymentWebhookUseCase,
-);
+        paymentGateway,
+
+        paidEnrollmentTransaction,
+    );
+
+export const handlePaymentWebhookController =
+    new HandlePaymentWebhookController(
+        handlePaymentWebhookUseCase,
+    );

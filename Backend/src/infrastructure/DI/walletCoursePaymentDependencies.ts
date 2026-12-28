@@ -24,7 +24,12 @@ import { PurchaseCourseWithWalletController } from "../../presentation/controlle
 
 import { unifiedWalletPurchaseTransaction } from "./walletPurchaseDependencies";
 
-import { teacherEarningTransaction } from "./paymentDependencies";
+import {
+    teacherEarningTransaction,
+    abandonCoursePaymentUseCase,
+} from "./paymentDependencies";
+
+import { paymentRepository } from "./repositoryDependencies";
 
 // ============================================
 // WALLET COUPON REDEMPTION TRANSACTION
@@ -53,6 +58,10 @@ export const walletCourseEnrollmentTransaction =
 export const purchaseCourseWithWalletUseCase =
     new PurchaseCourseWithWalletUseCase(
         walletCourseEnrollmentTransaction,
+
+        paymentRepository,
+
+        abandonCoursePaymentUseCase,
     );
 
 // ============================================

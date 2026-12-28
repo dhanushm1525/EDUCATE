@@ -22,11 +22,12 @@ import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel"
 import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 import { EnrollmentPersistenceMapper } from "../mappers/EnrollmentPersistenceMapper";
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
+import { MongoCourseCheckoutGuard } from "./MongoCourseCheckoutGuard";
 
 export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransaction {
   constructor(
     private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-  ) {}
+  ) { }
 
   // ============================================
   // EXECUTE PAID COURSE ENROLLMENT
@@ -40,6 +41,16 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
     try {
       await session.withTransaction(async () => {
+        // ============================================
+        // ACQUIRE COURSE CHECKOUT GUARD
+        // ============================================
+
+        await MongoCourseCheckoutGuard.acquire(
+          input.userId,
+          input.courseId,
+          session,
+        );
+
         // ============================================
         // FIND PAYMENT RECORD
         // ============================================

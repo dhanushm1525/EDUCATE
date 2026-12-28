@@ -1,19 +1,23 @@
 import { HttpStatusCode } from "../enums/HttpStatusCode";
 
 export class AppError extends Error {
-  public readonly statusCode: number;
-  public readonly isOperational: boolean;
+    public readonly statusCode: number;
 
-  constructor(
-    message: string,
-    statusCode = HttpStatusCode.INTERNAL_SERVER_ERROR,
-    isOperational = true,
-  ) {
-    super(message);
-    this.name = "AppError";
-    this.statusCode = statusCode;
-    this.isOperational = isOperational;
+    public readonly isOperational: boolean;
 
-    Object.setPrototypeOf(this, AppError.prototype);
-  }
+    constructor(
+        message: string,
+        statusCode = HttpStatusCode.INTERNAL_SERVER_ERROR,
+        isOperational = true,
+    ) {
+        super(message);
+
+        this.name = "AppError";
+
+        this.statusCode = statusCode;
+
+        this.isOperational = isOperational;
+
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
 }

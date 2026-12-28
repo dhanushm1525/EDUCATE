@@ -370,4 +370,76 @@ export class MongoPaymentRepository
       document,
     );
   }
+
+  // ============================================
+  // RECORD LATE CAPTURE FOR ABANDONED PAYMENT
+  // ============================================
+
+  async recordAbandonedCapture(
+    paymentId: string,
+
+    razorpayPaymentId: string,
+  ): Promise<boolean> {
+    if (
+      !/^[a-f\d]{24}$/i.test(paymentId) ||
+      !/^pay_[a-zA-Z0-9]+$/.test(razorpayPaymentId)
+    ) {
+      throw new Error(
+        "Invalid abandoned payment capture identity",
+      );
+    }
+
+    const result = await PaymentModel.updateOne(
+      {
+        _id: new Types.ObjectId(paymentId),
+
+        sourceType:
+          RevenueSourceType.COURSE,
+
+        status:
+          PaymentStatus.ABANDONED,
+
+        $and: [
+          {
+            $or: [
+              {
+                paymentMethod:
+                  PaymentMethod.RAZORPAY,
+              },
+              {
+                paymentMethod: {
+                  $exists: false,
+                },
+              },
+            ],
+          },
+          {
+            $or: [
+              {
+                razorpayPaymentId: {
+                  $exists: false,
+                },
+              },
+              {
+                razorpayPaymentId,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        $set: {
+          razorpayPaymentId,
+
+          failureReason:
+            "Payment captured after checkout abandonment. Manual refund reconciliation required.",
+        },
+      },
+      {
+        runValidators: true,
+      },
+    );
+
+    return result.matchedCount === 1;
+  }
 }

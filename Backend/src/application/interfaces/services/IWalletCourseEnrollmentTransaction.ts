@@ -2,26 +2,26 @@ import { Enrollment } from "../../../domain/entities/Enrollment";
 
 import { WalletCoursePayment } from "../../../domain/entities/Payment";
 
+import { AppError } from "../../../shared/errors/AppError";
+
+import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
+
 // ============================================
 // WALLET COURSE ENROLLMENT INPUT
 // ============================================
 
 export interface WalletCourseEnrollmentInput {
-  // Authenticated learner ID.
   userId: string;
 
-  // Course being purchased.
   courseId: string;
 
-  // Unique request ID for duplicate purchase protection.
   requestId: string;
 
-  // Optional coupon applied during checkout.
   couponCode?: string;
 
-  // Amount displayed to the user during checkout.
-  // The server must independently calculate and verify it.
-  // Stored as an integer in paise.
+  // Amount displayed during checkout, in paise.
+  // The server independently verifies this amount.
+
   expectedAmount: number;
 }
 
@@ -30,13 +30,10 @@ export interface WalletCourseEnrollmentInput {
 // ============================================
 
 export interface WalletCourseEnrollmentResult {
-  // Completed internal wallet payment.
   payment: WalletCoursePayment;
 
-  // Activated course enrollment.
   enrollment: Enrollment;
 
-  // Indicates whether the request was already completed.
   alreadyCompleted: boolean;
 }
 
@@ -48,4 +45,17 @@ export interface IWalletCourseEnrollmentTransaction {
   execute(
     input: WalletCourseEnrollmentInput,
   ): Promise<WalletCourseEnrollmentResult>;
+}
+
+// ============================================
+// EXISTING COURSE PAYMENT CONFLICT
+// ============================================
+
+export class ExistingCoursePaymentError extends AppError {
+  constructor() {
+    super(
+      "An existing payment for this course must be resolved before making another purchase",
+      HttpStatusCode.CONFLICT,
+    );
+  }
 }

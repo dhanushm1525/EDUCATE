@@ -22,11 +22,14 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 export class VerifyPaymentUseCase
   implements IVerifyPaymentUseCase {
   constructor(
-    private readonly _paymentRepository: IPaymentRepository,
+    private readonly _paymentRepository:
+      IPaymentRepository,
 
-    private readonly _paymentGateway: IPaymentVerificationGateway,
+    private readonly _paymentGateway:
+      IPaymentVerificationGateway,
 
-    private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
+    private readonly _paidEnrollmentTransaction:
+      IPaidEnrollmentTransaction,
   ) { }
 
   async execute(
@@ -72,7 +75,8 @@ export class VerifyPaymentUseCase
     // ============================================
 
     if (
-      payment.sourceType !== RevenueSourceType.COURSE
+      payment.sourceType !==
+      RevenueSourceType.COURSE
     ) {
       throw new AppError(
         "Payment source is not supported by course verification",
@@ -84,7 +88,10 @@ export class VerifyPaymentUseCase
     // VALIDATE PAYMENT METHOD
     // ============================================
 
-    if (payment.paymentMethod === PaymentMethod.WALLET) {
+    if (
+      payment.paymentMethod ===
+      PaymentMethod.WALLET
+    ) {
       throw new AppError(
         "Wallet payments do not require Razorpay verification",
         HttpStatusCode.CONFLICT,
@@ -115,6 +122,21 @@ export class VerifyPaymentUseCase
       throw new AppError(
         "Invalid payment signature",
         HttpStatusCode.BAD_REQUEST,
+      );
+    }
+
+    // ============================================
+    // VALIDATE EXISTING GATEWAY PAYMENT REFERENCE
+    // ============================================
+
+    if (
+      payment.razorpayPaymentId &&
+      payment.razorpayPaymentId !==
+      input.razorpayPaymentId
+    ) {
+      throw new AppError(
+        "Payment is linked to another Razorpay payment",
+        HttpStatusCode.CONFLICT,
       );
     }
 
@@ -153,7 +175,8 @@ export class VerifyPaymentUseCase
 
     if (
       payment.status !== PaymentStatus.CREATED &&
-      payment.status !== PaymentStatus.PROCESSING
+      payment.status !== PaymentStatus.PROCESSING &&
+      payment.status !== PaymentStatus.ABANDONED
     ) {
       throw new AppError(
         "Payment is not eligible for verification",
@@ -212,20 +235,69 @@ export class VerifyPaymentUseCase
     }
 
     // ============================================
+    // HANDLE LATE CAPTURE
+    // ============================================
+
+    if (
+      payment.status ===
+      PaymentStatus.ABANDONED
+    ) {
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
+
+          input.razorpayPaymentId,
+        );
+
+      if (!recorded) {
+        throw new AppError(
+          "Abandoned payment state changed. Please refresh.",
+          HttpStatusCode.CONFLICT,
+        );
+      }
+
+      throw new AppError(
+        "Payment was received after checkout cancellation and requires refund reconciliation",
+        HttpStatusCode.CONFLICT,
+      );
+    }
+
+    // ============================================
     // COMPLETE PAID COURSE ENROLLMENT
     // ============================================
 
-    return this._paidEnrollmentTransaction.execute({
-      paymentRecordId:
-        payment.paymentId,
+    try {
+      return await this._paidEnrollmentTransaction.execute({
+        paymentRecordId:
+          payment.paymentId,
 
-      razorpayPaymentId:
-        input.razorpayPaymentId,
+        razorpayPaymentId:
+          input.razorpayPaymentId,
 
-      userId,
+        userId,
 
-      courseId:
-        payment.courseId,
-    });
+        courseId:
+          payment.courseId,
+      });
+    } catch (error: unknown) {
+      // Checkout may have been abandoned
+      // concurrently with payment verification.
+
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
+
+          input.razorpayPaymentId,
+        );
+
+      if (recorded) {
+        throw new AppError(
+          "Payment was received after checkout cancellation and requires refund reconciliation",
+          HttpStatusCode.CONFLICT,
+        );
+      }
+
+      throw error;
+    }
   }
 }
