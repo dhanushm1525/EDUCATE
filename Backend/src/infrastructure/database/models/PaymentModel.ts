@@ -2,6 +2,8 @@ import { Document, Schema, model, Types } from "mongoose";
 
 import { PaymentStatus } from "../../../domain/entities/Payment";
 
+import { SubscriptionBillingPeriod } from "../../../domain/entities/SubscriptionPlan";
+
 import { RevenueSourceType } from "../../../shared/enums/RevenueSourceType";
 
 import { PaymentMethod } from "../../../shared/enums/PaymentMethod";
@@ -24,6 +26,8 @@ export interface PaymentDocument extends Document {
   bookingId?: Types.ObjectId;
 
   reservationAttemptId?: string;
+
+  subscriptionBillingPeriod?: SubscriptionBillingPeriod;
 
   paymentMethod?: PaymentMethod;
 
@@ -146,7 +150,18 @@ const paymentSchema = new Schema<PaymentDocument>(
       type: String,
       trim: true,
       immutable: true,
-      match: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      match:
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    },
+
+    // ============================================
+    // SUBSCRIPTION PURCHASE SNAPSHOT
+    // ============================================
+
+    subscriptionBillingPeriod: {
+      type: String,
+      enum: Object.values(SubscriptionBillingPeriod),
+      immutable: true,
     },
 
     // ============================================
@@ -185,7 +200,8 @@ const paymentSchema = new Schema<PaymentDocument>(
       trim: true,
       lowercase: true,
       immutable: true,
-      match: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      match:
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     },
 
     studentWalletDebit: {
@@ -321,15 +337,23 @@ const paymentSchema = new Schema<PaymentDocument>(
 
 paymentSchema.pre("validate", function () {
   const paymentMethod =
-    this.paymentMethod === undefined ? PaymentMethod.RAZORPAY : this.paymentMethod;
+    this.paymentMethod === undefined
+      ? PaymentMethod.RAZORPAY
+      : this.paymentMethod;
 
   // ============================================
   // VALIDATE RAZORPAY PAYMENT
   // ============================================
 
   if (paymentMethod === PaymentMethod.RAZORPAY) {
-    if (typeof this.razorpayOrderId !== "string" || !this.razorpayOrderId.trim()) {
-      this.invalidate("razorpayOrderId", "Razorpay payments require an order ID");
+    if (
+      typeof this.razorpayOrderId !== "string" ||
+      !this.razorpayOrderId.trim()
+    ) {
+      this.invalidate(
+        "razorpayOrderId",
+        "Razorpay payments require an order ID",
+      );
     }
 
     if (
@@ -339,7 +363,10 @@ paymentSchema.pre("validate", function () {
       this.studentWalletTransactionId !== undefined ||
       this.teacherWalletTransactionId !== undefined
     ) {
-      this.invalidate("paymentMethod", "Razorpay payments cannot contain wallet debit references");
+      this.invalidate(
+        "paymentMethod",
+        "Razorpay payments cannot contain wallet debit references",
+      );
     }
 
     return;
@@ -350,7 +377,10 @@ paymentSchema.pre("validate", function () {
   // ============================================
 
   if (paymentMethod !== PaymentMethod.WALLET) {
-    this.invalidate("paymentMethod", "Unsupported payment method");
+    this.invalidate(
+      "paymentMethod",
+      "Unsupported payment method",
+    );
 
     return;
   }
@@ -360,31 +390,55 @@ paymentSchema.pre("validate", function () {
   // ============================================
 
   if (!this.walletRequestId) {
-    this.invalidate("walletRequestId", "Wallet payments require a request ID");
+    this.invalidate(
+      "walletRequestId",
+      "Wallet payments require a request ID",
+    );
   }
 
   // ============================================
   // PROHIBIT RAZORPAY REFERENCES
   // ============================================
 
-  if (this.razorpayOrderId !== undefined || this.razorpayPaymentId !== undefined) {
-    this.invalidate("paymentMethod", "Wallet payments cannot contain Razorpay references");
+  if (
+    this.razorpayOrderId !== undefined ||
+    this.razorpayPaymentId !== undefined
+  ) {
+    this.invalidate(
+      "paymentMethod",
+      "Wallet payments cannot contain Razorpay references",
+    );
   }
 
   // ============================================
   // VALIDATE WALLET PAYMENT STATUS
   // ============================================
 
-  if (this.status !== PaymentStatus.PAID && this.status !== PaymentStatus.REFUNDED) {
-    this.invalidate("status", "Wallet payment must be paid or refunded");
+  if (
+    this.status !== PaymentStatus.PAID &&
+    this.status !== PaymentStatus.REFUNDED
+  ) {
+    this.invalidate(
+      "status",
+      "Wallet payment must be paid or refunded",
+    );
   }
 
-  if (!(this.paidAt instanceof Date) || !Number.isFinite(this.paidAt.getTime())) {
-    this.invalidate("paidAt", "Wallet payments require a valid paid timestamp");
+  if (
+    !(this.paidAt instanceof Date) ||
+    !Number.isFinite(this.paidAt.getTime())
+  ) {
+    this.invalidate(
+      "paidAt",
+      "Wallet payments require a valid paid timestamp",
+    );
   }
 
   if (this.currency !== "INR") {
-    this.invalidate("currency", "Wallet payments must use INR");
+    this.invalidate(
+      "currency",
+      "Wallet payments must use INR",
+    );
   }
 
   // ============================================
@@ -403,15 +457,24 @@ paymentSchema.pre("validate", function () {
     studentDebit < 0 ||
     teacherDebit < 0
   ) {
-    this.invalidate("studentWalletDebit", "Wallet deductions must be non-negative integer amounts");
+    this.invalidate(
+      "studentWalletDebit",
+      "Wallet deductions must be non-negative integer amounts",
+    );
 
     return;
   }
 
   const totalDebit = studentDebit + teacherDebit;
 
-  if (!Number.isSafeInteger(totalDebit) || totalDebit !== this.amount) {
-    this.invalidate("amount", "Wallet deductions must equal the full payment amount");
+  if (
+    !Number.isSafeInteger(totalDebit) ||
+    totalDebit !== this.amount
+  ) {
+    this.invalidate(
+      "amount",
+      "Wallet deductions must equal the full payment amount",
+    );
   }
 
   // ============================================
@@ -419,8 +482,10 @@ paymentSchema.pre("validate", function () {
   // ============================================
 
   if (
-    (studentDebit > 0 && !this.studentWalletTransactionId) ||
-    (studentDebit === 0 && this.studentWalletTransactionId !== undefined)
+    (studentDebit > 0 &&
+      !this.studentWalletTransactionId) ||
+    (studentDebit === 0 &&
+      this.studentWalletTransactionId !== undefined)
   ) {
     this.invalidate(
       "studentWalletTransactionId",
@@ -433,8 +498,10 @@ paymentSchema.pre("validate", function () {
   // ============================================
 
   if (
-    (teacherDebit > 0 && !this.teacherWalletTransactionId) ||
-    (teacherDebit === 0 && this.teacherWalletTransactionId !== undefined)
+    (teacherDebit > 0 &&
+      !this.teacherWalletTransactionId) ||
+    (teacherDebit === 0 &&
+      this.teacherWalletTransactionId !== undefined)
   ) {
     this.invalidate(
       "teacherWalletTransactionId",
@@ -449,16 +516,39 @@ paymentSchema.pre("validate", function () {
 
 paymentSchema.pre("validate", function () {
   // ============================================
+  // PROHIBIT UNRELATED SUBSCRIPTION DETAILS
+  // ============================================
+
+  if (
+    this.sourceType !== RevenueSourceType.SUBSCRIPTION &&
+    this.subscriptionBillingPeriod !== undefined
+  ) {
+    this.invalidate(
+      "subscriptionBillingPeriod",
+      "Only subscription payments can contain a billing period",
+    );
+  }
+
+  // ============================================
   // COURSE PAYMENT
   // ============================================
 
   if (this.sourceType === RevenueSourceType.COURSE) {
     if (!this.courseId) {
-      this.invalidate("courseId", "Course payments require a course ID");
+      this.invalidate(
+        "courseId",
+        "Course payments require a course ID",
+      );
     }
 
-    if (this.sourceId?.toString() !== this.courseId?.toString()) {
-      this.invalidate("sourceId", "Payment source must match course ID");
+    if (
+      this.sourceId?.toString() !==
+      this.courseId?.toString()
+    ) {
+      this.invalidate(
+        "sourceId",
+        "Payment source must match course ID",
+      );
     }
 
     if (
@@ -466,8 +556,13 @@ paymentSchema.pre("validate", function () {
       this.bookingId !== undefined ||
       this.reservationAttemptId !== undefined
     ) {
-      this.invalidate("sourceType", "Course payments cannot contain live session references");
+      this.invalidate(
+        "sourceType",
+        "Course payments cannot contain live session references",
+      );
     }
+
+    return;
   }
 
   // ============================================
@@ -476,11 +571,17 @@ paymentSchema.pre("validate", function () {
 
   if (this.sourceType === RevenueSourceType.LIVE_CLASS) {
     if (!this.liveSessionId) {
-      this.invalidate("liveSessionId", "Live session payments require a session ID");
+      this.invalidate(
+        "liveSessionId",
+        "Live session payments require a session ID",
+      );
     }
 
     if (!this.bookingId) {
-      this.invalidate("bookingId", "Live session payments require a booking ID");
+      this.invalidate(
+        "bookingId",
+        "Live session payments require a booking ID",
+      );
     }
 
     if (!this.reservationAttemptId) {
@@ -490,12 +591,21 @@ paymentSchema.pre("validate", function () {
       );
     }
 
-    if (this.sourceId?.toString() !== this.liveSessionId?.toString()) {
-      this.invalidate("sourceId", "Payment source must match live session ID");
+    if (
+      this.sourceId?.toString() !==
+      this.liveSessionId?.toString()
+    ) {
+      this.invalidate(
+        "sourceId",
+        "Payment source must match live session ID",
+      );
     }
 
     if (this.courseId !== undefined) {
-      this.invalidate("sourceType", "Live session payments cannot contain a course ID");
+      this.invalidate(
+        "sourceType",
+        "Live session payments cannot contain a course ID",
+      );
     }
 
     if (
@@ -504,13 +614,111 @@ paymentSchema.pre("validate", function () {
       this.couponRedemptionId !== undefined ||
       (this.discountAmount ?? 0) !== 0
     ) {
-      this.invalidate("couponId", "Coupons are not supported for live session payments");
+      this.invalidate(
+        "couponId",
+        "Coupons are not supported for live session payments",
+      );
     }
 
-    if (this.originalAmount !== undefined && this.originalAmount !== this.amount) {
-      this.invalidate("originalAmount", "Live session payments cannot contain discounted pricing");
+    if (
+      this.originalAmount !== undefined &&
+      this.originalAmount !== this.amount
+    ) {
+      this.invalidate(
+        "originalAmount",
+        "Live session payments cannot contain discounted pricing",
+      );
     }
+
+    return;
   }
+
+  // ============================================
+  // SUBSCRIPTION PAYMENT
+  // ============================================
+
+  if (this.sourceType === RevenueSourceType.SUBSCRIPTION) {
+    // sourceId references the subscription plan.
+
+    if (!this.sourceId) {
+      this.invalidate(
+        "sourceId",
+        "Subscription payments require a plan ID",
+      );
+    }
+
+    if (
+      this.subscriptionBillingPeriod !==
+        SubscriptionBillingPeriod.MONTHLY &&
+      this.subscriptionBillingPeriod !==
+        SubscriptionBillingPeriod.YEARLY
+    ) {
+      this.invalidate(
+        "subscriptionBillingPeriod",
+        "Subscription payments require a valid billing period",
+      );
+    }
+
+    // ============================================
+    // PROHIBIT COURSE AND LIVE SESSION REFERENCES
+    // ============================================
+
+    if (
+      this.courseId !== undefined ||
+      this.liveSessionId !== undefined ||
+      this.bookingId !== undefined ||
+      this.reservationAttemptId !== undefined
+    ) {
+      this.invalidate(
+        "sourceType",
+        "Subscription payments cannot contain course or live session references",
+      );
+    }
+
+    // ============================================
+    // PROHIBIT COUPONS
+    // ============================================
+
+    if (
+      this.couponId !== undefined ||
+      this.couponCode !== undefined ||
+      this.couponRedemptionId !== undefined ||
+      (this.discountAmount ?? 0) !== 0
+    ) {
+      this.invalidate(
+        "couponId",
+        "Coupons are not supported for subscription payments",
+      );
+    }
+
+    // ============================================
+    // VALIDATE SUBSCRIPTION PRICING
+    // ============================================
+
+    if (
+      this.originalAmount !== undefined &&
+      this.originalAmount !== this.amount
+    ) {
+      this.invalidate(
+        "originalAmount",
+        "Subscription payments cannot contain discounted pricing",
+      );
+    }
+
+    if (this.currency !== "INR") {
+      this.invalidate(
+        "currency",
+        "Subscription payments must use INR",
+      );
+    }
+
+    return;
+  }
+
+  this.invalidate(
+    "sourceType",
+    "Unsupported payment source type",
+  );
 });
 
 // ============================================
@@ -663,4 +871,8 @@ paymentSchema.index({
 // EXPORT PAYMENT MODEL
 // ============================================
 
-export const PaymentModel = model<PaymentDocument>("Payment", paymentSchema);
+export const PaymentModel = model<PaymentDocument>(
+  "Payment",
+
+  paymentSchema,
+);

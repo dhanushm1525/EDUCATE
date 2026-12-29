@@ -2,6 +2,8 @@ import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
 import { PaymentMethod } from "../../shared/enums/PaymentMethod";
 
+import { SubscriptionBillingPeriod } from "./SubscriptionPlan";
+
 // ============================================
 // PAYMENT STATUS
 // ============================================
@@ -115,13 +117,16 @@ export interface WalletPaymentDetails {
 // SUPPORTED PAYMENT METHODS
 // ============================================
 
-export type PaymentMethodDetails = RazorpayPaymentDetails | WalletPaymentDetails;
+export type PaymentMethodDetails =
+  | RazorpayPaymentDetails
+  | WalletPaymentDetails;
 
 // ============================================
 // BASE PAYMENT
 // ============================================
 
-export type BasePayment = CommonPaymentProperties & PaymentMethodDetails;
+export type BasePayment =
+  CommonPaymentProperties & PaymentMethodDetails;
 
 // ============================================
 // COURSE PAYMENT DETAILS
@@ -145,6 +150,10 @@ export interface CoursePaymentDetails {
   bookingId?: never;
 
   reservationAttemptId?: never;
+
+  // Course payments do not contain subscription details.
+
+  subscriptionBillingPeriod?: never;
 }
 
 // ============================================
@@ -169,46 +178,114 @@ export interface LiveSessionPaymentDetails {
   couponCode?: never;
 
   couponRedemptionId?: never;
+
+  // Live session payments do not contain subscription details.
+
+  subscriptionBillingPeriod?: never;
+}
+
+// ============================================
+// SUBSCRIPTION PAYMENT DETAILS
+// ============================================
+
+export interface SubscriptionPaymentDetails {
+  sourceType: RevenueSourceType.SUBSCRIPTION;
+
+  // sourceId references the subscription plan.
+  //
+  // Billing period is preserved as a purchase snapshot.
+
+  subscriptionBillingPeriod: SubscriptionBillingPeriod;
+
+  // Subscription payments do not contain course references.
+
+  courseId?: never;
+
+  couponId?: never;
+
+  couponCode?: never;
+
+  couponRedemptionId?: never;
+
+  // Subscription payments do not contain live session references.
+
+  liveSessionId?: never;
+
+  bookingId?: never;
+
+  reservationAttemptId?: never;
 }
 
 // ============================================
 // COURSE PAYMENT
 // ============================================
 
-export type CoursePayment = BasePayment & CoursePaymentDetails;
+export type CoursePayment =
+  BasePayment & CoursePaymentDetails;
 
 // ============================================
 // LIVE SESSION PAYMENT
 // ============================================
 
-export type LiveSessionPayment = BasePayment & LiveSessionPaymentDetails;
+export type LiveSessionPayment =
+  BasePayment & LiveSessionPaymentDetails;
+
+// ============================================
+// SUBSCRIPTION PAYMENT
+// ============================================
+
+export type SubscriptionPayment =
+  BasePayment & SubscriptionPaymentDetails;
 
 // ============================================
 // PAYMENT TYPES BY METHOD
 // ============================================
 
-export type RazorpayCoursePayment = CommonPaymentProperties &
+export type RazorpayCoursePayment =
+  CommonPaymentProperties &
   RazorpayPaymentDetails &
   CoursePaymentDetails;
 
-export type WalletCoursePayment = CommonPaymentProperties &
+export type WalletCoursePayment =
+  CommonPaymentProperties &
   WalletPaymentDetails &
   CoursePaymentDetails;
 
-export type RazorpayLiveSessionPayment = CommonPaymentProperties &
+export type RazorpayLiveSessionPayment =
+  CommonPaymentProperties &
   RazorpayPaymentDetails &
   LiveSessionPaymentDetails;
 
-export type WalletLiveSessionPayment = CommonPaymentProperties &
+export type WalletLiveSessionPayment =
+  CommonPaymentProperties &
   WalletPaymentDetails &
   LiveSessionPaymentDetails;
+
+export type RazorpaySubscriptionPayment =
+  CommonPaymentProperties &
+  RazorpayPaymentDetails &
+  SubscriptionPaymentDetails;
+
+export type WalletSubscriptionPayment =
+  CommonPaymentProperties &
+  WalletPaymentDetails &
+  SubscriptionPaymentDetails;
 
 // ============================================
 // GENERALIZED PAYMENT ENTITY
 // ============================================
 
-export type Payment = CoursePayment | LiveSessionPayment;
+export type Payment =
+  | CoursePayment
+  | LiveSessionPayment
+  | SubscriptionPayment;
 
-export type RazorpayPayment = RazorpayCoursePayment | RazorpayLiveSessionPayment;
+export type RazorpayPayment =
+  | RazorpayCoursePayment
+  | RazorpayLiveSessionPayment
+  | RazorpaySubscriptionPayment;
 
-export type WalletPayment = WalletCoursePayment | WalletLiveSessionPayment;
+export type WalletPayment =
+  | WalletCoursePayment
+  | WalletLiveSessionPayment
+  | WalletSubscriptionPayment;

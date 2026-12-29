@@ -5,13 +5,18 @@ import app from "./app.config";
 
 import { env } from "./infrastructure/config/env";
 
-import { connectDatabase, disconnectDatabase } from "./infrastructure/database/connection";
+import {
+  connectDatabase,
+  disconnectDatabase,
+} from "./infrastructure/database/connection";
 
 import { initializeLiveSessionIndexes } from "./infrastructure/database/initializeLiveSessionIndexes";
 
 import { initializePaymentIndexes } from "./infrastructure/database/initializePaymentIndexes";
 
 import { initializeStudentWalletIndexes } from "./infrastructure/database/initializeStudentWalletIndexes";
+
+import { initializeSubscriptionIndexes } from "./infrastructure/database/initializeSubscriptionIndexes";
 
 import { CertificateModel } from "./infrastructure/database/models/CertificateModel";
 
@@ -89,12 +94,24 @@ const startServer = async (): Promise<void> => {
   }
 
   // ============================================
+  // INITIALIZE SUBSCRIPTION INDEXES
+  // ============================================
+
+  await initializeSubscriptionIndexes();
+
+  if (shutdownRequested) {
+    return;
+  }
+
+  // ============================================
   // INITIALIZE CERTIFICATE INDEXES
   // ============================================
 
   await CertificateModel.createIndexes();
 
-  logger.info("Certificate indexes initialized successfully");
+  logger.info(
+    "Certificate indexes initialized successfully",
+  );
 
   if (shutdownRequested) {
     return;
@@ -118,15 +135,20 @@ const startServer = async (): Promise<void> => {
     return;
   }
 
-  logger.info(`EDUCATE server running on port ${env.port}`);
+  logger.info(
+    `EDUCATE server running on port ${env.port}`,
+  );
 
   // ============================================
   // START BACKGROUND WORKERS
   // ============================================
 
   liveSessionReservationExpirationWorker.start();
+
   liveSessionCheckoutRecoveryWorker.start();
+
   liveSessionSettlementRecoveryWorker.start();
+
   studentWalletRechargeRecoveryWorker.start();
 };
 
@@ -143,7 +165,8 @@ const closeHttpServer = async (): Promise<void> => {
     } catch (error: unknown) {
       if (
         !(error instanceof Error) ||
-        (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING"
+        (error as NodeJS.ErrnoException).code !==
+          "ERR_SERVER_NOT_RUNNING"
       ) {
         throw error;
       }
@@ -155,9 +178,13 @@ const closeHttpServer = async (): Promise<void> => {
       await waitForPendingClassroomOperations();
     }
 
-    logger.info("Pending classroom operations completed");
+    logger.info(
+      "Pending classroom operations completed",
+    );
 
-    logger.info("Socket.IO and HTTP server closed");
+    logger.info(
+      "Socket.IO and HTTP server closed",
+    );
 
     return;
   }
@@ -172,6 +199,7 @@ const closeHttpServer = async (): Promise<void> => {
     activeServer.close((error) => {
       if (error) {
         reject(error);
+
         return;
       }
 
@@ -186,7 +214,11 @@ const closeHttpServer = async (): Promise<void> => {
 // GRACEFUL SHUTDOWN
 // ============================================
 
-const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
+const gracefulShutdown = (
+  signal: string,
+
+  exitCode = 0,
+): Promise<void> => {
   if (shutdownPromise) {
     return shutdownPromise;
   }
@@ -194,7 +226,9 @@ const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
   shutdownRequested = true;
 
   shutdownPromise = (async () => {
-    logger.info(`${signal} received. Starting graceful shutdown.`);
+    logger.info(
+      `${signal} received. Starting graceful shutdown.`,
+    );
 
     const shutdownTimeout = setTimeout(() => {
       logger.error("Graceful shutdown timed out");
@@ -211,7 +245,12 @@ const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
         try {
           await startupPromise;
         } catch (error: unknown) {
-          logger.error("Startup did not complete successfully", { error });
+          logger.error(
+            "Startup did not complete successfully",
+            {
+              error,
+            },
+          );
 
           exitCode = 1;
         }
@@ -221,25 +260,29 @@ const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
       // STOP SERVER AND BACKGROUND WORKERS
       // ============================================
 
-      const shutdownResults = await Promise.allSettled([
-        closeHttpServer(),
+      const shutdownResults =
+        await Promise.allSettled([
+          closeHttpServer(),
 
-        liveSessionReservationExpirationWorker.stop(),
+          liveSessionReservationExpirationWorker.stop(),
 
-        liveSessionCheckoutRecoveryWorker.stop(),
+          liveSessionCheckoutRecoveryWorker.stop(),
 
-        liveSessionSettlementRecoveryWorker.stop(),
+          liveSessionSettlementRecoveryWorker.stop(),
 
-        studentWalletRechargeRecoveryWorker.stop(),
-      ]);
+          studentWalletRechargeRecoveryWorker.stop(),
+        ]);
 
       for (const result of shutdownResults) {
         if (result.status === "rejected") {
           exitCode = 1;
 
-          logger.error("Shutdown operation failed", {
-            error: result.reason,
-          });
+          logger.error(
+            "Shutdown operation failed",
+            {
+              error: result.reason,
+            },
+          );
         }
       }
 
@@ -251,11 +294,18 @@ const gracefulShutdown = (signal: string, exitCode = 0): Promise<void> => {
 
       logger.info("MongoDB connection closed");
 
-      logger.info("Graceful shutdown completed");
+      logger.info(
+        "Graceful shutdown completed",
+      );
     } catch (error: unknown) {
       exitCode = 1;
 
-      logger.error("Graceful shutdown failed", { error });
+      logger.error(
+        "Graceful shutdown failed",
+        {
+          error,
+        },
+      );
     } finally {
       clearTimeout(shutdownTimeout);
 
@@ -285,7 +335,12 @@ process.on("SIGINT", () => {
 const startupPromise = startServer();
 
 void startupPromise.catch((error: unknown) => {
-  logger.error("Failed to start server", { error });
+  logger.error(
+    "Failed to start server",
+    {
+      error,
+    },
+  );
 
   void gracefulShutdown("STARTUP_FAILURE", 1);
 });
