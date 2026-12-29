@@ -1,21 +1,32 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle, EyeOff, Plus, RefreshCw, Send } from "lucide-react";
+
+import { ArrowLeft, CheckCircle, EyeOff, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
 import { Button } from "../../components/common/ui/Button";
+
 import { Modal } from "../../components/common/ui/Modal";
 
 import { ChapterForm } from "../../components/teacher/chapters/ChapterForm";
+
 import { ChapterList } from "../../components/teacher/chapters/ChapterList";
 
 import { useCourseBuilder } from "../../hooks/useCourseBuilder";
 
 import type { Chapter, CreateChapterRequest } from "../../types/chapter";
 
+// ============================================
+// COURSE BUILDER PAGE
+// ============================================
+
 export default function CourseBuilderPage() {
-  const { courseId } = useParams<{ courseId: string }>();
+  const { courseId } = useParams<{
+    courseId: string;
+  }>();
+
   const navigate = useNavigate();
 
   const {
@@ -38,46 +49,118 @@ export default function CourseBuilderPage() {
     retryLoading,
   } = useCourseBuilder(courseId);
 
+  // ============================================
+  // MODAL STATE
+  // ============================================
+
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
+
   const [showUnpublishConfirmation, setShowUnpublishConfirmation] = useState(false);
+
   const [showModal, setShowModal] = useState(false);
+
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
 
-  // --------------------------------------------------
-  // Create or update chapter
-  // --------------------------------------------------
+  const [chapterToDelete, setChapterToDelete] = useState<Chapter | null>(null);
+
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  const deletionInFlightRef = useRef(false);
+
+  // ============================================
+  // CREATE OR UPDATE CHAPTER
+  // ============================================
+
   const handleSaveChapter = async (data: CreateChapterRequest) => {
     if (await saveChapter(data, editingChapter)) {
       setShowModal(false);
+
       setEditingChapter(null);
     }
   };
 
-  // --------------------------------------------------
-  // Delete chapter
-  // --------------------------------------------------
-  const handleDelete = async (chapter: Chapter) => {
-    if (!courseId || deletingChapterId || submitting || unpublishing) {
+  // ============================================
+  // OPEN CHAPTER DELETION CONFIRMATION
+  // ============================================
+
+  const handleDelete = (chapter: Chapter) => {
+    if (
+      !courseId ||
+      deletingChapterId ||
+      submitting ||
+      unpublishing ||
+      saving ||
+      deletionInFlightRef.current
+    ) {
       return;
     }
 
-    const confirmed = window.confirm(`Are you sure you want to delete "${chapter.title}"?`);
-
-    if (!confirmed) return;
-
-    await deleteChapter(chapter);
+    setChapterToDelete(chapter);
   };
 
-  // --------------------------------------------------
-  // Chapter modal handlers
-  // --------------------------------------------------
+  // ============================================
+  // CONFIRM CHAPTER DELETION
+  // ============================================
+
+  const handleConfirmDelete = async () => {
+    if (
+      !courseId ||
+      !chapterToDelete ||
+      deletingChapterId ||
+      submitting ||
+      unpublishing ||
+      saving ||
+      deletionInFlightRef.current
+    ) {
+      return;
+    }
+
+    // Recheck course status before deletion.
+
+    if (
+      course?.status !== "draft" &&
+      course?.status !== "rejected" &&
+      course?.status !== "unpublished"
+    ) {
+      addToast(
+        "This course cannot be edited in its current status.",
+
+        "error",
+      );
+
+      setChapterToDelete(null);
+
+      return;
+    }
+
+    deletionInFlightRef.current = true;
+
+    setIsConfirmingDelete(true);
+
+    try {
+      await deleteChapter(chapterToDelete);
+    } finally {
+      deletionInFlightRef.current = false;
+
+      setIsConfirmingDelete(false);
+
+      setChapterToDelete(null);
+    }
+  };
+
+  // ============================================
+  // CHAPTER MODAL HANDLERS
+  // ============================================
+
   const openCreateModal = () => {
     setEditingChapter(null);
+
     setShowModal(true);
   };
 
   const openEditModal = (chapter: Chapter) => {
     setEditingChapter(chapter);
+
     setShowModal(true);
   };
 
@@ -85,31 +168,48 @@ export default function CourseBuilderPage() {
     if (saving) return;
 
     setShowModal(false);
+
     setEditingChapter(null);
   };
 
-  // --------------------------------------------------
-  // Retry loading
-  // --------------------------------------------------
+  const closeDeleteModal = () => {
+    if (deletionInFlightRef.current || deletingChapterId) {
+      return;
+    }
+
+    setChapterToDelete(null);
+  };
+
+  // ============================================
+  // RETRY LOADING
+  // ============================================
+
   const handleRetry = () => {
     retryLoading();
   };
 
-  // --------------------------------------------------
-  // Navigate to lesson management
-  // --------------------------------------------------
+  // ============================================
+  // NAVIGATE TO LESSON MANAGEMENT
+  // ============================================
+
   const handleAddLesson = (chapter: Chapter) => {
     if (!courseId) {
-      addToast("Course ID is missing.", "error");
+      addToast(
+        "Course ID is missing.",
+
+        "error",
+      );
+
       return;
     }
 
     navigate(`/teacher/courses/${courseId}/chapters/${chapter.chapterId}/lessons`);
   };
 
-  // --------------------------------------------------
-  // Submit course for approval
-  // --------------------------------------------------
+  // ============================================
+  // SUBMIT COURSE FOR APPROVAL
+  // ============================================
+
   const handleSubmitCourse = async () => {
     if (!courseId || !course || submitting || saving || unpublishing) {
       return;
@@ -120,20 +220,28 @@ export default function CourseBuilderPage() {
       course.status !== "rejected" &&
       course.status !== "unpublished"
     ) {
-      addToast("This course cannot be submitted in its current status.", "error");
+      addToast(
+        "This course cannot be submitted in its current status.",
+
+        "error",
+      );
+
       setShowSubmitConfirmation(false);
+
       return;
     }
 
     if (await submitCourse()) {
       setShowSubmitConfirmation(false);
+
       navigate("/teacher/courses");
     }
   };
 
-  // --------------------------------------------------
-  // Unpublish course
-  // --------------------------------------------------
+  // ============================================
+  // UNPUBLISH COURSE
+  // ============================================
+
   const handleUnpublishCourse = async () => {
     if (!course || course.status !== "published" || unpublishing || saving || submitting) {
       return;
@@ -141,22 +249,25 @@ export default function CourseBuilderPage() {
 
     if (await unpublishCourse()) {
       setShowUnpublishConfirmation(false);
+
       navigate("/teacher/courses");
     }
   };
 
-  // --------------------------------------------------
-  // Permissions
-  // --------------------------------------------------
+  // ============================================
+  // COURSE PERMISSIONS
+  // ============================================
+
   const canSubmit =
     course?.status === "draft" || course?.status === "rejected" || course?.status === "unpublished";
 
   const canManageContent =
     course?.status === "draft" || course?.status === "rejected" || course?.status === "unpublished";
 
-  // --------------------------------------------------
-  // UI
-  // --------------------------------------------------
+  // ============================================
+  // RENDER COURSE BUILDER
+  // ============================================
+
   return (
     <TeacherLayout
       mainClassName="min-h-screen flex flex-col bg-[#0B1120] p-8"
@@ -165,7 +276,10 @@ export default function CourseBuilderPage() {
       <div className="flex flex-1 flex-col bg-[#0B1120] text-white">
         <main className="w-full flex-1">
           <div className="mx-auto w-full max-w-5xl">
-            {/* Header */}
+            {/* ====================================
+                PAGE HEADER
+            ==================================== */}
+
             <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
@@ -186,6 +300,8 @@ export default function CourseBuilderPage() {
                   )}
                 </div>
               </div>
+
+              {/* Course Actions */}
 
               <div className="flex flex-wrap gap-2">
                 {canManageContent && (
@@ -242,7 +358,10 @@ export default function CourseBuilderPage() {
               </div>
             </header>
 
-            {/* Rejection reason */}
+            {/* ====================================
+                REJECTION REASON
+            ==================================== */}
+
             {course?.status === "rejected" && course.rejectionReason && (
               <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
                 <h2 className="font-semibold text-red-300">Course rejected</h2>
@@ -257,7 +376,10 @@ export default function CourseBuilderPage() {
               </div>
             )}
 
-            {/* Unpublished information */}
+            {/* ====================================
+                UNPUBLISHED COURSE INFORMATION
+            ==================================== */}
+
             {course?.status === "unpublished" && (
               <div className="mb-6 rounded-xl border border-slate-500/30 bg-slate-500/10 p-4">
                 <h2 className="font-semibold text-slate-200">Course unpublished</h2>
@@ -269,7 +391,10 @@ export default function CourseBuilderPage() {
               </div>
             )}
 
-            {/* Course content */}
+            {/* ====================================
+                COURSE CONTENT
+            ==================================== */}
+
             <section>
               <div className="mb-4 flex items-center justify-between gap-4">
                 <div>
@@ -286,6 +411,8 @@ export default function CourseBuilderPage() {
               </div>
 
               {loading ? (
+                /* Loading state */
+
                 <div
                   className="rounded-xl border border-slate-800 bg-slate-900 p-10 text-center"
                   role="status"
@@ -295,6 +422,8 @@ export default function CourseBuilderPage() {
                   <p className="mt-3 text-sm text-slate-400">Loading course content...</p>
                 </div>
               ) : loadError ? (
+                /* Error state */
+
                 <div className="rounded-xl border border-red-500/20 bg-slate-900 p-8 text-center">
                   <h3 className="font-medium text-red-400">Unable to load course content</h3>
 
@@ -308,6 +437,8 @@ export default function CourseBuilderPage() {
                   </div>
                 </div>
               ) : (
+                /* Chapter list */
+
                 <ChapterList
                   chapters={chapters}
                   lessonsByChapter={lessonsByChapter}
@@ -321,14 +452,22 @@ export default function CourseBuilderPage() {
                     canManageContent
                       ? openEditModal
                       : () => {
-                          addToast("This course cannot be edited in its current status.", "error");
+                          addToast(
+                            "This course cannot be edited in its current status.",
+
+                            "error",
+                          );
                         }
                   }
                   onDelete={
                     canManageContent
                       ? handleDelete
                       : () => {
-                          addToast("This course cannot be edited in its current status.", "error");
+                          addToast(
+                            "This course cannot be edited in its current status.",
+
+                            "error",
+                          );
                         }
                   }
                   onAddLesson={handleAddLesson}
@@ -338,7 +477,10 @@ export default function CourseBuilderPage() {
           </div>
         </main>
 
-        {/* Footer */}
+        {/* ========================================
+            FOOTER
+        ======================================== */}
+
         <footer className="mt-auto w-full border-t border-slate-800 bg-[#0B1120] px-6 py-5">
           <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 sm:flex-row">
             <span className="text-sm font-bold tracking-wide text-blue-400">EDUCATE</span>
@@ -350,7 +492,10 @@ export default function CourseBuilderPage() {
         </footer>
       </div>
 
-      {/* Chapter modal */}
+      {/* ==========================================
+          CREATE OR EDIT CHAPTER MODAL
+      ========================================== */}
+
       <Modal
         open={showModal}
         onClose={closeModal}
@@ -359,14 +504,18 @@ export default function CourseBuilderPage() {
           editingChapter ? "Update your chapter details." : "Create a new chapter for your course."
         }
         width="md"
+        closeDisabled={saving}
       >
         <ChapterForm
           initialValues={
             editingChapter
               ? {
                   title: editingChapter.title,
+
                   description: editingChapter.description,
+
                   order: editingChapter.order,
+
                   outcomes: editingChapter.outcomes,
                 }
               : undefined
@@ -378,7 +527,10 @@ export default function CourseBuilderPage() {
         />
       </Modal>
 
-      {/* Submission confirmation */}
+      {/* ==========================================
+          COURSE SUBMISSION CONFIRMATION
+      ========================================== */}
+
       <Modal
         open={showSubmitConfirmation}
         onClose={() => {
@@ -389,6 +541,7 @@ export default function CourseBuilderPage() {
         title="Submit course for approval?"
         description="The course will be sent to the admin for review. Make sure your chapters and lessons are complete."
         width="md"
+        closeDisabled={submitting}
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-300">
@@ -420,7 +573,10 @@ export default function CourseBuilderPage() {
         </div>
       </Modal>
 
-      {/* Unpublish confirmation */}
+      {/* ==========================================
+          COURSE UNPUBLISH CONFIRMATION
+      ========================================== */}
+
       <Modal
         open={showUnpublishConfirmation}
         onClose={() => {
@@ -431,6 +587,7 @@ export default function CourseBuilderPage() {
         title="Unpublish this course?"
         description="The course will be removed from public discovery and new students will no longer be able to enroll."
         width="md"
+        closeDisabled={unpublishing}
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-300">
@@ -463,6 +620,63 @@ export default function CourseBuilderPage() {
               <EyeOff size={16} />
               Confirm Unpublish
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ==========================================
+          CHAPTER DELETION CONFIRMATION
+      ========================================== */}
+
+      <Modal
+        open={chapterToDelete !== null}
+        onClose={closeDeleteModal}
+        title="Delete chapter?"
+        description="Please confirm that you want to delete this chapter."
+        width="md"
+        closeDisabled={isConfirmingDelete || Boolean(deletingChapterId)}
+      >
+        <div className="space-y-5">
+          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+            <Trash2 size={23} className="shrink-0 text-red-400" />
+
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-red-300">Confirm deletion</p>
+
+              <p className="mt-2 break-words text-sm leading-6 text-slate-300">
+                You are about to delete <strong>{chapterToDelete?.title}</strong>.
+              </p>
+
+              <p className="mt-2 text-xs text-red-300">
+                A successfully deleted chapter cannot currently be restored.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isConfirmingDelete || Boolean(deletingChapterId)}
+              onClick={closeDeleteModal}
+            >
+              Cancel
+            </Button>
+
+            <button
+              type="button"
+              disabled={isConfirmingDelete || Boolean(deletingChapterId)}
+              onClick={() => void handleConfirmDelete()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {isConfirmingDelete ? (
+                <RefreshCw size={16} className="animate-spin" />
+              ) : (
+                <Trash2 size={16} />
+              )}
+
+              {isConfirmingDelete ? "Deleting..." : "Delete chapter"}
+            </button>
           </div>
         </div>
       </Modal>

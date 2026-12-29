@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
+
 import { AlertCircle, ClipboardList, Clock3, LoaderCircle, Play, Send } from "lucide-react";
+
+import { Modal } from "../../common/ui/Modal";
 
 import { assignmentService } from "../../../services/assingment.service";
 import { getApiErrorMessage } from "../../../utils/apiError";
@@ -18,6 +21,10 @@ interface Props {
   lessonId: string;
   onAssignmentSubmitted?: () => void | Promise<void>;
 }
+
+// ============================================
+// FORMAT ASSIGNMENT TIMER
+// ============================================
 
 const formatTime = (seconds: number): string => {
   const safeSeconds = Math.max(0, seconds);
@@ -37,6 +44,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
   const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
+
   const [results, setResults] = useState<AssignmentSubmissionResult[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -47,17 +55,30 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
   const [remainingSeconds, setRemainingSeconds] = useState(0);
 
   const [notAvailable, setNotAvailable] = useState(false);
+
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const [pendingSubmissionId, setPendingSubmissionId] = useState<string | null>(null);
+
   const expiredAttemptRef = useRef<string | null>(null);
+
   const answersRef = useRef<Record<string, string>>({});
+
   const activeAttemptRef = useRef<string | null>(null);
+
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  // Restore answers from the backend.
+  const submissionInFlightRef = useRef(false);
+
+  // ============================================
+  // LOAD ASSIGNMENT AND RESTORE ANSWERS
+  // ============================================
+
   const loadAssignment = useCallback(async (): Promise<StudentAssignment> => {
     const response = await assignmentService.getStudentAssignment(lessonId);
+
     const data = response.data;
 
     setAssignment(data);
@@ -85,6 +106,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     }
 
     answersRef.current = restoredAnswers;
+
     setAnswers(restoredAnswers);
 
     if (data.attemptsUsed > 0) {
@@ -93,7 +115,8 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
         setResults(resultResponse.data);
       } catch {
-        // Keep the assignment usable if results cannot be loaded.
+        // Keep the assignment usable if results
+        // cannot be loaded.
       }
     } else {
       setResults([]);
@@ -102,7 +125,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     return data;
   }, [lessonId]);
 
-  // Initial assignment loading.
+  // ============================================
+  // INITIAL ASSIGNMENT LOADING
+  // ============================================
+
   useEffect(() => {
     let isMounted = true;
 
@@ -130,6 +156,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     };
 
     expiredAttemptRef.current = null;
+
     void load();
 
     return () => {
@@ -143,7 +170,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
   const isTimeExpired = hasTimer && remainingSeconds <= 0;
 
-  // Countdown only when the backend provides expiresAt.
+  // ============================================
+  // COUNTDOWN TIMER
+  // ============================================
+
   useEffect(() => {
     if (!activeAttempt?.expiresAt) return;
 
@@ -162,11 +192,15 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     return () => window.clearInterval(interval);
   }, [activeAttempt?.submissionId, activeAttempt?.expiresAt]);
 
-  // Refresh assignment when the timer expires.
+  // ============================================
+  // HANDLE EXPIRED ASSIGNMENT ATTEMPT
+  // ============================================
+
   useEffect(() => {
     if (
       !activeAttempt?.expiresAt ||
       !isTimeExpired ||
+      submitting ||
       expiredAttemptRef.current === activeAttempt.submissionId
     ) {
       return;
@@ -177,6 +211,8 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     const expireAttempt = async () => {
       try {
         const data = await loadAssignment();
+
+        setPendingSubmissionId(null);
 
         setErrorMessage("Your assignment time has expired.");
 
@@ -190,9 +226,18 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     };
 
     void expireAttempt();
-  }, [isTimeExpired, activeAttempt?.submissionId, activeAttempt?.expiresAt, loadAssignment]);
+  }, [
+    isTimeExpired,
+    activeAttempt?.submissionId,
+    activeAttempt?.expiresAt,
+    loadAssignment,
+    submitting,
+  ]);
 
-  // Queue answer saves so older requests cannot overwrite newer answers.
+  // ============================================
+  // QUEUE ANSWER SAVES
+  // ============================================
+
   const queueAnswerSave = useCallback(
     (assignmentId: string, attemptId: string, answerSnapshot: Record<string, string>) => {
       const answerPayload = Object.entries(answerSnapshot).map(([questionId, selectedAnswer]) => ({
@@ -204,7 +249,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
       saveQueueRef.current = saveQueueRef.current
         .catch(() => {
-          // Allow the queue to continue after an earlier failure.
+          // Allow the queue to continue after failure.
         })
         .then(async () => {
           if (activeAttemptRef.current !== attemptId) {
@@ -223,7 +268,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     [],
   );
 
-  // Update local UI immediately and save to MongoDB.
+  // ============================================
+  // SELECT ANSWER
+  // ============================================
+
   const handleAnswer = useCallback(
     (questionId: string, answer: string) => {
       if (!assignment || !activeAttempt || submitting || isTimeExpired) {
@@ -236,6 +284,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       };
 
       answersRef.current = updatedAnswers;
+
       setAnswers(updatedAnswers);
 
       setErrorMessage(null);
@@ -245,7 +294,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     [assignment, activeAttempt, submitting, isTimeExpired, queueAnswerSave],
   );
 
-  // Start a new attempt through the backend.
+  // ============================================
+  // START ASSIGNMENT ATTEMPT
+  // ============================================
+
   const handleStartAttempt = async () => {
     if (!assignment || starting) return;
 
@@ -253,6 +305,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       setStarting(true);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setPendingSubmissionId(null);
 
       await assignmentService.startAttempt(assignment.assignmentId);
 
@@ -260,6 +313,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
       if (data.activeAttempt) {
         expiredAttemptRef.current = null;
+
         setSuccessMessage("Your assignment attempt has started. Good luck!");
       }
     } catch (error) {
@@ -269,57 +323,124 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     }
   };
 
-  // Submit the existing active attempt.
-  const handleSubmit = async () => {
-    if (!assignment || submitting || !activeAttempt) {
+  // ============================================
+  // OPEN SUBMISSION CONFIRMATION
+  // ============================================
+
+  const handleSubmit = () => {
+    if (!assignment || !activeAttempt || submitting || submissionInFlightRef.current) {
       return;
     }
 
-    if (isTimeExpired) {
+    if (
+      isTimeExpired ||
+      (activeAttempt.expiresAt && new Date(activeAttempt.expiresAt).getTime() <= Date.now())
+    ) {
       setErrorMessage("Your assignment time has expired.");
+
       return;
     }
-
-    const currentAnswers = answersRef.current;
 
     const unanswered = assignment.questions.filter(
-      (question) => !currentAnswers[question.questionId],
+      (question) => !answersRef.current[question.questionId],
     );
 
     if (unanswered.length > 0) {
       setErrorMessage(
         `Please answer all ${assignment.questions.length} questions before submitting.`,
       );
+
       return;
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to submit your assignment? You cannot change your answers after submission.",
+    setErrorMessage(null);
+
+    setPendingSubmissionId(activeAttempt.submissionId);
+  };
+
+  // ============================================
+  // CONFIRM ASSIGNMENT SUBMISSION
+  // ============================================
+
+  const handleConfirmSubmit = async () => {
+    if (
+      !assignment ||
+      !activeAttempt ||
+      submitting ||
+      submissionInFlightRef.current ||
+      pendingSubmissionId !== activeAttempt.submissionId ||
+      activeAttemptRef.current !== activeAttempt.submissionId
+    ) {
+      return;
+    }
+
+    const attemptId = activeAttempt.submissionId;
+
+    const expiresAt = activeAttempt.expiresAt;
+
+    const hasExpired = () => Boolean(expiresAt && new Date(expiresAt).getTime() <= Date.now());
+
+    if (isTimeExpired || hasExpired()) {
+      setPendingSubmissionId(null);
+
+      setErrorMessage("Your assignment time has expired.");
+
+      return;
+    }
+
+    const currentAnswers = {
+      ...answersRef.current,
+    };
+
+    const unanswered = assignment.questions.filter(
+      (question) => !currentAnswers[question.questionId],
     );
 
-    if (!confirmed) return;
+    if (unanswered.length > 0) {
+      setPendingSubmissionId(null);
+
+      setErrorMessage("Please answer all questions before submitting.");
+
+      return;
+    }
+
+    submissionInFlightRef.current = true;
+
+    setPendingSubmissionId(null);
+
+    setSubmitting(true);
+
+    setErrorMessage(null);
+
+    setSuccessMessage(null);
 
     try {
-      setSubmitting(true);
-      setErrorMessage(null);
-      setSuccessMessage(null);
+      // Wait for queued answer saves.
 
       await saveQueueRef.current;
 
-      await assignmentService.saveAnswers(
-        assignment.assignmentId,
-        activeAttempt.submissionId,
-        assignment.questions.map((question) => ({
-          questionId: question.questionId,
-          selectedAnswer: answersRef.current[question.questionId] ?? "",
-        })),
-      );
+      if (activeAttemptRef.current !== attemptId || hasExpired()) {
+        throw new Error("Your assignment attempt is no longer available for submission.");
+      }
+
+      const answerPayload = assignment.questions.map((question) => ({
+        questionId: question.questionId,
+
+        selectedAnswer: currentAnswers[question.questionId],
+      }));
+
+      // Persist final answer snapshot.
+
+      await assignmentService.saveAnswers(assignment.assignmentId, attemptId, answerPayload);
+
+      // Recheck expiry after saving.
+
+      if (activeAttemptRef.current !== attemptId || hasExpired()) {
+        throw new Error("Your assignment attempt is no longer available for submission.");
+      }
 
       const response = await assignmentService.submit(assignment.assignmentId, {
-        answers: assignment.questions.map((question) => ({
-          questionId: question.questionId,
-          selectedAnswer: currentAnswers[question.questionId],
-        })),
+        answers: answerPayload,
       });
 
       if (!response.success) {
@@ -327,14 +448,17 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       }
 
       activeAttemptRef.current = null;
+
       answersRef.current = {};
 
       setAnswers({});
+
       setSuccessMessage("Your assignment was submitted successfully.");
 
       await loadAssignment();
 
-      // Refresh course progress after successful submission.
+      // Refresh course progress.
+
       try {
         await onAssignmentSubmitted?.();
       } catch (error) {
@@ -343,9 +467,14 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error));
     } finally {
+      submissionInFlightRef.current = false;
       setSubmitting(false);
     }
   };
+
+  // ============================================
+  // LOADING STATE
+  // ============================================
 
   if (loading) {
     return (
@@ -356,6 +485,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       </div>
     );
   }
+
+  // ============================================
+  // NO ASSIGNMENT STATE
+  // ============================================
 
   if (notAvailable) {
     return (
@@ -375,6 +508,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     );
   }
 
+  // ============================================
+  // ERROR STATE
+  // ============================================
+
   if (errorMessage && !assignment) {
     return (
       <div className="mt-10 rounded-xl border border-red-200 bg-red-50 p-6">
@@ -386,6 +523,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
   }
 
   if (!assignment) return null;
+
+  // ============================================
+  // DERIVED ASSIGNMENT STATE
+  // ============================================
 
   const latestResult = [...results].sort(
     (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
@@ -399,9 +540,14 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
     Boolean(answers[question.questionId]),
   ).length;
 
+  // ============================================
+  // RENDER ASSIGNMENT
+  // ============================================
+
   return (
     <section className="mt-12 space-y-6">
       {/* Assignment header */}
+
       <div className="border-b border-slate-200 pb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -451,15 +597,23 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       </div>
 
       {/* Feedback messages */}
+
       {successMessage && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700"
+        >
           {successMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
+
           {errorMessage}
         </div>
       )}
@@ -467,24 +621,27 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       {latestResult && <AssignmentResult result={latestResult} />}
 
       {/* Before starting */}
+
       {!activeAttempt ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h3 className="text-lg font-bold text-slate-900">Assignment instructions</h3>
 
-          <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            <li>• Total questions: {assignment.questions.length}</li>
-            <li>• Total marks: {assignment.totalMarks}</li>
-            <li>• Passing marks: {assignment.passingMarks}</li>
+          <ul className="mt-4 list-inside list-disc space-y-3 text-sm text-slate-600">
+            <li>Total questions: {assignment.questions.length}</li>
+
+            <li>Total marks: {assignment.totalMarks}</li>
+
+            <li>Passing marks: {assignment.passingMarks}</li>
 
             <li>
-              • Time limit:{" "}
+              Time limit:{" "}
               {assignment.timeLimit !== undefined
                 ? `${assignment.timeLimit} minutes`
                 : "No time limit"}
             </li>
 
             <li>
-              • Attempts remaining:{" "}
+              Attempts remaining:{" "}
               {assignment.attemptsRemaining === null ? "Unlimited" : assignment.attemptsRemaining}
             </li>
           </ul>
@@ -511,6 +668,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       ) : (
         <>
           {/* Active attempt status */}
+
           <div className="flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
@@ -535,6 +693,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
           </div>
 
           {/* Assignment questions */}
+
           <div>
             <div className="mb-5">
               <h3 className="font-bold text-slate-900">Questions</h3>
@@ -557,6 +716,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
           </div>
 
           {/* Submit section */}
+
           <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
               Answered {answeredCount} of {assignment.questions.length} questions
@@ -564,7 +724,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
             <button
               type="button"
-              onClick={() => void handleSubmit()}
+              onClick={handleSubmit}
               disabled={!allAnswered || submitting || isTimeExpired}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -581,6 +741,76 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       )}
 
       <AssignmentAttemptHistory results={results} />
+
+      {/* ============================================
+          SUBMISSION CONFIRMATION MODAL
+      ============================================ */}
+
+      <Modal
+        open={Boolean(
+          activeAttempt &&
+          pendingSubmissionId === activeAttempt.submissionId &&
+          !isTimeExpired &&
+          !submitting,
+        )}
+        onClose={() => setPendingSubmissionId(null)}
+        title="Submit assignment?"
+        description="Review your answers before submitting. You cannot change your answers after submission."
+        theme="light"
+        width="md"
+      >
+        <div className="space-y-5">
+          <div className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+            <ClipboardList size={24} className="shrink-0 text-indigo-600" />
+
+            <div className="min-w-0">
+              <p className="break-words text-sm font-semibold text-indigo-950">
+                {assignment.title}
+              </p>
+
+              <p className="mt-1 text-sm text-indigo-700">
+                {answeredCount} of {assignment.questions.length} questions answered
+              </p>
+            </div>
+          </div>
+
+          {hasTimer && (
+            <div className="flex items-center justify-between rounded-lg bg-amber-50 p-3 text-amber-800">
+              <span className="text-sm">Time remaining</span>
+
+              <span className="inline-flex items-center gap-2 font-semibold tabular-nums">
+                <Clock3 size={17} />
+
+                {formatTime(remainingSeconds)}
+              </span>
+            </div>
+          )}
+
+          <p className="text-sm leading-6 text-slate-600">
+            Once confirmed, your answers will be submitted for evaluation.
+          </p>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setPendingSubmissionId(null)}
+              className="rounded-lg border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Continue reviewing
+            </button>
+
+            <button
+              type="button"
+              disabled={!allAnswered || isTimeExpired || submitting}
+              onClick={() => void handleConfirmSubmit()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              <Send size={16} />
+              Submit assignment
+            </button>
+          </div>
+        </div>
+      </Modal>
     </section>
   );
 }

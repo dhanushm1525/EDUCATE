@@ -1,86 +1,239 @@
-import { useEffect, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+} from "react";
+
 import { X } from "lucide-react";
+
+// ============================================
+// MODAL PROPS
+// ============================================
 
 interface ModalProps {
   open: boolean;
+
   onClose: () => void;
+
   title: string;
+
   description?: string;
+
   children: ReactNode;
+
   width?: "sm" | "md" | "lg";
+
+  theme?: "light" | "dark";
+
+  closeDisabled?: boolean;
 }
+
+// ============================================
+// MODAL WIDTH
+// ============================================
 
 const widthClasses = {
   sm: "max-w-sm",
+
   md: "max-w-md",
+
   lg: "max-w-lg",
 };
 
-export function Modal({ open, onClose, title, description, children, width = "md" }: ModalProps) {
+// ============================================
+// SHARED MODAL
+// ============================================
+
+export function Modal({
+  open,
+
+  onClose,
+
+  title,
+
+  description,
+
+  children,
+
+  width = "md",
+
+  theme = "dark",
+
+  closeDisabled = false,
+}: ModalProps) {
+  const dialogRef =
+    useRef<HTMLDialogElement>(null);
+
+  const titleId = useId();
+
+  const descriptionId = useId();
+
+  const isDark = theme === "dark";
+
+  // ============================================
+  // OPEN ACCESSIBLE DIALOG
+  // ============================================
+
   useEffect(() => {
     if (!open) return;
 
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
+    const dialog = dialogRef.current;
 
-    document.addEventListener("keydown", handleEscape);
+    if (!dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
 
     return () => {
-      document.removeEventListener("keydown", handleEscape);
+      if (dialog.open) {
+        dialog.close();
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
+
+  // ============================================
+  // CLOSE MODAL
+  // ============================================
+
+  const handleClose = () => {
+    if (closeDisabled) return;
+
+    onClose();
+  };
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={
+        description
+          ? descriptionId
+          : undefined
+      }
+      aria-modal="true"
+      onCancel={(event) => {
+        event.preventDefault();
+
+        handleClose();
+      }}
+      onClick={(event) => {
+        if (
+          event.target ===
+          event.currentTarget
+        ) {
+          handleClose();
         }
       }}
+      className={`
+        fixed inset-0 m-auto
+        w-[calc(100%_-_2rem)]
+        ${widthClasses[width]}
+        max-h-[calc(100dvh-2rem)]
+        overflow-hidden rounded-xl
+        border p-0 shadow-2xl
+        backdrop:bg-black/60
+        backdrop:backdrop-blur-sm
+        ${
+          isDark
+            ? "border-slate-700 bg-slate-900 text-white"
+            : "border-slate-200 bg-white text-slate-900"
+        }
+      `}
     >
       <div
-        className={`
-          flex w-full ${widthClasses[width]}
-          max-h-[calc(100dvh-2rem)]
+        className="
+          flex max-h-[calc(100dvh-2rem)]
           flex-col overflow-hidden
-          rounded-xl border border-slate-700
-          bg-slate-900 shadow-2xl
-        `}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
+        "
       >
-        {/* Fixed header */}
-        <div className="flex shrink-0 items-start justify-between border-b border-slate-800 px-6 py-5">
+        {/* ========================================
+            FIXED MODAL HEADER
+        ======================================== */}
+
+        <div
+          className={`
+            flex shrink-0 items-start
+            justify-between gap-4
+            border-b px-5 py-5 sm:px-6
+            ${
+              isDark
+                ? "border-slate-800"
+                : "border-slate-200"
+            }
+          `}
+        >
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-lg font-semibold text-white">
+            <h2
+              id={titleId}
+              className={`
+                text-lg font-semibold
+                ${
+                  isDark
+                    ? "text-white"
+                    : "text-slate-900"
+                }
+              `}
+            >
               {title}
             </h2>
 
-            {description && <p className="mt-1 text-xs text-slate-400">{description}</p>}
+            {description && (
+              <p
+                id={descriptionId}
+                className={`
+                  mt-2 text-sm leading-6
+                  ${
+                    isDark
+                      ? "text-slate-400"
+                      : "text-slate-500"
+                  }
+                `}
+              >
+                {description}
+              </p>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
+            disabled={closeDisabled}
             aria-label="Close modal"
-            className="ml-4 shrink-0 text-slate-400 transition hover:text-white"
+            className={`
+              shrink-0 rounded-lg p-1.5
+              transition
+              disabled:cursor-not-allowed
+              disabled:opacity-40
+              ${
+                isDark
+                  ? "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              }
+            `}
           >
-            <X size={18} />
+            <X size={19} />
           </button>
         </div>
 
-        {/* Scrollable modal content */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
+        {/* ========================================
+            SCROLLABLE MODAL CONTENT
+        ======================================== */}
+
+        <div
+          className="
+            min-h-0 flex-1
+            overflow-y-auto
+            overscroll-contain
+            px-5 py-5 sm:px-6
+          "
+        >
           {children}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
