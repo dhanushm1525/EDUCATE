@@ -269,4 +269,32 @@ export interface RouteDependencies {
 
     getAll: RouteController;
   };
+
+  // ============================================
+  // SUBSCRIPTION CONTROLLERS
+  // ============================================
+
+  subscriptions: {
+    getPlans: RouteController;
+
+    getAllPlans: RouteController;
+
+    savePlan: RouteController;
+
+    getMine: RouteController;
+
+    createOrder: RouteController;
+
+    verifyPayment: RouteController;
+
+    purchaseWithWallet: RouteController;
+
+    getAllSubscriptions: RouteController;
+
+    getPayments: RouteController;
+
+    refreshPayment: RouteController;
+
+    cancelPayment: RouteController;
+  };
 }

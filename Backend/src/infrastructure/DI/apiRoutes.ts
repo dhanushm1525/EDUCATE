@@ -148,6 +148,8 @@ import { refundControllers } from "./refundDependencies";
 
 import { certificateControllers } from "./certificateDependencies";
 
+import { subscriptionControllers } from "./subscriptionDependencies";
+
 // ============================================
 // API ROUTE DEPENDENCY CONFIGURATION
 // ============================================
@@ -468,7 +470,9 @@ export const apiRoutes = createApiRouter({
   // REFUNDS
   // ============================================
 
-  refunds: refundControllers,
+   refunds: refundControllers,
 
   certificates: certificateControllers,
+
+  subscriptions: subscriptionControllers,
 });

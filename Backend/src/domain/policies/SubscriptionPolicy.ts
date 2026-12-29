@@ -11,6 +11,9 @@ export interface SubscriptionPeriod {
 }
 
 export class SubscriptionPolicy {
+
+    static readonly FREE_DAILY_AI_QUESTION_LIMIT = 10;
+
     // ============================================
     // VALIDATE SUBSCRIPTION PRICE
     // ============================================

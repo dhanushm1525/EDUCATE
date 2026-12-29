@@ -2,7 +2,10 @@ import mongoose, { Types } from "mongoose";
 
 import { Payment, PaymentStatus } from "../../domain/entities/Payment";
 
-import { IPaymentRepository } from "../../domain/repositories/paymentRepositories/IPaymentRepository";
+import {
+  IPaymentRepository,
+  SubscriptionPaymentListResult,
+} from "../../domain/repositories/paymentRepositories/IPaymentRepository";
 
 import { RevenueSourceType } from "../../shared/enums/RevenueSourceType";
 
@@ -16,10 +19,15 @@ import { PaymentPersistenceMapper } from "../mappers/PaymentPersistenceMapper";
 
 import { MongoCourseCheckoutGuard } from "../services/MongoCourseCheckoutGuard";
 
+import { RefundModel } from "../database/models/RefundModel";
+
+import { RefundStatus } from "../../shared/enums/RefundStatus";
+
+import { RefundDestination } from "../../shared/enums/RefundDestination";
+
 export class MongoPaymentRepository
   extends BaseRepository<PaymentDocument>
-  implements IPaymentRepository
-{
+  implements IPaymentRepository {
   constructor() {
     super(PaymentModel);
   }
@@ -276,60 +284,256 @@ export class MongoPaymentRepository
     return PaymentPersistenceMapper.toDomain(document);
   }
 
+// ============================================
+// RECORD ABANDONED PAYMENT CAPTURE
+// ============================================
+
+async recordAbandonedCapture(
+  paymentId: string,
+
+  razorpayPaymentId: string,
+): Promise<boolean> {
   // ============================================
-  // RECORD LATE CAPTURE FOR ABANDONED PAYMENT
+  // VALIDATE PAYMENT IDENTITIES
   // ============================================
 
-  async recordAbandonedCapture(
+  if (
+    !/^[a-f\d]{24}$/i.test(paymentId) ||
+    !/^pay_[a-zA-Z0-9]+$/.test(razorpayPaymentId)
+  ) {
+    throw new Error(
+      "Invalid abandoned payment capture identity",
+    );
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    return await session.withTransaction(
+      async (): Promise<boolean> => {
+        // ============================================
+        // RECORD CAPTURED PAYMENT
+        // ============================================
+
+        const payment = await PaymentModel.findOneAndUpdate(
+          {
+            _id: new Types.ObjectId(paymentId),
+
+            sourceType: {
+              $in: [
+                RevenueSourceType.COURSE,
+                RevenueSourceType.SUBSCRIPTION,
+              ],
+            },
+
+            status: PaymentStatus.ABANDONED,
+
+            $and: [
+              {
+                $or: [
+                  {
+                    paymentMethod:
+                      PaymentMethod.RAZORPAY,
+                  },
+                  {
+                    paymentMethod: {
+                      $exists: false,
+                    },
+                  },
+                ],
+              },
+              {
+                $or: [
+                  {
+                    razorpayPaymentId: {
+                      $exists: false,
+                    },
+                  },
+                  {
+                    razorpayPaymentId,
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            $set: {
+              razorpayPaymentId,
+
+              failureReason:
+                "Payment captured after checkout abandonment. Manual refund reconciliation required.",
+            },
+          },
+          {
+            returnDocument: "after",
+
+            runValidators: true,
+
+            session,
+          },
+        ).exec();
+
+        if (!payment) {
+          return false;
+        }
+
+        // ============================================
+        // PRESERVE EXISTING COURSE PAYMENT BEHAVIOUR
+        // ============================================
+
+        if (
+          payment.sourceType !==
+          RevenueSourceType.SUBSCRIPTION
+        ) {
+          return true;
+        }
+
+        // ============================================
+        // VALIDATE SUBSCRIPTION REFUND AMOUNT
+        // ============================================
+
+        if (
+          !Number.isSafeInteger(payment.amount) ||
+          payment.amount <= 0 ||
+          payment.currency !== "INR"
+        ) {
+          throw new Error(
+            "Invalid subscription refund amount",
+          );
+        }
+
+        // ============================================
+        // GENERATE STABLE REFUND REQUEST ID
+        // ============================================
+
+        const requestId =
+          `subscription_abandoned_${payment._id.toString()}`;
+
+        // ============================================
+        // PREVENT DUPLICATE REFUND REQUESTS
+        // ============================================
+
+        const existingRefund = await RefundModel.findOne({
+          paymentId: payment._id,
+        })
+          .session(session)
+          .exec();
+
+        if (existingRefund) {
+          if (
+            existingRefund.requestId !== requestId ||
+            existingRefund.userId.toString() !==
+              payment.userId.toString() ||
+            existingRefund.amount !== payment.amount ||
+            existingRefund.currency !== "INR" ||
+            existingRefund.destination !==
+              RefundDestination.RAZORPAY
+          ) {
+            throw new Error(
+              "Existing subscription refund requires reconciliation",
+            );
+          }
+
+          return true;
+        }
+
+        // ============================================
+        // CREATE SUBSCRIPTION REFUND REQUEST
+        // ============================================
+
+        await RefundModel.create(
+          [
+            {
+              paymentId: payment._id,
+
+              userId: payment.userId,
+
+              requestId,
+
+              destination:
+                RefundDestination.RAZORPAY,
+
+              amount: payment.amount,
+
+              currency: "INR",
+
+              reason:
+                "Subscription payment captured after checkout cancellation",
+
+              status: RefundStatus.REQUESTED,
+
+              requestedBy: payment.userId,
+
+              requestedAt: new Date(),
+            },
+          ],
+          {
+            session,
+          },
+        );
+
+        return true;
+      },
+    );
+  } finally {
+    await session.endSession();
+  }
+}
+
+  // ============================================
+  // ABANDON UNPAID SUBSCRIPTION PAYMENT
+  // ============================================
+
+  async abandonSubscriptionPayment(
+    userId: string,
+
     paymentId: string,
-
-    razorpayPaymentId: string,
   ): Promise<boolean> {
-    if (!/^[a-f\d]{24}$/i.test(paymentId) || !/^pay_[a-zA-Z0-9]+$/.test(razorpayPaymentId)) {
-      throw new Error("Invalid abandoned payment capture identity");
+    const objectIdPattern = /^[a-f\d]{24}$/i;
+
+    if (
+      !objectIdPattern.test(userId) ||
+      !objectIdPattern.test(paymentId)
+    ) {
+      throw new Error(
+        "Invalid subscription payment identity",
+      );
     }
 
     const result = await PaymentModel.updateOne(
       {
         _id: new Types.ObjectId(paymentId),
 
-        sourceType: RevenueSourceType.COURSE,
+        userId: new Types.ObjectId(userId),
 
-        status: PaymentStatus.ABANDONED,
+        sourceType:
+          RevenueSourceType.SUBSCRIPTION,
 
-        $and: [
-          {
-            $or: [
-              {
-                paymentMethod: PaymentMethod.RAZORPAY,
-              },
-              {
-                paymentMethod: {
-                  $exists: false,
-                },
-              },
-            ],
-          },
-          {
-            $or: [
-              {
-                razorpayPaymentId: {
-                  $exists: false,
-                },
-              },
-              {
-                razorpayPaymentId,
-              },
-            ],
-          },
-        ],
+        paymentMethod:
+          PaymentMethod.RAZORPAY,
+
+        status: {
+          $in: [
+            PaymentStatus.CREATED,
+
+            PaymentStatus.PROCESSING,
+          ],
+        },
+
+        razorpayPaymentId: {
+          $exists: false,
+        },
       },
       {
         $set: {
-          razorpayPaymentId,
+          status:
+            PaymentStatus.ABANDONED,
+
+          abandonedAt:
+            new Date(),
 
           failureReason:
-            "Payment captured after checkout abandonment. Manual refund reconciliation required.",
+            "Subscription checkout cancelled by learner",
         },
       },
       {
@@ -338,5 +542,76 @@ export class MongoPaymentRepository
     );
 
     return result.matchedCount === 1;
+  }
+
+  // ============================================
+  // FIND SUBSCRIPTION PAYMENT HISTORY
+  // ============================================
+
+  async findSubscriptionPaymentsByUserId(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<SubscriptionPaymentListResult> {
+    // ============================================
+    // VALIDATE INPUT
+    // ============================================
+
+    if (
+      !/^[a-f\d]{24}$/i.test(userId) ||
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new Error("Invalid subscription payment history query");
+    }
+
+    // ============================================
+    // BUILD QUERY
+    // ============================================
+
+    const filter = {
+      userId: new Types.ObjectId(userId),
+
+      sourceType: RevenueSourceType.SUBSCRIPTION,
+    };
+
+    // ============================================
+    // FETCH PAGINATED PAYMENTS
+    // ============================================
+
+    const [documents, total] = await Promise.all([
+      PaymentModel.find(filter)
+        .sort({
+          createdAt: -1,
+          _id: -1,
+        })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+
+      PaymentModel.countDocuments(filter).exec(),
+    ]);
+
+    // ============================================
+    // MAP SUBSCRIPTION PAYMENTS
+    // ============================================
+
+    const payments = documents.map((document) => {
+      const payment = PaymentPersistenceMapper.toDomain(document);
+
+      if (payment.sourceType !== RevenueSourceType.SUBSCRIPTION) {
+        throw new Error("Invalid subscription payment record");
+      }
+
+      return payment;
+    });
+
+    return {
+      payments,
+      total,
+    };
   }
 }

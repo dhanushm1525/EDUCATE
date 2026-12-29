@@ -1,4 +1,14 @@
-import { Payment, PaymentStatus } from "../../entities/Payment";
+import {
+  Payment,
+  PaymentStatus,
+  SubscriptionPayment,
+} from "../../entities/Payment";
+
+export interface SubscriptionPaymentListResult {
+  payments: SubscriptionPayment[];
+
+  total: number;
+}
 
 export interface IPaymentRepository {
   create(payment: Payment): Promise<Payment>;
@@ -22,4 +32,16 @@ export interface IPaymentRepository {
   ): Promise<Payment | null>;
 
   recordAbandonedCapture(paymentId: string, razorpayPaymentId: string): Promise<boolean>;
+
+  abandonSubscriptionPayment(
+  userId: string,
+
+  paymentId: string,
+): Promise<boolean>;
+
+findSubscriptionPaymentsByUserId(
+  userId: string,
+  page: number,
+  limit: number,
+): Promise<SubscriptionPaymentListResult>;
 }

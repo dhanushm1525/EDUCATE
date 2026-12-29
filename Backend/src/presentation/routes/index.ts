@@ -29,6 +29,7 @@ import { createLiveSessionBookingRoutes } from "./liveSessionBookingRoutes";
 import { createAdminLiveSessionSettlementRoutes } from "./adminLiveSessionSettlementRoutes";
 import { createCertificateRoutes } from "./certificateRoutes";
 import { createRefundRoutes } from "./refundRoutes";
+import { createSubscriptionRoutes } from "./subscriptionRoutes";
 
 // ============================================
 // API ROUTER
@@ -218,7 +219,21 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   // CERTIFICATE ROUTES
   // ============================================
 
-  router.use("/certificates", createCertificateRoutes(dependencies));
+  router.use(
+    "/certificates",
+
+    createCertificateRoutes(dependencies),
+  );
+
+  // ============================================
+  // SUBSCRIPTION ROUTES
+  // ============================================
+
+  router.use(
+    "/subscriptions",
+
+    createSubscriptionRoutes(dependencies),
+  );
 
   return router;
 };

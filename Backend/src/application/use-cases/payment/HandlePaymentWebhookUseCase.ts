@@ -9,6 +9,8 @@ import { IPaymentWebhookVerifier } from "../../interfaces/services/IPaymentWebho
 
 import { IPaidEnrollmentTransaction } from "../../interfaces/services/IPaidEnrollmentTransaction";
 
+import { ISubscriptionPurchaseTransaction } from "../../interfaces/services/ISubscriptionPurchaseTransaction";
+
 import { PaymentStatus } from "../../../domain/entities/Payment";
 
 import { RevenueSourceType } from "../../../shared/enums/RevenueSourceType";
@@ -19,28 +21,42 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase {
+// ============================================
+// HANDLE PAYMENT WEBHOOK USE CASE
+// ============================================
+
+export class HandlePaymentWebhookUseCase
+  implements IHandlePaymentWebhookUseCase {
   constructor(
     private readonly _paymentRepository: IPaymentRepository,
 
     private readonly _webhookVerifier: IPaymentWebhookVerifier,
 
     private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
-  ) {}
 
-  async execute(input: HandlePaymentWebhookInput): Promise<void> {
+    private readonly _subscriptionPurchaseTransaction: ISubscriptionPurchaseTransaction,
+  ) { }
+
+  async execute(
+    input: HandlePaymentWebhookInput,
+  ): Promise<void> {
     // ============================================
     // VERIFY WEBHOOK SIGNATURE
     // ============================================
 
-    const isSignatureValid = this._webhookVerifier.verifyWebhookSignature(
-      input.rawBody,
+    const isSignatureValid =
+      this._webhookVerifier.verifyWebhookSignature(
+        input.rawBody,
 
-      input.signature,
-    );
+        input.signature,
+      );
 
     if (!isSignatureValid) {
-      throw new AppError("Invalid Razorpay webhook signature", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Invalid Razorpay webhook signature",
+
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
@@ -70,15 +86,27 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     try {
       payload = JSON.parse(input.rawBody);
     } catch {
-      throw new AppError("Invalid Razorpay webhook payload", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Invalid Razorpay webhook payload",
+
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
     // VALIDATE PAYLOAD STRUCTURE
     // ============================================
 
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      throw new AppError("Invalid Razorpay webhook payload", HttpStatusCode.BAD_REQUEST);
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      Array.isArray(payload)
+    ) {
+      throw new AppError(
+        "Invalid Razorpay webhook payload",
+
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
@@ -93,7 +121,8 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     // VALIDATE CAPTURED PAYMENT DETAILS
     // ============================================
 
-    const razorpayPayment = payload.payload?.payment?.entity;
+    const razorpayPayment =
+      payload.payload?.payment?.entity;
 
     if (
       !razorpayPayment ||
@@ -107,25 +136,41 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
       razorpayPayment.currency !== "INR" ||
       razorpayPayment.status !== "captured"
     ) {
-      throw new AppError("Invalid captured payment details in webhook", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Invalid captured payment details in webhook",
+
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
     // FIND LOCAL PAYMENT RECORD
     // ============================================
 
-    const payment = await this._paymentRepository.findByRazorpayOrderId(razorpayPayment.order_id);
+    const payment =
+      await this._paymentRepository.findByRazorpayOrderId(
+        razorpayPayment.order_id,
+      );
 
     if (!payment || !payment.paymentId) {
-      throw new Error("Payment record not found for webhook order");
+      throw new Error(
+        "Payment record not found for webhook order",
+      );
     }
 
     // ============================================
     // VALIDATE PAYMENT SOURCE
     // ============================================
 
-    if (payment.sourceType !== RevenueSourceType.COURSE) {
-      throw new AppError("Payment source completion is not implemented", HttpStatusCode.CONFLICT);
+    if (
+      payment.sourceType !== RevenueSourceType.COURSE &&
+      payment.sourceType !== RevenueSourceType.SUBSCRIPTION
+    ) {
+      throw new AppError(
+        "Payment source completion is not implemented",
+
+        HttpStatusCode.CONFLICT,
+      );
     }
 
     // ============================================
@@ -135,6 +180,7 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     if (payment.paymentMethod === PaymentMethod.WALLET) {
       throw new AppError(
         "Wallet payments cannot be completed through Razorpay webhooks",
+
         HttpStatusCode.CONFLICT,
       );
     }
@@ -143,19 +189,30 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     // VALIDATE RAZORPAY ORDER ID
     // ============================================
 
-    if (!payment.razorpayOrderId || payment.razorpayOrderId !== razorpayPayment.order_id) {
+    if (
+      !payment.razorpayOrderId ||
+      payment.razorpayOrderId !== razorpayPayment.order_id
+    ) {
       throw new AppError(
         "Webhook payment order does not match the local payment",
+
         HttpStatusCode.CONFLICT,
       );
     }
 
     // ============================================
-    // VALIDATE EXISTING GATEWAY PAYMENT REFERENCE
+    // VALIDATE EXISTING PAYMENT REFERENCE
     // ============================================
 
-    if (payment.razorpayPaymentId && payment.razorpayPaymentId !== razorpayPayment.id) {
-      throw new AppError("Payment is linked to another Razorpay payment", HttpStatusCode.CONFLICT);
+    if (
+      payment.razorpayPaymentId &&
+      payment.razorpayPaymentId !== razorpayPayment.id
+    ) {
+      throw new AppError(
+        "Payment is linked to another Razorpay payment",
+
+        HttpStatusCode.CONFLICT,
+      );
     }
 
     // ============================================
@@ -166,11 +223,96 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
       payment.amount !== razorpayPayment.amount ||
       payment.currency !== razorpayPayment.currency
     ) {
-      throw new AppError("Webhook payment amount or currency mismatch", HttpStatusCode.BAD_REQUEST);
+      throw new AppError(
+        "Webhook payment amount or currency mismatch",
+
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
 
     // ============================================
-    // HANDLE ALREADY REFUNDED ABANDONED PAYMENT
+    // COMPLETE SUBSCRIPTION PURCHASE
+    // ============================================
+
+    if (
+      payment.sourceType === RevenueSourceType.SUBSCRIPTION
+    ) {
+      // ============================================
+      // IGNORE REPEATED CAPTURE AFTER REFUND
+      // ============================================
+
+      if (
+        payment.status === PaymentStatus.REFUNDED &&
+        payment.razorpayPaymentId === razorpayPayment.id
+      ) {
+        return;
+      }
+
+      // ============================================
+      // COMPLETE SUBSCRIPTION PAYMENT
+      // ============================================
+
+      try {
+        await this._subscriptionPurchaseTransaction.confirmRazorpay({
+          paymentRecordId: payment.paymentId,
+
+          userId: payment.userId,
+
+          capturedPayment: {
+            id: razorpayPayment.id,
+
+            order_id: razorpayPayment.order_id,
+
+            amount: razorpayPayment.amount,
+
+            currency: razorpayPayment.currency,
+
+            status: razorpayPayment.status,
+          },
+        });
+      } catch (error: unknown) {
+        // ============================================
+        // HANDLE LATE SUBSCRIPTION CAPTURE
+        // ============================================
+
+        const recorded =
+          await this._paymentRepository.recordAbandonedCapture(
+            payment.paymentId,
+
+            razorpayPayment.id,
+          );
+
+        if (recorded) {
+          return;
+        }
+
+        // ============================================
+        // CHECK CONCURRENT REFUND COMPLETION
+        // ============================================
+
+        const latestPayment =
+          await this._paymentRepository.findById(
+            payment.paymentId,
+          );
+
+        if (
+          latestPayment?.sourceType ===
+          RevenueSourceType.SUBSCRIPTION &&
+          latestPayment.status === PaymentStatus.REFUNDED &&
+          latestPayment.razorpayPaymentId ===
+          razorpayPayment.id
+        ) {
+          return;
+        }
+
+        throw error;
+      }
+
+      return;
+    }
+
+    // ============================================
+    // HANDLE REFUNDED ABANDONED COURSE PAYMENT
     // ============================================
 
     if (
@@ -182,25 +324,30 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     }
 
     // ============================================
-    // HANDLE LATE CAPTURE
+    // HANDLE ABANDONED COURSE PAYMENT
     // ============================================
 
     if (payment.status === PaymentStatus.ABANDONED) {
-      const recorded = await this._paymentRepository.recordAbandonedCapture(
-        payment.paymentId,
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
 
-        razorpayPayment.id,
-      );
+          razorpayPayment.id,
+        );
 
       if (recorded) {
         return;
       }
 
-      throw new AppError("Abandoned payment state changed", HttpStatusCode.CONFLICT);
+      throw new AppError(
+        "Abandoned payment state changed",
+
+        HttpStatusCode.CONFLICT,
+      );
     }
 
     // ============================================
-    // VALIDATE PAYMENT STATUS
+    // VALIDATE COURSE PAYMENT STATUS
     // ============================================
 
     if (
@@ -210,6 +357,7 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
     ) {
       throw new AppError(
         "Payment is not eligible for webhook completion",
+
         HttpStatusCode.BAD_REQUEST,
       );
     }
@@ -232,11 +380,12 @@ export class HandlePaymentWebhookUseCase implements IHandlePaymentWebhookUseCase
       // Checkout may have been abandoned while
       // enrollment completion was being attempted.
 
-      const recorded = await this._paymentRepository.recordAbandonedCapture(
-        payment.paymentId,
+      const recorded =
+        await this._paymentRepository.recordAbandonedCapture(
+          payment.paymentId,
 
-        razorpayPayment.id,
-      );
+          razorpayPayment.id,
+        );
 
       if (recorded) {
         return;

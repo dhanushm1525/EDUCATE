@@ -68,6 +68,12 @@ import { paidCourseEligibilityService, couponEligibilityService } from "./coupon
 
 import type { IPaymentReconciliationGateway } from "../../application/interfaces/services/IPaymentReconciliationGateway";
 
+import { MongoSubscriptionPurchaseTransaction } from "../services/MongoSubscriptionPurchaseTransaction";
+
+import { unifiedWalletPurchaseTransaction } from "./walletPurchaseDependencies";
+
+import { SubscriptionRefundRecoveryWorker } from "../workers/SubscriptionRefundRecoveryWorker";
+
 // ============================================
 // RAZORPAY CLIENT
 // ============================================
@@ -107,6 +113,19 @@ export const paymentRefundGateway = new RazorpayRefundGateway(
 export const paymentReconciliationGateway: IPaymentReconciliationGateway = paymentGateway;
 
 // ============================================
+// SUBSCRIPTION REFUND RECOVERY WORKER
+// ============================================
+
+export const subscriptionRefundRecoveryWorker =
+  new SubscriptionRefundRecoveryWorker(
+    paymentRefundGateway,
+
+    paymentReconciliationGateway,
+
+    logger,
+  );
+
+// ============================================
 // TRANSACTION SERVICES
 // ============================================
 
@@ -121,6 +140,15 @@ export const couponReservationTransaction = new MongoCouponReservationTransactio
 export const couponPaymentTransaction = new MongoCouponPaymentTransaction();
 
 export const couponReleaseTransaction = new MongoCouponReleaseTransaction();
+
+// ============================================
+// SUBSCRIPTION PURCHASE TRANSACTION
+// ============================================
+
+export const subscriptionPurchaseTransaction =
+  new MongoSubscriptionPurchaseTransaction(
+    unifiedWalletPurchaseTransaction,
+  );
 
 // ============================================
 // COURSE PAYMENT ABANDONMENT
@@ -214,14 +242,16 @@ export const verifyPaymentController = new VerifyPaymentController(verifyPayment
 // HANDLE PAYMENT WEBHOOK
 // ============================================
 
-export const handlePaymentWebhookUseCase = new HandlePaymentWebhookUseCase(
-  paymentRepository,
+export const handlePaymentWebhookUseCase =
+  new HandlePaymentWebhookUseCase(
+    paymentRepository,
 
-  paymentGateway,
+    paymentGateway,
 
-  paidEnrollmentTransaction,
-);
+    paidEnrollmentTransaction,
 
+    subscriptionPurchaseTransaction,
+  );
 export const handlePaymentWebhookController = new HandlePaymentWebhookController(
   handlePaymentWebhookUseCase,
 );

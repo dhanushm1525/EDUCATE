@@ -29,6 +29,8 @@ import { liveSessionSettlementRecoveryWorker } from "./infrastructure/DI/liveSes
 
 import { studentWalletRechargeRecoveryWorker } from "./infrastructure/DI/studentWalletRechargeRecoveryDependencies";
 
+import { subscriptionRefundRecoveryWorker } from "./infrastructure/DI/paymentDependencies";
+
 import { logger } from "./infrastructure/services/logger";
 
 import {
@@ -37,6 +39,10 @@ import {
 } from "./infrastructure/DI/socketDependencies";
 
 import type { EducateSocketServer } from "./presentation/socket/socketTypes";
+
+// ============================================
+// SERVER STATE
+// ============================================
 
 let server: http.Server | undefined;
 
@@ -125,7 +131,10 @@ const startServer = async (): Promise<void> => {
 
   socketServer = createEducateSocketServer(server);
 
-  const listeningPromise = once(server, "listening");
+  const listeningPromise = once(
+    server,
+    "listening",
+  );
 
   server.listen(env.port);
 
@@ -150,6 +159,8 @@ const startServer = async (): Promise<void> => {
   liveSessionSettlementRecoveryWorker.start();
 
   studentWalletRechargeRecoveryWorker.start();
+
+  subscriptionRefundRecoveryWorker.start();
 };
 
 // ============================================
@@ -166,7 +177,7 @@ const closeHttpServer = async (): Promise<void> => {
       if (
         !(error instanceof Error) ||
         (error as NodeJS.ErrnoException).code !==
-          "ERR_SERVER_NOT_RUNNING"
+        "ERR_SERVER_NOT_RUNNING"
       ) {
         throw error;
       }
@@ -191,7 +202,10 @@ const closeHttpServer = async (): Promise<void> => {
 
   const activeServer = server;
 
-  if (!activeServer || !activeServer.listening) {
+  if (
+    !activeServer ||
+    !activeServer.listening
+  ) {
     return;
   }
 
@@ -231,7 +245,9 @@ const gracefulShutdown = (
     );
 
     const shutdownTimeout = setTimeout(() => {
-      logger.error("Graceful shutdown timed out");
+      logger.error(
+        "Graceful shutdown timed out",
+      );
 
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
@@ -271,6 +287,8 @@ const gracefulShutdown = (
           liveSessionSettlementRecoveryWorker.stop(),
 
           studentWalletRechargeRecoveryWorker.stop(),
+
+          subscriptionRefundRecoveryWorker.stop(),
         ]);
 
       for (const result of shutdownResults) {
@@ -280,7 +298,7 @@ const gracefulShutdown = (
           logger.error(
             "Shutdown operation failed",
             {
-              error: result.reason,
+              reason: result.reason,
             },
           );
         }
@@ -292,7 +310,9 @@ const gracefulShutdown = (
 
       await disconnectDatabase();
 
-      logger.info("MongoDB connection closed");
+      logger.info(
+        "MongoDB connection closed",
+      );
 
       logger.info(
         "Graceful shutdown completed",
@@ -342,5 +362,8 @@ void startupPromise.catch((error: unknown) => {
     },
   );
 
-  void gracefulShutdown("STARTUP_FAILURE", 1);
+  void gracefulShutdown(
+    "STARTUP_FAILURE",
+    1,
+  );
 });
