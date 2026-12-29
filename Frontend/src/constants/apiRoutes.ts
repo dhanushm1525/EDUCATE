@@ -352,13 +352,21 @@ export const API_ROUTES = {
   certificates: {
     getMine: "/certificates/me",
 
+    getAll: "/certificates/admin",
+
     verify: (verificationId: string) =>
-      `/certificates/verify/${encodeURIComponent(verificationId)}`,
+      `/certificates/verify/${encodeURIComponent(
+        verificationId,
+      )}`,
 
     download: (verificationId: string) =>
-      `/certificates/${encodeURIComponent(verificationId)}/download`,
+      `/certificates/${encodeURIComponent(
+        verificationId,
+      )}/download`,
 
     revoke: (verificationId: string) =>
-      `/certificates/${encodeURIComponent(verificationId)}/revoke`,
+      `/certificates/${encodeURIComponent(
+        verificationId,
+      )}/revoke`,
   },
 } as const;

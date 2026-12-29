@@ -1,80 +1,66 @@
 import { Router, RequestHandler } from "express";
-
 import { UserRole } from "../../shared/enums/UserRole";
-
 import { roleMiddleware } from "../middlewares/roleMiddleware";
-
 import type { RouteController } from "./routeDependencies";
+
+// ============================================
+// CERTIFICATE ROUTE DEPENDENCIES
+// ============================================
 
 interface CertificateRouteDependencies {
   authenticateUser: RequestHandler;
-
   certificates: {
     getMine: RouteController;
-
     verify: RouteController;
-
     download: RouteController;
-
     revoke: RouteController;
+    getAll: RouteController;
   };
 }
 
-export const createCertificateRoutes = (dependencies: CertificateRouteDependencies) => {
+const LEARNER_ROLES = [UserRole.STUDENT, UserRole.TEACHER];
+
+// ============================================
+// CERTIFICATE ROUTES
+// ============================================
+
+export const createCertificateRoutes = (
+  dependencies: CertificateRouteDependencies,
+) => {
   const router = Router();
-
-  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
-
-  // ============================================
-  // GET MY CERTIFICATES
-  // ============================================
+  const { authenticateUser, certificates } = dependencies;
 
   router.get(
     "/me",
-
-    dependencies.authenticateUser,
-
-    roleMiddleware(learnerRoles),
-
-    dependencies.certificates.getMine.handle.bind(dependencies.certificates.getMine),
+    authenticateUser,
+    roleMiddleware(LEARNER_ROLES),
+    certificates.getMine.handle.bind(certificates.getMine),
   );
 
-  // ============================================
-  // PUBLIC CERTIFICATE VERIFICATION
-  // ============================================
+  router.get(
+    "/admin",
+    authenticateUser,
+    roleMiddleware(UserRole.ADMIN),
+    certificates.getAll.handle.bind(certificates.getAll),
+  );
 
   router.get(
     "/verify/:verificationId",
-
-    dependencies.certificates.verify.handle.bind(dependencies.certificates.verify),
+    certificates.verify.handle.bind(certificates.verify),
   );
-
-  // ============================================
-  // DOWNLOAD CERTIFICATE PDF
-  // ============================================
 
   router.get(
     "/:verificationId/download",
-
-    dependencies.authenticateUser,
-
-    roleMiddleware(learnerRoles),
-
-    dependencies.certificates.download.handle.bind(dependencies.certificates.download),
+    authenticateUser,
+    roleMiddleware(LEARNER_ROLES),
+    certificates.download.handle.bind(certificates.download),
   );
-
-  // ============================================
-  // ADMIN: REVOKE CERTIFICATE
-  // ============================================
 
   router.patch(
     "/:verificationId/revoke",
-
-    dependencies.authenticateUser,
-
+    authenticateUser,
     roleMiddleware(UserRole.ADMIN),
-
-    dependencies.certificates.revoke.handle.bind(dependencies.certificates.revoke),
+    certificates.revoke.handle.bind(certificates.revoke),
   );
 
   return router;

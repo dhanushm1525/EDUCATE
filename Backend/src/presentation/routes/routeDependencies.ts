@@ -266,5 +266,7 @@ export interface RouteDependencies {
     download: RouteController;
 
     revoke: RouteController;
+
+    getAll: RouteController;
   };
 }

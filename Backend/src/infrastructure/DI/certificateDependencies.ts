@@ -18,6 +18,8 @@ import { DownloadCertificateUseCase } from "../../application/use-cases/certific
 
 import { RevokeCertificateUseCase } from "../../application/use-cases/certificate/RevokeCertificateUseCase";
 
+import { GetAdminCertificatesUseCase } from "../../application/use-cases/certificate/GetAdminCertificatesUseCase";
+
 // ============================================
 // CONTROLLERS
 // ============================================
@@ -29,6 +31,8 @@ import { VerifyCertificateController } from "../../presentation/controllers/cert
 import { DownloadCertificateController } from "../../presentation/controllers/certificate/DownloadCertificateController";
 
 import { RevokeCertificateController } from "../../presentation/controllers/certificate/RevokeCertificateController";
+
+import { GetAdminCertificatesController } from "../../presentation/controllers/certificate/GetAdminCertificatesController";
 
 // ============================================
 // SHARED DEPENDENCIES
@@ -55,56 +59,91 @@ const certificateVerificationBaseUrl = new URL(
 // CERTIFICATE PDF GENERATOR
 // ============================================
 
-const certificatePdfGenerator = new PdfKitCertificateGenerator(
-  certificateVerificationBaseUrl,
+const certificatePdfGenerator =
+  new PdfKitCertificateGenerator(
+    certificateVerificationBaseUrl,
 
-  env.certificateFontPath,
-);
+    env.certificateFontPath,
+  );
 
 // ============================================
 // GET MY CERTIFICATES
 // ============================================
 
-const getMyCertificatesUseCase = new GetMyCertificatesUseCase(
-  certificateRepository,
+const getMyCertificatesUseCase =
+  new GetMyCertificatesUseCase(
+    certificateRepository,
 
-  getMyCourseProgressUseCase,
+    getMyCourseProgressUseCase,
 
-  certificateIssuanceService,
-);
+    certificateIssuanceService,
+  );
 
 // ============================================
 // VERIFY CERTIFICATE
 // ============================================
 
-const verifyCertificateUseCase = new VerifyCertificateUseCase(certificateRepository);
+const verifyCertificateUseCase =
+  new VerifyCertificateUseCase(
+    certificateRepository,
+  );
 
 // ============================================
 // DOWNLOAD CERTIFICATE
 // ============================================
 
-const downloadCertificateUseCase = new DownloadCertificateUseCase(
-  certificateRepository,
+const downloadCertificateUseCase =
+  new DownloadCertificateUseCase(
+    certificateRepository,
 
-  certificatePdfGenerator,
-);
+    certificatePdfGenerator,
+  );
 
 // ============================================
 // REVOKE CERTIFICATE
 // ============================================
 
-const revokeCertificateUseCase = new RevokeCertificateUseCase(certificateRepository);
+const revokeCertificateUseCase =
+  new RevokeCertificateUseCase(
+    certificateRepository,
+  );
+
+// ============================================
+// GET ADMIN CERTIFICATES
+// ============================================
+
+const getAdminCertificatesUseCase =
+  new GetAdminCertificatesUseCase(
+    certificateRepository,
+  );
 
 // ============================================
 // CERTIFICATE CONTROLLERS
 // ============================================
 
 export const certificateControllers = {
-  getMine: new GetMyCertificatesController(getMyCertificatesUseCase),
+  getMine:
+    new GetMyCertificatesController(
+      getMyCertificatesUseCase,
+    ),
 
-  verify: new VerifyCertificateController(verifyCertificateUseCase),
+  verify:
+    new VerifyCertificateController(
+      verifyCertificateUseCase,
+    ),
 
-  download: new DownloadCertificateController(downloadCertificateUseCase),
+  download:
+    new DownloadCertificateController(
+      downloadCertificateUseCase,
+    ),
 
-  revoke: new RevokeCertificateController(revokeCertificateUseCase),
+  revoke:
+    new RevokeCertificateController(
+      revokeCertificateUseCase,
+    ),
+
+  getAll:
+    new GetAdminCertificatesController(
+      getAdminCertificatesUseCase,
+    ),
 };
