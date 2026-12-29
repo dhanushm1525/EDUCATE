@@ -5,23 +5,23 @@ import { StudentWalletTransactionType } from "../../../shared/enums/StudentWalle
 // ============================================
 
 export interface StudentWalletResponseDTO {
-    walletId: string;
+  walletId: string;
 
-    availableBalance: number;
+  availableBalance: number;
 
-    totalRecharged: number;
+  totalRecharged: number;
 
-    totalRefunded: number;
+  totalRefunded: number;
 
-    totalSpent: number;
+  totalSpent: number;
 
-    totalRechargeReversed: number;
+  totalRechargeReversed: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: string;
+  createdAt: string;
 
-    updatedAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -29,25 +29,25 @@ export interface StudentWalletResponseDTO {
 // ============================================
 
 export interface StudentWalletTransactionResponseDTO {
-    transactionId: string;
+  transactionId: string;
 
-    type: StudentWalletTransactionType;
+  type: StudentWalletTransactionType;
 
-    amount: number;
+  amount: number;
 
-    balanceChange: number;
+  balanceChange: number;
 
-    balanceBefore: number;
+  balanceBefore: number;
 
-    balanceAfter: number;
+  balanceAfter: number;
 
-    referenceId: string;
+  referenceId: string;
 
-    description: string;
+  description: string;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: string;
+  createdAt: string;
 }
 
 // ============================================
@@ -55,13 +55,13 @@ export interface StudentWalletTransactionResponseDTO {
 // ============================================
 
 export interface StudentWalletTransactionHistoryResponseDTO {
-    transactions: StudentWalletTransactionResponseDTO[];
+  transactions: StudentWalletTransactionResponseDTO[];
 
-    total: number;
+  total: number;
 
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    totalPages: number;
+  totalPages: number;
 }

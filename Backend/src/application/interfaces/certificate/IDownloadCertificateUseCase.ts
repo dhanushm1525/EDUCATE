@@ -1,13 +1,13 @@
 export interface DownloadCertificateResult {
-    filename: string;
+  filename: string;
 
-    buffer: Buffer;
+  buffer: Buffer;
 }
 
 export interface IDownloadCertificateUseCase {
-    execute(
-        userId: string,
+  execute(
+    userId: string,
 
-        verificationId: string,
-    ): Promise<DownloadCertificateResult>;
+    verificationId: string,
+  ): Promise<DownloadCertificateResult>;
 }

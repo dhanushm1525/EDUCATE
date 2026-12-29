@@ -15,34 +15,23 @@ import { PaymentStatus } from "../../domain/entities/Payment";
 import { CouponModel } from "../database/models/CouponModel";
 import { CouponRedemptionModel } from "../database/models/CouponRedemptionModel";
 
-import {
-  PaymentDocument,
-  PaymentModel,
-} from "../database/models/PaymentModel";
+import { PaymentDocument, PaymentModel } from "../database/models/PaymentModel";
 
 import { AppError } from "../../shared/errors/AppError";
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
-export class MongoCouponReleaseTransaction
-  implements ICouponReleaseTransaction {
+export class MongoCouponReleaseTransaction implements ICouponReleaseTransaction {
   // ============================================
   // RELEASE UNLINKED COUPON RESERVATION
   // ============================================
 
-  async execute(
-    input: ReleaseCouponInput,
-  ): Promise<ReleaseCouponResult> {
+  async execute(input: ReleaseCouponInput): Promise<ReleaseCouponResult> {
     const session = await mongoose.startSession();
 
     try {
-      return await session.withTransaction(
-        async (): Promise<ReleaseCouponResult> => {
-          return this.releaseReservation(
-            input.redemptionId,
-            session,
-          );
-        },
-      );
+      return await session.withTransaction(async (): Promise<ReleaseCouponResult> => {
+        return this.releaseReservation(input.redemptionId, session);
+      });
     } finally {
       await session.endSession();
     }
@@ -57,16 +46,10 @@ export class MongoCouponReleaseTransaction
     session: ClientSession,
   ): Promise<ReleaseCouponResult | null> {
     if (!session.inTransaction()) {
-      throw new Error(
-        "Coupon release requires an active database transaction",
-      );
+      throw new Error("Coupon release requires an active database transaction");
     }
 
-    const payment = await PaymentModel.findById(
-      paymentRecordId,
-    )
-      .session(session)
-      .exec();
+    const payment = await PaymentModel.findById(paymentRecordId).session(session).exec();
 
     if (
       !payment ||
@@ -74,35 +57,20 @@ export class MongoCouponReleaseTransaction
       payment.paymentMethod === PaymentMethod.WALLET ||
       payment.status !== PaymentStatus.ABANDONED
     ) {
-      throw new AppError(
-        "Payment is not eligible for coupon release",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Payment is not eligible for coupon release", HttpStatusCode.CONFLICT);
     }
 
     // Payment has no associated coupon.
 
-    if (
-      !payment.couponId &&
-      !payment.couponRedemptionId
-    ) {
+    if (!payment.couponId && !payment.couponRedemptionId) {
       return null;
     }
 
-    if (
-      !payment.couponId ||
-      !payment.couponRedemptionId
-    ) {
-      throw new Error(
-        "Incomplete payment coupon references",
-      );
+    if (!payment.couponId || !payment.couponRedemptionId) {
+      throw new Error("Incomplete payment coupon references");
     }
 
-    return this.releaseReservation(
-      payment.couponRedemptionId.toString(),
-      session,
-      payment,
-    );
+    return this.releaseReservation(payment.couponRedemptionId.toString(), session, payment);
   }
 
   // ============================================
@@ -118,18 +86,10 @@ export class MongoCouponReleaseTransaction
     // FIND RESERVATION
     // ============================================
 
-    const redemption =
-      await CouponRedemptionModel.findById(
-        redemptionId,
-      )
-        .session(session)
-        .exec();
+    const redemption = await CouponRedemptionModel.findById(redemptionId).session(session).exec();
 
     if (!redemption) {
-      throw new AppError(
-        "Coupon reservation not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Coupon reservation not found", HttpStatusCode.NOT_FOUND);
     }
 
     // ============================================
@@ -138,14 +98,10 @@ export class MongoCouponReleaseTransaction
 
     if (linkedPayment) {
       if (
-        redemption.paymentId?.toString() !==
-        linkedPayment._id.toString() ||
-        redemption.couponId.toString() !==
-        linkedPayment.couponId?.toString() ||
-        redemption.userId.toString() !==
-        linkedPayment.userId.toString() ||
-        redemption.courseId.toString() !==
-        linkedPayment.courseId?.toString()
+        redemption.paymentId?.toString() !== linkedPayment._id.toString() ||
+        redemption.couponId.toString() !== linkedPayment.couponId?.toString() ||
+        redemption.userId.toString() !== linkedPayment.userId.toString() ||
+        redemption.courseId.toString() !== linkedPayment.courseId?.toString()
       ) {
         throw new AppError(
           "Coupon reservation does not match the abandoned payment",
@@ -163,10 +119,7 @@ export class MongoCouponReleaseTransaction
     // IDEMPOTENCY CHECK
     // ============================================
 
-    if (
-      redemption.status ===
-      CouponRedemptionStatus.RELEASED
-    ) {
+    if (redemption.status === CouponRedemptionStatus.RELEASED) {
       return {
         redemptionId: redemption._id.toString(),
 
@@ -178,89 +131,72 @@ export class MongoCouponReleaseTransaction
     // VALIDATE RESERVATION STATUS
     // ============================================
 
-    if (
-      redemption.status !==
-      CouponRedemptionStatus.RESERVED
-    ) {
-      throw new AppError(
-        "Only reserved coupons can be released",
-        HttpStatusCode.CONFLICT,
-      );
+    if (redemption.status !== CouponRedemptionStatus.RESERVED) {
+      throw new AppError("Only reserved coupons can be released", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // MARK RESERVATION AS RELEASED
     // ============================================
 
-    const releasedRedemption =
-      await CouponRedemptionModel.findOneAndUpdate(
-        {
-          _id: redemption._id,
+    const releasedRedemption = await CouponRedemptionModel.findOneAndUpdate(
+      {
+        _id: redemption._id,
 
-          status:
-            CouponRedemptionStatus.RESERVED,
+        status: CouponRedemptionStatus.RESERVED,
 
-          paymentId: linkedPayment
-            ? linkedPayment._id
-            : { $exists: false },
+        paymentId: linkedPayment ? linkedPayment._id : { $exists: false },
+      },
+      {
+        $set: {
+          status: CouponRedemptionStatus.RELEASED,
+
+          releasedAt: new Date(),
         },
-        {
-          $set: {
-            status:
-              CouponRedemptionStatus.RELEASED,
+      },
+      {
+        new: true,
 
-            releasedAt: new Date(),
-          },
-        },
-        {
-          new: true,
+        runValidators: true,
 
-          runValidators: true,
-
-          session,
-        },
-      );
+        session,
+      },
+    );
 
     if (!releasedRedemption) {
-      throw new AppError(
-        "Coupon reservation has changed",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Coupon reservation has changed", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // RESTORE COUPON AVAILABILITY
     // ============================================
 
-    const updatedCoupon =
-      await CouponModel.findOneAndUpdate(
-        {
-          _id: redemption.couponId,
+    const updatedCoupon = await CouponModel.findOneAndUpdate(
+      {
+        _id: redemption.couponId,
 
-          reservedCount: {
-            $gt: 0,
-          },
+        reservedCount: {
+          $gt: 0,
         },
-        {
-          $inc: {
-            reservedCount: -1,
+      },
+      {
+        $inc: {
+          reservedCount: -1,
 
-            version: 1,
-          },
+          version: 1,
         },
-        {
-          new: true,
+      },
+      {
+        new: true,
 
-          runValidators: true,
+        runValidators: true,
 
-          session,
-        },
-      );
+        session,
+      },
+    );
 
     if (!updatedCoupon) {
-      throw new Error(
-        "Failed to restore coupon availability",
-      );
+      throw new Error("Failed to restore coupon availability");
     }
 
     // ============================================
@@ -268,8 +204,7 @@ export class MongoCouponReleaseTransaction
     // ============================================
 
     return {
-      redemptionId:
-        releasedRedemption._id.toString(),
+      redemptionId: releasedRedemption._id.toString(),
 
       alreadyReleased: false,
     };

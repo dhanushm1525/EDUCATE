@@ -7,43 +7,43 @@ import { RefundDestination } from "../../shared/enums/RefundDestination";
 // ============================================
 
 export interface Refund {
-    refundId?: string;
+  refundId?: string;
 
-    paymentId: string;
+  paymentId: string;
 
-    userId: string;
+  userId: string;
 
-    // Unique internal refund request identity.
-    requestId: string;
+  // Unique internal refund request identity.
+  requestId: string;
 
-    // Refund destination.
-    // Missing destination represents a legacy Razorpay refund.
-    destination?: RefundDestination;
+  // Refund destination.
+  // Missing destination represents a legacy Razorpay refund.
+  destination?: RefundDestination;
 
-    // External payment gateway refund reference.
-    razorpayRefundId?: string;
+  // External payment gateway refund reference.
+  razorpayRefundId?: string;
 
-    // Internal learner wallet transaction reference.
-    walletTransactionId?: string;
+  // Internal learner wallet transaction reference.
+  walletTransactionId?: string;
 
-    // Monetary values are stored in paise.
-    amount: number;
+  // Monetary values are stored in paise.
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    reason: string;
+  reason: string;
 
-    status: RefundStatus;
+  status: RefundStatus;
 
-    requestedBy: string;
+  requestedBy: string;
 
-    requestedAt: Date;
+  requestedAt: Date;
 
-    processedAt?: Date;
+  processedAt?: Date;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }

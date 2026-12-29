@@ -24,10 +24,7 @@ import { PurchaseCourseWithWalletController } from "../../presentation/controlle
 
 import { unifiedWalletPurchaseTransaction } from "./walletPurchaseDependencies";
 
-import {
-    teacherEarningTransaction,
-    abandonCoursePaymentUseCase,
-} from "./paymentDependencies";
+import { teacherEarningTransaction, abandonCoursePaymentUseCase } from "./paymentDependencies";
 
 import { paymentRepository } from "./repositoryDependencies";
 
@@ -35,40 +32,36 @@ import { paymentRepository } from "./repositoryDependencies";
 // WALLET COUPON REDEMPTION TRANSACTION
 // ============================================
 
-export const walletCouponRedemptionTransaction =
-    new MongoWalletCouponRedemptionTransaction();
+export const walletCouponRedemptionTransaction = new MongoWalletCouponRedemptionTransaction();
 
 // ============================================
 // WALLET COURSE ENROLLMENT TRANSACTION
 // ============================================
 
-export const walletCourseEnrollmentTransaction =
-    new MongoWalletCourseEnrollmentTransaction(
-        unifiedWalletPurchaseTransaction,
+export const walletCourseEnrollmentTransaction = new MongoWalletCourseEnrollmentTransaction(
+  unifiedWalletPurchaseTransaction,
 
-        walletCouponRedemptionTransaction,
+  walletCouponRedemptionTransaction,
 
-        teacherEarningTransaction,
-    );
+  teacherEarningTransaction,
+);
 
 // ============================================
 // PURCHASE COURSE WITH WALLET USE CASE
 // ============================================
 
-export const purchaseCourseWithWalletUseCase =
-    new PurchaseCourseWithWalletUseCase(
-        walletCourseEnrollmentTransaction,
+export const purchaseCourseWithWalletUseCase = new PurchaseCourseWithWalletUseCase(
+  walletCourseEnrollmentTransaction,
 
-        paymentRepository,
+  paymentRepository,
 
-        abandonCoursePaymentUseCase,
-    );
+  abandonCoursePaymentUseCase,
+);
 
 // ============================================
 // PURCHASE COURSE WITH WALLET CONTROLLER
 // ============================================
 
-export const purchaseCourseWithWalletController =
-    new PurchaseCourseWithWalletController(
-        purchaseCourseWithWalletUseCase,
-    );
+export const purchaseCourseWithWalletController = new PurchaseCourseWithWalletController(
+  purchaseCourseWithWalletUseCase,
+);

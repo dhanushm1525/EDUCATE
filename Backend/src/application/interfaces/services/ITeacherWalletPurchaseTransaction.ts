@@ -9,20 +9,20 @@ import { TeacherWalletPurchaseType } from "../../../domain/policies/TeacherWalle
 // ============================================
 
 export interface TeacherWalletPurchaseInput {
-    // Teacher making the purchase.
-    userId: string;
+  // Teacher making the purchase.
+  userId: string;
 
-    // Course, live session or subscription purchase.
-    type: TeacherWalletPurchaseType;
+  // Course, live session or subscription purchase.
+  type: TeacherWalletPurchaseType;
 
-    // Positive integer amount in paise.
-    amount: number;
+  // Positive integer amount in paise.
+  amount: number;
 
-    // Internal payment record ID.
-    referenceId: string;
+  // Internal payment record ID.
+  referenceId: string;
 
-    // Description displayed in the wallet history.
-    description: string;
+  // Description displayed in the wallet history.
+  description: string;
 }
 
 // ============================================
@@ -30,15 +30,15 @@ export interface TeacherWalletPurchaseInput {
 // ============================================
 
 export interface TeacherWalletPurchaseResult {
-    // Updated teacher earnings wallet.
-    wallet: Wallet;
+  // Updated teacher earnings wallet.
+  wallet: Wallet;
 
-    // Corresponding wallet ledger transaction.
-    transaction: WalletTransaction;
+  // Corresponding wallet ledger transaction.
+  transaction: WalletTransaction;
 
-    // Indicates whether this purchase debit
-    // was previously applied.
-    alreadyApplied: boolean;
+  // Indicates whether this purchase debit
+  // was previously applied.
+  alreadyApplied: boolean;
 }
 
 // ============================================
@@ -46,9 +46,9 @@ export interface TeacherWalletPurchaseResult {
 // ============================================
 
 export interface ITeacherWalletPurchaseTransaction<TContext> {
-    execute(
-        input: TeacherWalletPurchaseInput,
+  execute(
+    input: TeacherWalletPurchaseInput,
 
-        context: TContext,
-    ): Promise<TeacherWalletPurchaseResult>;
+    context: TContext,
+  ): Promise<TeacherWalletPurchaseResult>;
 }

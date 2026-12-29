@@ -1,7 +1,7 @@
 import {
-    IStudentWalletTransactionRepository,
-    StudentWalletTransactionCriteria,
-    StudentWalletTransactionResult,
+  IStudentWalletTransactionRepository,
+  StudentWalletTransactionCriteria,
+  StudentWalletTransactionResult,
 } from "../../domain/repositories/studentWalletRepositories/IStudentWalletTransactionRepository";
 
 import { StudentWalletTransaction } from "../../domain/entities/StudentWalletTransaction";
@@ -16,312 +16,229 @@ import { AppError } from "../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
-export class MongoStudentWalletTransactionRepository
-    implements IStudentWalletTransactionRepository {
-    private static readonly MAX_PAGE_SIZE = 100;
+export class MongoStudentWalletTransactionRepository implements IStudentWalletTransactionRepository {
+  private static readonly MAX_PAGE_SIZE = 100;
+
+  // ============================================
+  // FIND TRANSACTION BY ID
+  // ============================================
+
+  async findById(transactionId: string): Promise<StudentWalletTransaction | null> {
+    this.validateId(transactionId);
+
+    const document = await StudentWalletTransactionModel.findById(transactionId).exec();
+
+    return document ? StudentWalletTransactionPersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // FIND TRANSACTION BY IDEMPOTENCY KEY
+  // ============================================
+
+  async findByIdempotencyKey(idempotencyKey: string): Promise<StudentWalletTransaction | null> {
+    this.validateReference(idempotencyKey);
+
+    const document = await StudentWalletTransactionModel.findOne({
+      idempotencyKey: idempotencyKey.trim(),
+    }).exec();
+
+    return document ? StudentWalletTransactionPersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // GET USER TRANSACTION HISTORY
+  // ============================================
+
+  async findByUserId(
+    criteria: StudentWalletTransactionCriteria,
+  ): Promise<StudentWalletTransactionResult> {
+    this.validateId(criteria.userId);
+
+    this.validatePagination(criteria.page, criteria.limit);
+
+    this.validateDateRange(criteria.fromDate, criteria.toDate);
 
     // ============================================
-    // FIND TRANSACTION BY ID
+    // BUILD QUERY FILTER
     // ============================================
 
-    async findById(
-        transactionId: string,
-    ): Promise<StudentWalletTransaction | null> {
-        this.validateId(transactionId);
+    const filter: {
+      userId: string;
 
-        const document =
-            await StudentWalletTransactionModel.findById(
-                transactionId,
-            ).exec();
+      type?: StudentWalletTransactionType;
 
-        return document
-            ? StudentWalletTransactionPersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+      createdAt?: {
+        $gte?: Date;
+        $lte?: Date;
+      };
+    } = {
+      userId: criteria.userId,
+    };
+
+    if (criteria.type !== undefined) {
+      this.validateType(criteria.type);
+
+      filter.type = criteria.type;
     }
 
     // ============================================
-    // FIND TRANSACTION BY IDEMPOTENCY KEY
+    // APPLY DATE FILTERS
     // ============================================
 
-    async findByIdempotencyKey(
-        idempotencyKey: string,
-    ): Promise<StudentWalletTransaction | null> {
-        this.validateReference(idempotencyKey);
+    if (criteria.fromDate || criteria.toDate) {
+      filter.createdAt = {};
 
-        const document =
-            await StudentWalletTransactionModel.findOne({
-                idempotencyKey: idempotencyKey.trim(),
-            }).exec();
+      if (criteria.fromDate) {
+        filter.createdAt.$gte = criteria.fromDate;
+      }
 
-        return document
-            ? StudentWalletTransactionPersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+      if (criteria.toDate) {
+        filter.createdAt.$lte = criteria.toDate;
+      }
     }
 
     // ============================================
-    // GET USER TRANSACTION HISTORY
+    // CALCULATE PAGINATION
     // ============================================
 
-    async findByUserId(
-        criteria: StudentWalletTransactionCriteria,
-    ): Promise<StudentWalletTransactionResult> {
-        this.validateId(criteria.userId);
+    const skip = (criteria.page - 1) * criteria.limit;
 
-        this.validatePagination(
-            criteria.page,
-            criteria.limit,
-        );
+    // ============================================
+    // FETCH TRANSACTIONS AND TOTAL COUNT
+    // ============================================
 
-        this.validateDateRange(
-            criteria.fromDate,
-            criteria.toDate,
-        );
+    const [documents, total] = await Promise.all([
+      StudentWalletTransactionModel.find(filter)
+        .sort({
+          createdAt: -1,
 
-        // ============================================
-        // BUILD QUERY FILTER
-        // ============================================
+          _id: -1,
+        })
+        .skip(skip)
+        .limit(criteria.limit)
+        .exec(),
 
-        const filter: {
-            userId: string;
+      StudentWalletTransactionModel.countDocuments(filter).exec(),
+    ]);
 
-            type?: StudentWalletTransactionType;
+    // ============================================
+    // RETURN PAGINATED RESPONSE
+    // ============================================
 
-            createdAt?: {
-                $gte?: Date;
-                $lte?: Date;
-            };
-        } = {
-            userId: criteria.userId,
-        };
+    return {
+      transactions: documents.map(StudentWalletTransactionPersistenceMapper.toDomain),
 
-        if (criteria.type !== undefined) {
-            this.validateType(criteria.type);
+      total,
 
-            filter.type = criteria.type;
-        }
+      page: criteria.page,
 
-        // ============================================
-        // APPLY DATE FILTERS
-        // ============================================
+      limit: criteria.limit,
 
-        if (criteria.fromDate || criteria.toDate) {
-            filter.createdAt = {};
+      totalPages: Math.ceil(total / criteria.limit),
+    };
+  }
 
-            if (criteria.fromDate) {
-                filter.createdAt.$gte =
-                    criteria.fromDate;
-            }
+  // ============================================
+  // FIND TRANSACTIONS BY REFERENCE
+  // ============================================
 
-            if (criteria.toDate) {
-                filter.createdAt.$lte =
-                    criteria.toDate;
-            }
-        }
+  async findByReference(
+    referenceId: string,
+    type: StudentWalletTransactionType,
+  ): Promise<StudentWalletTransaction[]> {
+    this.validateReference(referenceId);
 
-        // ============================================
-        // CALCULATE PAGINATION
-        // ============================================
+    this.validateType(type);
 
-        const skip =
-            (criteria.page - 1) * criteria.limit;
+    const documents = await StudentWalletTransactionModel.find({
+      referenceId: referenceId.trim(),
 
-        // ============================================
-        // FETCH TRANSACTIONS AND TOTAL COUNT
-        // ============================================
+      type,
+    })
+      .sort({
+        createdAt: -1,
 
-        const [documents, total] =
-            await Promise.all([
-                StudentWalletTransactionModel.find(filter)
-                    .sort({
-                        createdAt: -1,
+        _id: -1,
+      })
+      .exec();
 
-                        _id: -1,
-                    })
-                    .skip(skip)
-                    .limit(criteria.limit)
-                    .exec(),
+    return documents.map(StudentWalletTransactionPersistenceMapper.toDomain);
+  }
 
-                StudentWalletTransactionModel.countDocuments(
-                    filter,
-                ).exec(),
-            ]);
+  // ============================================
+  // VALIDATE OBJECT ID
+  // ============================================
 
-        // ============================================
-        // RETURN PAGINATED RESPONSE
-        // ============================================
+  private validateId(id: string): void {
+    const objectIdPattern = /^[a-f\d]{24}$/i;
 
-        return {
-            transactions: documents.map(
-                StudentWalletTransactionPersistenceMapper.toDomain,
-            ),
+    if (!objectIdPattern.test(id)) {
+      throw new AppError("Invalid transaction or user ID", HttpStatusCode.BAD_REQUEST);
+    }
+  }
 
-            total,
+  // ============================================
+  // VALIDATE TRANSACTION REFERENCE
+  // ============================================
 
-            page: criteria.page,
+  private validateReference(reference: string): void {
+    if (
+      typeof reference !== "string" ||
+      reference.trim().length === 0 ||
+      reference.trim().length > 200
+    ) {
+      throw new AppError("Invalid wallet transaction reference", HttpStatusCode.BAD_REQUEST);
+    }
+  }
 
-            limit: criteria.limit,
+  // ============================================
+  // VALIDATE TRANSACTION TYPE
+  // ============================================
 
-            totalPages: Math.ceil(
-                total / criteria.limit,
-            ),
-        };
+  private validateType(type: StudentWalletTransactionType): void {
+    if (!Object.values(StudentWalletTransactionType).includes(type)) {
+      throw new AppError("Invalid student wallet transaction type", HttpStatusCode.BAD_REQUEST);
+    }
+  }
+
+  // ============================================
+  // VALIDATE PAGINATION
+  // ============================================
+
+  private validatePagination(page: number, limit: number): void {
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > MongoStudentWalletTransactionRepository.MAX_PAGE_SIZE ||
+      !Number.isSafeInteger((page - 1) * limit)
+    ) {
+      throw new AppError("Invalid transaction pagination parameters", HttpStatusCode.BAD_REQUEST);
+    }
+  }
+
+  // ============================================
+  // VALIDATE DATE RANGE
+  // ============================================
+
+  private validateDateRange(fromDate?: Date, toDate?: Date): void {
+    if (
+      fromDate !== undefined &&
+      (!(fromDate instanceof Date) || !Number.isFinite(fromDate.getTime()))
+    ) {
+      throw new AppError("Invalid transaction start date", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // FIND TRANSACTIONS BY REFERENCE
-    // ============================================
-
-    async findByReference(
-        referenceId: string,
-        type: StudentWalletTransactionType,
-    ): Promise<StudentWalletTransaction[]> {
-        this.validateReference(referenceId);
-
-        this.validateType(type);
-
-        const documents =
-            await StudentWalletTransactionModel.find({
-                referenceId: referenceId.trim(),
-
-                type,
-            })
-                .sort({
-                    createdAt: -1,
-
-                    _id: -1,
-                })
-                .exec();
-
-        return documents.map(
-            StudentWalletTransactionPersistenceMapper.toDomain,
-        );
+    if (toDate !== undefined && (!(toDate instanceof Date) || !Number.isFinite(toDate.getTime()))) {
+      throw new AppError("Invalid transaction end date", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // VALIDATE OBJECT ID
-    // ============================================
-
-    private validateId(id: string): void {
-        const objectIdPattern =
-            /^[a-f\d]{24}$/i;
-
-        if (!objectIdPattern.test(id)) {
-            throw new AppError(
-                "Invalid transaction or user ID",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+    if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
+      throw new AppError(
+        "Transaction start date cannot be after end date",
+        HttpStatusCode.BAD_REQUEST,
+      );
     }
-
-    // ============================================
-    // VALIDATE TRANSACTION REFERENCE
-    // ============================================
-
-    private validateReference(
-        reference: string,
-    ): void {
-        if (
-            typeof reference !== "string" ||
-            reference.trim().length === 0 ||
-            reference.trim().length > 200
-        ) {
-            throw new AppError(
-                "Invalid wallet transaction reference",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // VALIDATE TRANSACTION TYPE
-    // ============================================
-
-    private validateType(
-        type: StudentWalletTransactionType,
-    ): void {
-        if (
-            !Object.values(
-                StudentWalletTransactionType,
-            ).includes(type)
-        ) {
-            throw new AppError(
-                "Invalid student wallet transaction type",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // VALIDATE PAGINATION
-    // ============================================
-
-    private validatePagination(
-        page: number,
-        limit: number,
-    ): void {
-        if (
-            !Number.isSafeInteger(page) ||
-            page < 1 ||
-            !Number.isSafeInteger(limit) ||
-            limit < 1 ||
-            limit >
-            MongoStudentWalletTransactionRepository.MAX_PAGE_SIZE ||
-            !Number.isSafeInteger((page - 1) * limit)
-        ) {
-            throw new AppError(
-                "Invalid transaction pagination parameters",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // VALIDATE DATE RANGE
-    // ============================================
-
-    private validateDateRange(
-        fromDate?: Date,
-        toDate?: Date,
-    ): void {
-        if (
-            fromDate !== undefined &&
-            (
-                !(fromDate instanceof Date) ||
-                !Number.isFinite(fromDate.getTime())
-            )
-        ) {
-            throw new AppError(
-                "Invalid transaction start date",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        if (
-            toDate !== undefined &&
-            (
-                !(toDate instanceof Date) ||
-                !Number.isFinite(toDate.getTime())
-            )
-        ) {
-            throw new AppError(
-                "Invalid transaction end date",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        if (
-            fromDate &&
-            toDate &&
-            fromDate.getTime() > toDate.getTime()
-        ) {
-            throw new AppError(
-                "Transaction start date cannot be after end date",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
+  }
 }

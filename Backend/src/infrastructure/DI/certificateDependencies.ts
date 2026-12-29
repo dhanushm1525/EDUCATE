@@ -45,88 +45,66 @@ import {
 // CERTIFICATE VERIFICATION URL
 // ============================================
 
-const certificateVerificationBaseUrl =
-  new URL(
-    "/certificates/verify/",
+const certificateVerificationBaseUrl = new URL(
+  "/certificates/verify/",
 
-    env.clientUrl,
-  ).toString();
+  env.clientUrl,
+).toString();
 
 // ============================================
 // CERTIFICATE PDF GENERATOR
 // ============================================
 
-const certificatePdfGenerator =
-  new PdfKitCertificateGenerator(
-    certificateVerificationBaseUrl,
+const certificatePdfGenerator = new PdfKitCertificateGenerator(
+  certificateVerificationBaseUrl,
 
-    env.certificateFontPath,
-  );
+  env.certificateFontPath,
+);
 
 // ============================================
 // GET MY CERTIFICATES
 // ============================================
 
-const getMyCertificatesUseCase =
-  new GetMyCertificatesUseCase(
-    certificateRepository,
+const getMyCertificatesUseCase = new GetMyCertificatesUseCase(
+  certificateRepository,
 
-    getMyCourseProgressUseCase,
+  getMyCourseProgressUseCase,
 
-    certificateIssuanceService,
-  );
+  certificateIssuanceService,
+);
 
 // ============================================
 // VERIFY CERTIFICATE
 // ============================================
 
-const verifyCertificateUseCase =
-  new VerifyCertificateUseCase(
-    certificateRepository,
-  );
+const verifyCertificateUseCase = new VerifyCertificateUseCase(certificateRepository);
 
 // ============================================
 // DOWNLOAD CERTIFICATE
 // ============================================
 
-const downloadCertificateUseCase =
-  new DownloadCertificateUseCase(
-    certificateRepository,
+const downloadCertificateUseCase = new DownloadCertificateUseCase(
+  certificateRepository,
 
-    certificatePdfGenerator,
-  );
+  certificatePdfGenerator,
+);
 
 // ============================================
 // REVOKE CERTIFICATE
 // ============================================
 
-const revokeCertificateUseCase =
-  new RevokeCertificateUseCase(
-    certificateRepository,
-  );
+const revokeCertificateUseCase = new RevokeCertificateUseCase(certificateRepository);
 
 // ============================================
 // CERTIFICATE CONTROLLERS
 // ============================================
 
 export const certificateControllers = {
-  getMine:
-    new GetMyCertificatesController(
-      getMyCertificatesUseCase,
-    ),
+  getMine: new GetMyCertificatesController(getMyCertificatesUseCase),
 
-  verify:
-    new VerifyCertificateController(
-      verifyCertificateUseCase,
-    ),
+  verify: new VerifyCertificateController(verifyCertificateUseCase),
 
-  download:
-    new DownloadCertificateController(
-      downloadCertificateUseCase,
-    ),
+  download: new DownloadCertificateController(downloadCertificateUseCase),
 
-  revoke:
-    new RevokeCertificateController(
-      revokeCertificateUseCase,
-    ),
+  revoke: new RevokeCertificateController(revokeCertificateUseCase),
 };

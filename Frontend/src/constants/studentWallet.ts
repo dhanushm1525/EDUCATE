@@ -1,6 +1,6 @@
 import type {
-    StudentWalletTransactionType,
-    StudentWalletRechargeStatus,
+  StudentWalletTransactionType,
+  StudentWalletRechargeStatus,
 } from "../types/studentWallet";
 
 // ============================================
@@ -9,9 +9,9 @@ import type {
 // ============================================
 
 export const STUDENT_WALLET_RECHARGE_LIMITS = {
-    MIN_AMOUNT: 100,
+  MIN_AMOUNT: 100,
 
-    MAX_AMOUNT: 1_000_000,
+  MAX_AMOUNT: 1_000_000,
 } as const;
 
 // ============================================
@@ -19,12 +19,7 @@ export const STUDENT_WALLET_RECHARGE_LIMITS = {
 // ============================================
 
 export const STUDENT_WALLET_RECHARGE_AMOUNTS = [
-    10_000,
-    25_000,
-    50_000,
-    100_000,
-    200_000,
-    500_000,
+  10_000, 25_000, 50_000, 100_000, 200_000, 500_000,
 ] as const;
 
 // ============================================
@@ -39,21 +34,18 @@ export const STUDENT_WALLET_PAGE_SIZE = 10;
 // TRANSACTION TYPE LABELS
 // ============================================
 
-export const STUDENT_WALLET_TRANSACTION_LABELS: Record<
-    StudentWalletTransactionType,
-    string
-> = {
-    recharge: "Wallet Recharge",
+export const STUDENT_WALLET_TRANSACTION_LABELS: Record<StudentWalletTransactionType, string> = {
+  recharge: "Wallet Recharge",
 
-    live_session_refund: "Live Session Refund",
+  live_session_refund: "Live Session Refund",
 
-    course_purchase: "Course Purchase",
+  course_purchase: "Course Purchase",
 
-    live_session_purchase: "Live Session Purchase",
+  live_session_purchase: "Live Session Purchase",
 
-    subscription_purchase: "Subscription Purchase",
+  subscription_purchase: "Subscription Purchase",
 
-    recharge_reversal: "Recharge Reversal",
+  recharge_reversal: "Recharge Reversal",
 };
 
 // ============================================
@@ -61,61 +53,58 @@ export const STUDENT_WALLET_TRANSACTION_LABELS: Record<
 // ============================================
 
 export const STUDENT_WALLET_TRANSACTION_FILTERS: {
-    label: string;
-    value: StudentWalletTransactionType | "all";
+  label: string;
+  value: StudentWalletTransactionType | "all";
 }[] = [
-        {
-            label: "All Transactions",
+  {
+    label: "All Transactions",
 
-            value: "all",
-        },
-        {
-            label: "Recharges",
+    value: "all",
+  },
+  {
+    label: "Recharges",
 
-            value: "recharge",
-        },
-        {
-            label: "Live Session Refunds",
+    value: "recharge",
+  },
+  {
+    label: "Live Session Refunds",
 
-            value: "live_session_refund",
-        },
-        {
-            label: "Course Purchases",
+    value: "live_session_refund",
+  },
+  {
+    label: "Course Purchases",
 
-            value: "course_purchase",
-        },
-        {
-            label: "Live Session Purchases",
+    value: "course_purchase",
+  },
+  {
+    label: "Live Session Purchases",
 
-            value: "live_session_purchase",
-        },
-        {
-            label: "Subscription Purchases",
+    value: "live_session_purchase",
+  },
+  {
+    label: "Subscription Purchases",
 
-            value: "subscription_purchase",
-        },
-        {
-            label: "Recharge Reversals",
+    value: "subscription_purchase",
+  },
+  {
+    label: "Recharge Reversals",
 
-            value: "recharge_reversal",
-        },
-    ];
+    value: "recharge_reversal",
+  },
+];
 
 // ============================================
 // RECHARGE STATUS LABELS
 // ============================================
 
-export const STUDENT_WALLET_RECHARGE_STATUS_LABELS: Record<
-    StudentWalletRechargeStatus,
-    string
-> = {
-    initiated: "Initiated",
+export const STUDENT_WALLET_RECHARGE_STATUS_LABELS: Record<StudentWalletRechargeStatus, string> = {
+  initiated: "Initiated",
 
-    order_created: "Awaiting Payment",
+  order_created: "Awaiting Payment",
 
-    credited: "Successful",
+  credited: "Successful",
 
-    failed: "Failed",
+  failed: "Failed",
 
-    reconciliation_required: "Processing",
+  reconciliation_required: "Processing",
 };

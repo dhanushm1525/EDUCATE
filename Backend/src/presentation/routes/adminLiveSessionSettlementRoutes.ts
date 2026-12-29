@@ -10,11 +10,8 @@ import { UserRole } from "../../shared/enums/UserRole";
 
 import {
   getAdminLiveSessionSettlementReviewsSchema,
-
   getAdminLiveSessionSettlementReviewDetailsSchema,
-
   approveAdminLiveSessionSettlementSchema,
-
   rejectAdminLiveSessionSettlementSchema,
 } from "../../shared/schema/liveSession/adminLiveSessionSettlementReviewSchema";
 
@@ -23,10 +20,7 @@ import {
 // ============================================
 
 export const createAdminLiveSessionSettlementRoutes = (
-  dependencies: Pick<
-    RouteDependencies,
-    "authenticateUser" | "adminLiveSessionSettlements"
-  >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "adminLiveSessionSettlements">,
 ) => {
   const router = Router();
 
@@ -53,13 +47,9 @@ export const createAdminLiveSessionSettlementRoutes = (
   router.get(
     "/settlement-reviews",
 
-    validate(
-      getAdminLiveSessionSettlementReviewsSchema,
-    ),
+    validate(getAdminLiveSessionSettlementReviewsSchema),
 
-    adminLiveSessionSettlements.getReviews.handle.bind(
-      adminLiveSessionSettlements.getReviews,
-    ),
+    adminLiveSessionSettlements.getReviews.handle.bind(adminLiveSessionSettlements.getReviews),
   );
 
   // ============================================
@@ -69,9 +59,7 @@ export const createAdminLiveSessionSettlementRoutes = (
   router.get(
     "/settlement-reviews/:liveSessionId",
 
-    validate(
-      getAdminLiveSessionSettlementReviewDetailsSchema,
-    ),
+    validate(getAdminLiveSessionSettlementReviewDetailsSchema),
 
     adminLiveSessionSettlements.getReviewDetails.handle.bind(
       adminLiveSessionSettlements.getReviewDetails,
@@ -85,9 +73,7 @@ export const createAdminLiveSessionSettlementRoutes = (
   router.patch(
     "/settlement-reviews/:liveSessionId/approve",
 
-    validate(
-      approveAdminLiveSessionSettlementSchema,
-    ),
+    validate(approveAdminLiveSessionSettlementSchema),
 
     adminLiveSessionSettlements.approveSettlement.handle.bind(
       adminLiveSessionSettlements.approveSettlement,
@@ -101,9 +87,7 @@ export const createAdminLiveSessionSettlementRoutes = (
   router.patch(
     "/settlement-reviews/:liveSessionId/reject",
 
-    validate(
-      rejectAdminLiveSessionSettlementSchema,
-    ),
+    validate(rejectAdminLiveSessionSettlementSchema),
 
     adminLiveSessionSettlements.rejectSettlement.handle.bind(
       adminLiveSessionSettlements.rejectSettlement,

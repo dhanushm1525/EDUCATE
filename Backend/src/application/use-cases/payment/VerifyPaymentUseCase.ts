@@ -19,18 +19,14 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class VerifyPaymentUseCase
-  implements IVerifyPaymentUseCase {
+export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
   constructor(
-    private readonly _paymentRepository:
-      IPaymentRepository,
+    private readonly _paymentRepository: IPaymentRepository,
 
-    private readonly _paymentGateway:
-      IPaymentVerificationGateway,
+    private readonly _paymentGateway: IPaymentVerificationGateway,
 
-    private readonly _paidEnrollmentTransaction:
-      IPaidEnrollmentTransaction,
-  ) { }
+    private readonly _paidEnrollmentTransaction: IPaidEnrollmentTransaction,
+  ) {}
 
   async execute(
     userId: string,
@@ -41,22 +37,14 @@ export class VerifyPaymentUseCase
     // FIND PAYMENT
     // ============================================
 
-    const payment =
-      await this._paymentRepository.findByRazorpayOrderId(
-        input.razorpayOrderId,
-      );
+    const payment = await this._paymentRepository.findByRazorpayOrderId(input.razorpayOrderId);
 
     if (!payment) {
-      throw new AppError(
-        "Payment record not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Payment record not found", HttpStatusCode.NOT_FOUND);
     }
 
     if (!payment.paymentId) {
-      throw new Error(
-        "Payment record ID is missing",
-      );
+      throw new Error("Payment record ID is missing");
     }
 
     // ============================================
@@ -64,20 +52,14 @@ export class VerifyPaymentUseCase
     // ============================================
 
     if (payment.userId !== userId) {
-      throw new AppError(
-        "You are not authorized to verify this payment",
-        HttpStatusCode.FORBIDDEN,
-      );
+      throw new AppError("You are not authorized to verify this payment", HttpStatusCode.FORBIDDEN);
     }
 
     // ============================================
     // VALIDATE PAYMENT SOURCE
     // ============================================
 
-    if (
-      payment.sourceType !==
-      RevenueSourceType.COURSE
-    ) {
+    if (payment.sourceType !== RevenueSourceType.COURSE) {
       throw new AppError(
         "Payment source is not supported by course verification",
         HttpStatusCode.CONFLICT,
@@ -88,10 +70,7 @@ export class VerifyPaymentUseCase
     // VALIDATE PAYMENT METHOD
     // ============================================
 
-    if (
-      payment.paymentMethod ===
-      PaymentMethod.WALLET
-    ) {
+    if (payment.paymentMethod === PaymentMethod.WALLET) {
       throw new AppError(
         "Wallet payments do not require Razorpay verification",
         HttpStatusCode.CONFLICT,
@@ -99,45 +78,31 @@ export class VerifyPaymentUseCase
     }
 
     if (!payment.razorpayOrderId) {
-      throw new AppError(
-        "Razorpay order ID is missing",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Razorpay order ID is missing", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // VERIFY PAYMENT SIGNATURE
     // ============================================
 
-    const isSignatureValid =
-      this._paymentGateway.verifyPaymentSignature(
-        payment.razorpayOrderId,
+    const isSignatureValid = this._paymentGateway.verifyPaymentSignature(
+      payment.razorpayOrderId,
 
-        input.razorpayPaymentId,
+      input.razorpayPaymentId,
 
-        input.razorpaySignature,
-      );
+      input.razorpaySignature,
+    );
 
     if (!isSignatureValid) {
-      throw new AppError(
-        "Invalid payment signature",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid payment signature", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
     // VALIDATE EXISTING GATEWAY PAYMENT REFERENCE
     // ============================================
 
-    if (
-      payment.razorpayPaymentId &&
-      payment.razorpayPaymentId !==
-      input.razorpayPaymentId
-    ) {
-      throw new AppError(
-        "Payment is linked to another Razorpay payment",
-        HttpStatusCode.CONFLICT,
-      );
+    if (payment.razorpayPaymentId && payment.razorpayPaymentId !== input.razorpayPaymentId) {
+      throw new AppError("Payment is linked to another Razorpay payment", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -145,10 +110,7 @@ export class VerifyPaymentUseCase
     // ============================================
 
     if (payment.status === PaymentStatus.PAID) {
-      if (
-        payment.razorpayPaymentId !==
-        input.razorpayPaymentId
-      ) {
+      if (payment.razorpayPaymentId !== input.razorpayPaymentId) {
         throw new AppError(
           "Payment was completed with another payment ID",
           HttpStatusCode.CONFLICT,
@@ -156,16 +118,13 @@ export class VerifyPaymentUseCase
       }
 
       return this._paidEnrollmentTransaction.execute({
-        paymentRecordId:
-          payment.paymentId,
+        paymentRecordId: payment.paymentId,
 
-        razorpayPaymentId:
-          input.razorpayPaymentId,
+        razorpayPaymentId: input.razorpayPaymentId,
 
         userId,
 
-        courseId:
-          payment.courseId,
+        courseId: payment.courseId,
       });
     }
 
@@ -178,35 +137,24 @@ export class VerifyPaymentUseCase
       payment.status !== PaymentStatus.PROCESSING &&
       payment.status !== PaymentStatus.ABANDONED
     ) {
-      throw new AppError(
-        "Payment is not eligible for verification",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Payment is not eligible for verification", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
     // FETCH PAYMENT FROM RAZORPAY
     // ============================================
 
-    const razorpayPayment =
-      await this._paymentGateway.fetchPayment(
-        input.razorpayPaymentId,
-      );
+    const razorpayPayment = await this._paymentGateway.fetchPayment(input.razorpayPaymentId);
 
     // ============================================
     // VALIDATE PAYMENT AND ORDER ID
     // ============================================
 
     if (
-      razorpayPayment.id !==
-      input.razorpayPaymentId ||
-      razorpayPayment.order_id !==
-      payment.razorpayOrderId
+      razorpayPayment.id !== input.razorpayPaymentId ||
+      razorpayPayment.order_id !== payment.razorpayOrderId
     ) {
-      throw new AppError(
-        "Payment details do not match the order",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Payment details do not match the order", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
@@ -217,10 +165,7 @@ export class VerifyPaymentUseCase
       razorpayPayment.amount !== payment.amount ||
       razorpayPayment.currency !== payment.currency
     ) {
-      throw new AppError(
-        "Payment amount or currency mismatch",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Payment amount or currency mismatch", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
@@ -228,26 +173,19 @@ export class VerifyPaymentUseCase
     // ============================================
 
     if (razorpayPayment.status !== "captured") {
-      throw new AppError(
-        "Payment has not been captured",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Payment has not been captured", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
     // HANDLE LATE CAPTURE
     // ============================================
 
-    if (
-      payment.status ===
-      PaymentStatus.ABANDONED
-    ) {
-      const recorded =
-        await this._paymentRepository.recordAbandonedCapture(
-          payment.paymentId,
+    if (payment.status === PaymentStatus.ABANDONED) {
+      const recorded = await this._paymentRepository.recordAbandonedCapture(
+        payment.paymentId,
 
-          input.razorpayPaymentId,
-        );
+        input.razorpayPaymentId,
+      );
 
       if (!recorded) {
         throw new AppError(
@@ -268,27 +206,23 @@ export class VerifyPaymentUseCase
 
     try {
       return await this._paidEnrollmentTransaction.execute({
-        paymentRecordId:
-          payment.paymentId,
+        paymentRecordId: payment.paymentId,
 
-        razorpayPaymentId:
-          input.razorpayPaymentId,
+        razorpayPaymentId: input.razorpayPaymentId,
 
         userId,
 
-        courseId:
-          payment.courseId,
+        courseId: payment.courseId,
       });
     } catch (error: unknown) {
       // Checkout may have been abandoned
       // concurrently with payment verification.
 
-      const recorded =
-        await this._paymentRepository.recordAbandonedCapture(
-          payment.paymentId,
+      const recorded = await this._paymentRepository.recordAbandonedCapture(
+        payment.paymentId,
 
-          input.razorpayPaymentId,
-        );
+        input.razorpayPaymentId,
+      );
 
       if (recorded) {
         throw new AppError(

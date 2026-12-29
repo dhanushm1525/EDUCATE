@@ -7,543 +7,464 @@ import { useAuthStore } from "../store/authStore";
 import type { LiveSessionClassroomAccess } from "../types/learnerLiveSession";
 
 import type {
-    ClassroomSocket,
-    ClassroomParticipant,
-    ClassroomParticipantEvent,
-    ClassroomClosedStatus,
-    WebRTCSignalEvent,
+  ClassroomSocket,
+  ClassroomParticipant,
+  ClassroomParticipantEvent,
+  ClassroomClosedStatus,
+  WebRTCSignalEvent,
 } from "../types/classroomSocket";
 
 const JOIN_TIMEOUT_MS = 15_000;
 
 const MAX_PENDING_SIGNALS = 512;
 
-type SignalListener = (
-    event: WebRTCSignalEvent,
-) => void;
+type SignalListener = (event: WebRTCSignalEvent) => void;
 
 // ============================================
 // CLASSROOM CONNECTION STATE
 // ============================================
 
 export interface JoinedClassroomConnection {
-    status: "joined";
+  status: "joined";
 
-    socket: ClassroomSocket;
+  socket: ClassroomSocket;
 
-    participant: ClassroomParticipant;
+  participant: ClassroomParticipant;
 
-    participants: ClassroomParticipant[];
+  participants: ClassroomParticipant[];
 
-    subscribeToSignals: (
-        listener: SignalListener,
-    ) => () => void;
+  subscribeToSignals: (listener: SignalListener) => () => void;
 }
 
 export type ClassroomConnectionState =
-    | {
-        status: "connecting" | "joining";
+  | {
+      status: "connecting" | "joining";
     }
-    | JoinedClassroomConnection
-    | {
-        status: "error" | "disconnected";
+  | JoinedClassroomConnection
+  | {
+      status: "error" | "disconnected";
 
-        message: string;
+      message: string;
     }
-    | {
-        status: "closed";
+  | {
+      status: "closed";
 
-        closedStatus: ClassroomClosedStatus;
+      closedStatus: ClassroomClosedStatus;
     };
 
 // ============================================
 // CLASSROOM SOCKET HOOK
 // ============================================
 
-export function useClassroomSocket(
-    access: LiveSessionClassroomAccess,
-): ClassroomConnectionState {
-    const [state, setState] =
-        useState<ClassroomConnectionState>({
-            status: "connecting",
+export function useClassroomSocket(access: LiveSessionClassroomAccess): ClassroomConnectionState {
+  const [state, setState] = useState<ClassroomConnectionState>({
+    status: "connecting",
+  });
+
+  useEffect(() => {
+    let socket: ClassroomSocket | null = null;
+
+    let isActive = true;
+
+    let isTerminal = false;
+
+    let currentParticipant: ClassroomParticipant | null = null;
+
+    const participantMap = new Map<string, ClassroomParticipant>();
+
+    const pendingParticipantChanges = new Map<string, ClassroomParticipant | null>();
+
+    const pendingSignals: WebRTCSignalEvent[] = [];
+
+    let signalListener: SignalListener | null = null;
+
+    // ============================================
+    // TERMINATE CONNECTION
+    // ============================================
+
+    const terminateConnection = (nextState: ClassroomConnectionState): void => {
+      if (!isActive || isTerminal) {
+        return;
+      }
+
+      isTerminal = true;
+
+      currentParticipant = null;
+
+      signalListener = null;
+
+      participantMap.clear();
+
+      pendingParticipantChanges.clear();
+
+      pendingSignals.length = 0;
+
+      setState(nextState);
+
+      socket?.disconnect();
+    };
+
+    // ============================================
+    // SIGNAL SUBSCRIPTION
+    // ============================================
+
+    const subscribeToSignals = (listener: SignalListener): (() => void) => {
+      if (!isActive || isTerminal) {
+        return () => {};
+      }
+
+      signalListener = listener;
+
+      const bufferedSignals = pendingSignals.splice(0);
+
+      for (const event of bufferedSignals) {
+        listener(event);
+      }
+
+      return () => {
+        if (signalListener === listener) {
+          signalListener = null;
+        }
+      };
+    };
+
+    // ============================================
+    // RECEIVE OR BUFFER WEBRTC SIGNAL
+    // ============================================
+
+    const handleWebRTCSignal = (event: WebRTCSignalEvent): void => {
+      if (!isActive || isTerminal || event.liveSessionId !== access.liveSessionId) {
+        return;
+      }
+
+      if (signalListener) {
+        signalListener(event);
+
+        return;
+      }
+
+      if (pendingSignals.length >= MAX_PENDING_SIGNALS) {
+        terminateConnection({
+          status: "error",
+
+          message: "Unable to initialize classroom media. Please reconnect.",
         });
 
-    useEffect(() => {
-        let socket: ClassroomSocket | null = null;
+        return;
+      }
 
-        let isActive = true;
+      pendingSignals.push(event);
+    };
 
-        let isTerminal = false;
+    // ============================================
+    // PUBLISH PARTICIPANTS
+    // ============================================
 
-        let currentParticipant: ClassroomParticipant | null =
-            null;
+    const publishParticipants = (): void => {
+      if (!isActive || isTerminal || !socket || !socket.connected || !currentParticipant) {
+        return;
+      }
 
-        const participantMap =
-            new Map<string, ClassroomParticipant>();
+      setState({
+        status: "joined",
 
-        const pendingParticipantChanges =
-            new Map<string, ClassroomParticipant | null>();
+        socket,
 
-        const pendingSignals: WebRTCSignalEvent[] = [];
+        participant: currentParticipant,
 
-        let signalListener: SignalListener | null = null;
+        participants: Array.from(participantMap.values()),
+
+        subscribeToSignals,
+      });
+    };
+
+    // ============================================
+    // PARTICIPANT JOINED
+    // ============================================
+
+    const handleParticipantJoined = (event: ClassroomParticipantEvent): void => {
+      if (!isActive || isTerminal || event.liveSessionId !== access.liveSessionId) {
+        return;
+      }
+
+      const participant = event.participant;
+
+      if (!currentParticipant) {
+        pendingParticipantChanges.set(
+          participant.socketId,
+
+          participant,
+        );
+
+        return;
+      }
+
+      participantMap.set(
+        participant.socketId,
+
+        participant,
+      );
+
+      publishParticipants();
+    };
+
+    // ============================================
+    // PARTICIPANT LEFT
+    // ============================================
+
+    const handleParticipantLeft = (event: ClassroomParticipantEvent): void => {
+      if (!isActive || isTerminal || event.liveSessionId !== access.liveSessionId) {
+        return;
+      }
+
+      const socketId = event.participant.socketId;
+
+      if (!currentParticipant) {
+        pendingParticipantChanges.set(
+          socketId,
+
+          null,
+        );
+
+        return;
+      }
+
+      participantMap.delete(socketId);
+
+      publishParticipants();
+    };
+
+    // ============================================
+    // INITIALIZE CONNECTION
+    // ============================================
+
+    const initializeConnection = (): void => {
+      if (!isActive || isTerminal) {
+        return;
+      }
+
+      try {
+        const accessToken = useAuthStore.getState().accessToken;
+
+        if (!accessToken) {
+          throw new Error("Authentication token is unavailable.");
+        }
+
+        const client = createClassroomSocket(accessToken);
+
+        socket = client;
 
         // ============================================
-        // TERMINATE CONNECTION
+        // SOCKET CONNECTED
         // ============================================
 
-        const terminateConnection = (
-            nextState: ClassroomConnectionState,
-        ): void => {
-            if (!isActive || isTerminal) {
+        client.on("connect", () => {
+          if (!isActive || isTerminal) {
+            return;
+          }
+
+          setState({
+            status: "joining",
+          });
+
+          client.timeout(JOIN_TIMEOUT_MS).emit(
+            "classroom:join",
+
+            {
+              liveSessionId: access.liveSessionId,
+            },
+
+            (error, result) => {
+              if (!isActive || isTerminal || !client.connected) {
                 return;
-            }
+              }
 
-            isTerminal = true;
-
-            currentParticipant = null;
-
-            signalListener = null;
-
-            participantMap.clear();
-
-            pendingParticipantChanges.clear();
-
-            pendingSignals.length = 0;
-
-            setState(nextState);
-
-            socket?.disconnect();
-        };
-
-        // ============================================
-        // SIGNAL SUBSCRIPTION
-        // ============================================
-
-        const subscribeToSignals = (
-            listener: SignalListener,
-        ): (() => void) => {
-            if (!isActive || isTerminal) {
-                return () => { };
-            }
-
-            signalListener = listener;
-
-            const bufferedSignals =
-                pendingSignals.splice(0);
-
-            for (const event of bufferedSignals) {
-                listener(event);
-            }
-
-            return () => {
-                if (signalListener === listener) {
-                    signalListener = null;
-                }
-            };
-        };
-
-        // ============================================
-        // RECEIVE OR BUFFER WEBRTC SIGNAL
-        // ============================================
-
-        const handleWebRTCSignal = (
-            event: WebRTCSignalEvent,
-        ): void => {
-            if (
-                !isActive ||
-                isTerminal ||
-                event.liveSessionId !== access.liveSessionId
-            ) {
-                return;
-            }
-
-            if (signalListener) {
-                signalListener(event);
-
-                return;
-            }
-
-            if (
-                pendingSignals.length >= MAX_PENDING_SIGNALS
-            ) {
+              if (error || !result) {
                 terminateConnection({
-                    status: "error",
+                  status: "error",
 
-                    message:
-                        "Unable to initialize classroom media. Please reconnect.",
+                  message: "The classroom did not respond. Please try again.",
                 });
 
                 return;
-            }
+              }
 
-            pendingSignals.push(event);
-        };
+              if (!result.success) {
+                terminateConnection({
+                  status: "error",
 
-        // ============================================
-        // PUBLISH PARTICIPANTS
-        // ============================================
+                  message: result.message,
+                });
 
-        const publishParticipants = (): void => {
-            if (
-                !isActive ||
-                isTerminal ||
-                !socket ||
-                !socket.connected ||
-                !currentParticipant
-            ) {
                 return;
-            }
+              }
 
-            setState({
-                status: "joined",
+              const data = result.data;
 
-                socket,
+              // ====================================
+              // VALIDATE JOIN RESPONSE
+              // ====================================
 
-                participant: currentParticipant,
+              if (
+                data.liveSessionId !== access.liveSessionId ||
+                data.roomId !== access.roomId ||
+                data.participant.userId !== access.userId ||
+                data.participant.classroomRole !== access.classroomRole ||
+                data.participant.socketId !== client.id
+              ) {
+                terminateConnection({
+                  status: "error",
 
-                participants: Array.from(
-                    participantMap.values(),
-                ),
+                  message: "Invalid classroom membership response.",
+                });
 
-                subscribeToSignals,
-            });
-        };
-
-        // ============================================
-        // PARTICIPANT JOINED
-        // ============================================
-
-        const handleParticipantJoined = (
-            event: ClassroomParticipantEvent,
-        ): void => {
-            if (
-                !isActive ||
-                isTerminal ||
-                event.liveSessionId !== access.liveSessionId
-            ) {
                 return;
-            }
+              }
 
-            const participant = event.participant;
+              // ====================================
+              // INITIALIZE PARTICIPANT LIST
+              // ====================================
 
-            if (!currentParticipant) {
-                pendingParticipantChanges.set(
-                    participant.socketId,
+              participantMap.clear();
 
-                    participant,
+              for (const participant of data.participants) {
+                participantMap.set(
+                  participant.socketId,
+
+                  participant,
                 );
+              }
 
-                return;
-            }
-
-            participantMap.set(
-                participant.socketId,
-
-                participant,
-            );
-
-            publishParticipants();
-        };
-
-        // ============================================
-        // PARTICIPANT LEFT
-        // ============================================
-
-        const handleParticipantLeft = (
-            event: ClassroomParticipantEvent,
-        ): void => {
-            if (
-                !isActive ||
-                isTerminal ||
-                event.liveSessionId !== access.liveSessionId
-            ) {
-                return;
-            }
-
-            const socketId = event.participant.socketId;
-
-            if (!currentParticipant) {
-                pendingParticipantChanges.set(
+              for (const [socketId, participant] of pendingParticipantChanges) {
+                if (participant) {
+                  participantMap.set(
                     socketId,
 
-                    null,
-                );
-
-                return;
-            }
-
-            participantMap.delete(socketId);
-
-            publishParticipants();
-        };
-
-        // ============================================
-        // INITIALIZE CONNECTION
-        // ============================================
-
-        const initializeConnection = (): void => {
-            if (!isActive || isTerminal) {
-                return;
-            }
-
-            try {
-                const accessToken =
-                    useAuthStore.getState().accessToken;
-
-                if (!accessToken) {
-                    throw new Error(
-                        "Authentication token is unavailable.",
-                    );
+                    participant,
+                  );
+                } else {
+                  participantMap.delete(socketId);
                 }
+              }
 
-                const client =
-                    createClassroomSocket(accessToken);
+              pendingParticipantChanges.clear();
 
-                socket = client;
+              currentParticipant = data.participant;
 
-                // ============================================
-                // SOCKET CONNECTED
-                // ============================================
+              participantMap.set(
+                currentParticipant.socketId,
 
-                client.on("connect", () => {
-                    if (!isActive || isTerminal) {
-                        return;
-                    }
+                currentParticipant,
+              );
 
-                    setState({
-                        status: "joining",
-                    });
-
-                    client
-                        .timeout(JOIN_TIMEOUT_MS)
-                        .emit(
-                            "classroom:join",
-
-                            {
-                                liveSessionId:
-                                    access.liveSessionId,
-                            },
-
-                            (error, result) => {
-                                if (
-                                    !isActive ||
-                                    isTerminal ||
-                                    !client.connected
-                                ) {
-                                    return;
-                                }
-
-                                if (error || !result) {
-                                    terminateConnection({
-                                        status: "error",
-
-                                        message:
-                                            "The classroom did not respond. Please try again.",
-                                    });
-
-                                    return;
-                                }
-
-                                if (!result.success) {
-                                    terminateConnection({
-                                        status: "error",
-
-                                        message: result.message,
-                                    });
-
-                                    return;
-                                }
-
-                                const data = result.data;
-
-                                // ====================================
-                                // VALIDATE JOIN RESPONSE
-                                // ====================================
-
-                                if (
-                                    data.liveSessionId !==
-                                    access.liveSessionId ||
-
-                                    data.roomId !== access.roomId ||
-
-                                    data.participant.userId !==
-                                    access.userId ||
-
-                                    data.participant.classroomRole !==
-                                    access.classroomRole ||
-
-                                    data.participant.socketId !==
-                                    client.id
-                                ) {
-                                    terminateConnection({
-                                        status: "error",
-
-                                        message:
-                                            "Invalid classroom membership response.",
-                                    });
-
-                                    return;
-                                }
-
-                                // ====================================
-                                // INITIALIZE PARTICIPANT LIST
-                                // ====================================
-
-                                participantMap.clear();
-
-                                for (
-                                    const participant of data.participants
-                                ) {
-                                    participantMap.set(
-                                        participant.socketId,
-
-                                        participant,
-                                    );
-                                }
-
-                                for (
-                                    const [
-                                        socketId,
-                                        participant,
-                                    ] of pendingParticipantChanges
-                                ) {
-                                    if (participant) {
-                                        participantMap.set(
-                                            socketId,
-
-                                            participant,
-                                        );
-                                    } else {
-                                        participantMap.delete(socketId);
-                                    }
-                                }
-
-                                pendingParticipantChanges.clear();
-
-                                currentParticipant = data.participant;
-
-                                participantMap.set(
-                                    currentParticipant.socketId,
-
-                                    currentParticipant,
-                                );
-
-                                publishParticipants();
-                            },
-                        );
-                });
-
-                // ============================================
-                // CONNECTION EVENTS
-                // ============================================
-
-                client.on("connect_error", (error) => {
-                    terminateConnection({
-                        status: "error",
-
-                        message:
-                            error.message ||
-                            "Unable to connect to the classroom.",
-                    });
-                });
-
-                client.on("disconnect", () => {
-                    terminateConnection({
-                        status: "disconnected",
-
-                        message:
-                            "Your classroom connection was disconnected. Please rejoin the classroom.",
-                    });
-                });
-
-                // ============================================
-                // PARTICIPANT EVENTS
-                // ============================================
-
-                client.on(
-                    "classroom:participant-joined",
-
-                    handleParticipantJoined,
-                );
-
-                client.on(
-                    "classroom:participant-left",
-
-                    handleParticipantLeft,
-                );
-
-                // ============================================
-                // WEBRTC SIGNALS
-                // ============================================
-
-                client.on(
-                    "webrtc:signal",
-
-                    handleWebRTCSignal,
-                );
-
-                // ============================================
-                // CLASSROOM CLOSED
-                // ============================================
-
-                client.on("classroom:closed", (event) => {
-                    if (
-                        event.liveSessionId !== access.liveSessionId
-                    ) {
-                        return;
-                    }
-
-                    terminateConnection({
-                        status: "closed",
-
-                        closedStatus: event.status,
-                    });
-                });
-
-                client.connect();
-            } catch (error: unknown) {
-                terminateConnection({
-                    status: "error",
-
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Unable to initialize classroom connection.",
-                });
-            }
-        };
-
-        queueMicrotask(initializeConnection);
+              publishParticipants();
+            },
+          );
+        });
 
         // ============================================
-        // CLEANUP
+        // CONNECTION EVENTS
         // ============================================
 
-        return () => {
-            isActive = false;
+        client.on("connect_error", (error) => {
+          terminateConnection({
+            status: "error",
 
-            isTerminal = true;
+            message: error.message || "Unable to connect to the classroom.",
+          });
+        });
 
-            currentParticipant = null;
+        client.on("disconnect", () => {
+          terminateConnection({
+            status: "disconnected",
 
-            signalListener = null;
+            message: "Your classroom connection was disconnected. Please rejoin the classroom.",
+          });
+        });
 
-            participantMap.clear();
+        // ============================================
+        // PARTICIPANT EVENTS
+        // ============================================
 
-            pendingParticipantChanges.clear();
+        client.on(
+          "classroom:participant-joined",
 
-            pendingSignals.length = 0;
+          handleParticipantJoined,
+        );
 
-            if (socket) {
-                socket.removeAllListeners();
+        client.on(
+          "classroom:participant-left",
 
-                socket.disconnect();
+          handleParticipantLeft,
+        );
 
-                socket = null;
-            }
-        };
-    }, [access]);
+        // ============================================
+        // WEBRTC SIGNALS
+        // ============================================
 
-    return state;
+        client.on(
+          "webrtc:signal",
+
+          handleWebRTCSignal,
+        );
+
+        // ============================================
+        // CLASSROOM CLOSED
+        // ============================================
+
+        client.on("classroom:closed", (event) => {
+          if (event.liveSessionId !== access.liveSessionId) {
+            return;
+          }
+
+          terminateConnection({
+            status: "closed",
+
+            closedStatus: event.status,
+          });
+        });
+
+        client.connect();
+      } catch (error: unknown) {
+        terminateConnection({
+          status: "error",
+
+          message:
+            error instanceof Error ? error.message : "Unable to initialize classroom connection.",
+        });
+      }
+    };
+
+    queueMicrotask(initializeConnection);
+
+    // ============================================
+    // CLEANUP
+    // ============================================
+
+    return () => {
+      isActive = false;
+
+      isTerminal = true;
+
+      currentParticipant = null;
+
+      signalListener = null;
+
+      participantMap.clear();
+
+      pendingParticipantChanges.clear();
+
+      pendingSignals.length = 0;
+
+      if (socket) {
+        socket.removeAllListeners();
+
+        socket.disconnect();
+
+        socket = null;
+      }
+    };
+  }, [access]);
+
+  return state;
 }

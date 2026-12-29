@@ -2,10 +2,7 @@ import { apiClient } from "./apiClient";
 
 import { API_ROUTES } from "../constants/apiRoutes";
 
-import type {
-  LiveSessionApiResponse,
-  LiveSessionPaginationQuery,
-} from "../types/liveSession";
+import type { LiveSessionApiResponse, LiveSessionPaginationQuery } from "../types/liveSession";
 
 import type {
   AdminLiveSessionSettlementReviewFilters,
@@ -28,9 +25,7 @@ export const adminLiveSessionSettlementService = {
     signal?: AbortSignal,
   ): Promise<AdminLiveSessionSettlementReviewListResult> {
     const response = await apiClient.get<
-      LiveSessionApiResponse<
-        AdminLiveSessionSettlementReviewListResult
-      >
+      LiveSessionApiResponse<AdminLiveSessionSettlementReviewListResult>
     >(
       API_ROUTES.adminLiveSessionSettlements.getReviews,
 
@@ -56,12 +51,9 @@ export const adminLiveSessionSettlementService = {
     signal?: AbortSignal,
   ): Promise<AdminLiveSessionSettlementReviewDetailsResult> {
     const response = await apiClient.get<
-      LiveSessionApiResponse<
-        AdminLiveSessionSettlementReviewDetailsResult
-      >
+      LiveSessionApiResponse<AdminLiveSessionSettlementReviewDetailsResult>
     >(
-      API_ROUTES.adminLiveSessionSettlements
-        .getReviewDetails(liveSessionId),
+      API_ROUTES.adminLiveSessionSettlements.getReviewDetails(liveSessionId),
 
       {
         params: query,
@@ -83,12 +75,9 @@ export const adminLiveSessionSettlementService = {
     payload: ApproveAdminLiveSessionSettlementRequest,
   ): Promise<AdminLiveSessionSettlementApprovalResult> {
     const response = await apiClient.patch<
-      LiveSessionApiResponse<
-        AdminLiveSessionSettlementApprovalResult
-      >
+      LiveSessionApiResponse<AdminLiveSessionSettlementApprovalResult>
     >(
-      API_ROUTES.adminLiveSessionSettlements
-        .approveSettlement(liveSessionId),
+      API_ROUTES.adminLiveSessionSettlements.approveSettlement(liveSessionId),
 
       payload,
     );
@@ -106,12 +95,9 @@ export const adminLiveSessionSettlementService = {
     payload: RejectAdminLiveSessionSettlementRequest,
   ): Promise<AdminLiveSessionSettlementRejectionResult> => {
     const response = await apiClient.patch<
-      LiveSessionApiResponse<
-        AdminLiveSessionSettlementRejectionResult
-      >
+      LiveSessionApiResponse<AdminLiveSessionSettlementRejectionResult>
     >(
-      API_ROUTES.adminLiveSessionSettlements
-        .rejectSettlement(liveSessionId),
+      API_ROUTES.adminLiveSessionSettlements.rejectSettlement(liveSessionId),
 
       payload,
     );

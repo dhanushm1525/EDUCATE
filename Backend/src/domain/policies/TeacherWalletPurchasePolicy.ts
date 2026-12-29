@@ -1,7 +1,4 @@
-import {
-    WalletBalances,
-    WalletPolicy,
-} from "./WalletPolicy";
+import { WalletBalances, WalletPolicy } from "./WalletPolicy";
 
 import { StudentWalletPolicy } from "./StudentWalletPolicy";
 
@@ -16,156 +13,134 @@ import { AppError } from "../../shared/errors/AppError";
 // ============================================
 
 export type TeacherWalletPurchaseType =
-    | WalletTransactionType.COURSE_PURCHASE
-    | WalletTransactionType.LIVE_SESSION_PURCHASE
-    | WalletTransactionType.SUBSCRIPTION_PURCHASE;
+  | WalletTransactionType.COURSE_PURCHASE
+  | WalletTransactionType.LIVE_SESSION_PURCHASE
+  | WalletTransactionType.SUBSCRIPTION_PURCHASE;
 
 // ============================================
 // TEACHER WALLET PURCHASE RESULT
 // ============================================
 
 export interface TeacherWalletPurchaseMutation {
-    balances: WalletBalances & {
-        totalSpent: number;
-    };
+  balances: WalletBalances & {
+    totalSpent: number;
+  };
 
-    type: TeacherWalletPurchaseType;
+  type: TeacherWalletPurchaseType;
 
-    amount: number;
+  amount: number;
 
-    availableBalanceChange: number;
+  availableBalanceChange: number;
 
-    pendingBalanceChange: number;
+  pendingBalanceChange: number;
 
-    reservedBalanceChange: number;
+  reservedBalanceChange: number;
 
-    availableBalanceBefore: number;
+  availableBalanceBefore: number;
 
-    availableBalanceAfter: number;
+  availableBalanceAfter: number;
 }
 
 export class TeacherWalletPurchasePolicy {
-    // ============================================
-    // VALIDATE PURCHASE TYPE
-    // ============================================
+  // ============================================
+  // VALIDATE PURCHASE TYPE
+  // ============================================
 
-    static validateType(
-        type: WalletTransactionType,
-    ): void {
-        if (
-            type !== WalletTransactionType.COURSE_PURCHASE &&
-            type !== WalletTransactionType.LIVE_SESSION_PURCHASE &&
-            type !== WalletTransactionType.SUBSCRIPTION_PURCHASE
-        ) {
-            throw new AppError(
-                "Unsupported teacher wallet purchase type",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+  static validateType(type: WalletTransactionType): void {
+    if (
+      type !== WalletTransactionType.COURSE_PURCHASE &&
+      type !== WalletTransactionType.LIVE_SESSION_PURCHASE &&
+      type !== WalletTransactionType.SUBSCRIPTION_PURCHASE
+    ) {
+      throw new AppError("Unsupported teacher wallet purchase type", HttpStatusCode.BAD_REQUEST);
     }
+  }
 
-    // ============================================
-    // VALIDATE AVAILABLE EARNINGS
-    // ============================================
+  // ============================================
+  // VALIDATE AVAILABLE EARNINGS
+  // ============================================
 
-    static validateAvailableBalance(
-        wallet: WalletBalances,
-        amount: number,
-    ): void {
-        WalletPolicy.validate(wallet);
+  static validateAvailableBalance(wallet: WalletBalances, amount: number): void {
+    WalletPolicy.validate(wallet);
 
-        StudentWalletPolicy.validateAmount(amount);
+    StudentWalletPolicy.validateAmount(amount);
 
-        if (wallet.availableBalance < amount) {
-            throw new AppError(
-                "Insufficient available teacher earnings",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    if (wallet.availableBalance < amount) {
+      throw new AppError("Insufficient available teacher earnings", HttpStatusCode.CONFLICT);
     }
+  }
+
+  // ============================================
+  // APPLY TEACHER WALLET PURCHASE
+  // ============================================
+
+  static apply(
+    wallet: WalletBalances,
+    type: TeacherWalletPurchaseType,
+    amount: number,
+  ): TeacherWalletPurchaseMutation {
+    // ============================================
+    // VALIDATE PURCHASE
+    // ============================================
+
+    this.validateType(type);
+
+    this.validateAvailableBalance(wallet, amount);
+
+    const availableBalanceBefore = wallet.availableBalance;
+
+    const totalSpent = WalletPolicy.getTotalSpent(wallet);
 
     // ============================================
-    // APPLY TEACHER WALLET PURCHASE
+    // CALCULATE UPDATED BALANCES
     // ============================================
 
-    static apply(
-        wallet: WalletBalances,
-        type: TeacherWalletPurchaseType,
-        amount: number,
-    ): TeacherWalletPurchaseMutation {
-        // ============================================
-        // VALIDATE PURCHASE
-        // ============================================
+    const balances: WalletBalances & {
+      totalSpent: number;
+    } = {
+      availableBalance: wallet.availableBalance - amount,
 
-        this.validateType(type);
+      pendingBalance: wallet.pendingBalance,
 
-        this.validateAvailableBalance(wallet, amount);
+      reservedBalance: wallet.reservedBalance,
 
-        const availableBalanceBefore =
-            wallet.availableBalance;
+      totalEarned: wallet.totalEarned,
 
-        const totalSpent =
-            WalletPolicy.getTotalSpent(wallet);
+      totalReversed: wallet.totalReversed,
 
-        // ============================================
-        // CALCULATE UPDATED BALANCES
-        // ============================================
+      totalWithdrawn: wallet.totalWithdrawn,
 
-        const balances: WalletBalances & {
-            totalSpent: number;
-        } = {
-            availableBalance:
-                wallet.availableBalance - amount,
+      totalSpent: totalSpent + amount,
 
-            pendingBalance:
-                wallet.pendingBalance,
+      currency: wallet.currency,
+    };
 
-            reservedBalance:
-                wallet.reservedBalance,
+    // ============================================
+    // VALIDATE UPDATED FINANCIAL STATE
+    // ============================================
 
-            totalEarned:
-                wallet.totalEarned,
+    WalletPolicy.validate(balances);
 
-            totalReversed:
-                wallet.totalReversed,
+    // ============================================
+    // RETURN WALLET MUTATION RESULT
+    // ============================================
 
-            totalWithdrawn:
-                wallet.totalWithdrawn,
+    return {
+      balances,
 
-            totalSpent:
-                totalSpent + amount,
+      type,
 
-            currency:
-                wallet.currency,
-        };
+      amount,
 
-        // ============================================
-        // VALIDATE UPDATED FINANCIAL STATE
-        // ============================================
+      availableBalanceChange: -amount,
 
-        WalletPolicy.validate(balances);
+      pendingBalanceChange: 0,
 
-        // ============================================
-        // RETURN WALLET MUTATION RESULT
-        // ============================================
+      reservedBalanceChange: 0,
 
-        return {
-            balances,
+      availableBalanceBefore,
 
-            type,
-
-            amount,
-
-            availableBalanceChange: -amount,
-
-            pendingBalanceChange: 0,
-
-            reservedBalanceChange: 0,
-
-            availableBalanceBefore,
-
-            availableBalanceAfter:
-                balances.availableBalance,
-        };
-    }
+      availableBalanceAfter: balances.availableBalance,
+    };
+  }
 }

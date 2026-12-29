@@ -13,7 +13,5 @@ export interface CertificateVerificationDTO {
 }
 
 export interface IVerifyCertificateUseCase {
-  execute(
-    verificationId: string,
-  ): Promise<CertificateVerificationDTO>;
+  execute(verificationId: string): Promise<CertificateVerificationDTO>;
 }

@@ -11,23 +11,17 @@ export interface IStudentWalletRepository {
   // FIND WALLET BY ID
   // ============================================
 
-  findById(
-    walletId: string,
-  ): Promise<StudentWallet | null>;
+  findById(walletId: string): Promise<StudentWallet | null>;
 
   // ============================================
   // FIND WALLET BY USER ID
   // ============================================
 
-  findByUserId(
-    userId: string,
-  ): Promise<StudentWallet | null>;
+  findByUserId(userId: string): Promise<StudentWallet | null>;
 
   // ============================================
   // GET OR CREATE WALLET
   // ============================================
 
-  getOrCreate(
-    userId: string,
-  ): Promise<StudentWallet>;
+  getOrCreate(userId: string): Promise<StudentWallet>;
 }

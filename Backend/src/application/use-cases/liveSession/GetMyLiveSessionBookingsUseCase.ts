@@ -11,15 +11,14 @@ import {
 
 import { LiveSessionValidationService } from "../../services/LiveSessionValidationService";
 
-export class GetMyLiveSessionBookingsUseCase
-  implements IGetMyLiveSessionBookingsUseCase {
+export class GetMyLiveSessionBookingsUseCase implements IGetMyLiveSessionBookingsUseCase {
   constructor(
     private readonly _bookingRepository: ILiveSessionBookingRepository,
 
     private readonly _validationService: LiveSessionValidationService,
 
     private readonly _responseService: ILiveSessionBookingResponseService,
-  ) { }
+  ) {}
 
   async execute(
     userId: string,
@@ -42,27 +41,23 @@ export class GetMyLiveSessionBookingsUseCase
     // FETCH OWNED BOOKINGS
     // ============================================
 
-    const result =
-      await this._bookingRepository.findByUserId(
-        userId.toLowerCase(),
+    const result = await this._bookingRepository.findByUserId(
+      userId.toLowerCase(),
 
-        {
-          page: dto.page,
+      {
+        page: dto.page,
 
-          limit: dto.limit,
+        limit: dto.limit,
 
-          status: dto.status,
-        },
-      );
+        status: dto.status,
+      },
+    );
 
     // ============================================
     // BUILD ENRICHED BOOKING RESPONSES
     // ============================================
 
-    const bookings =
-      await this._responseService.toDTOList(
-        result.bookings,
-      );
+    const bookings = await this._responseService.toDTOList(result.bookings);
 
     // ============================================
     // RETURN PAGINATED RESPONSE
@@ -78,9 +73,7 @@ export class GetMyLiveSessionBookingsUseCase
 
         total: result.total,
 
-        totalPages: Math.ceil(
-          result.total / dto.limit,
-        ),
+        totalPages: Math.ceil(result.total / dto.limit),
       },
     };
   }

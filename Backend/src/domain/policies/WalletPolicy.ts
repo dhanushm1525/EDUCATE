@@ -22,9 +22,7 @@ export class WalletPolicy {
   // ============================================
 
   static getTotalSpent(wallet: WalletBalances): number {
-    return wallet.totalSpent === undefined
-      ? 0
-      : wallet.totalSpent;
+    return wallet.totalSpent === undefined ? 0 : wallet.totalSpent;
   }
 
   // ============================================
@@ -46,41 +44,28 @@ export class WalletPolicy {
 
     if (
       wallet.currency !== "INR" ||
-      values.some(
-        (value) =>
-          !Number.isSafeInteger(value) ||
-          value < 0,
-      )
+      values.some((value) => !Number.isSafeInteger(value) || value < 0)
     ) {
-      throw new Error(
-        "Invalid wallet financial state",
-      );
+      throw new Error("Invalid wallet financial state");
     }
 
     // ============================================
     // CALCULATE CURRENT WALLET BALANCE
     // ============================================
 
-    const currentBalance =
-      wallet.availableBalance +
-      wallet.pendingBalance +
-      wallet.reservedBalance;
+    const currentBalance = wallet.availableBalance + wallet.pendingBalance + wallet.reservedBalance;
 
     // ============================================
     // CALCULATE LIFETIME WALLET DEDUCTIONS
     // ============================================
 
-    const totalDeductions =
-      wallet.totalReversed +
-      wallet.totalWithdrawn +
-      totalSpent;
+    const totalDeductions = wallet.totalReversed + wallet.totalWithdrawn + totalSpent;
 
     // ============================================
     // CALCULATE EXPECTED WALLET BALANCE
     // ============================================
 
-    const expectedBalance =
-      wallet.totalEarned - totalDeductions;
+    const expectedBalance = wallet.totalEarned - totalDeductions;
 
     // ============================================
     // VALIDATE FINANCIAL INVARIANT
@@ -93,9 +78,7 @@ export class WalletPolicy {
       expectedBalance < 0 ||
       currentBalance !== expectedBalance
     ) {
-      throw new Error(
-        "Wallet balance invariant violated",
-      );
+      throw new Error("Wallet balance invariant violated");
     }
   }
 }

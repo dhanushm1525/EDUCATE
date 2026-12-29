@@ -15,9 +15,9 @@ import { RefundStatus } from "../../../shared/enums/RefundStatus";
 // ============================================
 
 export interface GetAdminLiveSessionSettlementReviewDetailsDTO {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 }
 
 // ============================================
@@ -25,13 +25,13 @@ export interface GetAdminLiveSessionSettlementReviewDetailsDTO {
 // ============================================
 
 export interface AdminSettlementAttendanceIntervalDTO {
-    intervalId: string;
+  intervalId: string;
 
-    joinedAt: string;
+  joinedAt: string;
 
-    leftAt: string | null;
+  leftAt: string | null;
 
-    durationSeconds: number | null;
+  durationSeconds: number | null;
 }
 
 // ============================================
@@ -39,23 +39,23 @@ export interface AdminSettlementAttendanceIntervalDTO {
 // ============================================
 
 export interface AdminSettlementHostAttendanceDTO {
-    attendanceId: string;
+  attendanceId: string;
 
-    firstJoinedAt: string | null;
+  firstJoinedAt: string | null;
 
-    lastLeftAt: string | null;
+  lastLeftAt: string | null;
 
-    totalDurationSeconds: number;
+  totalDurationSeconds: number;
 
-    requiredDurationSeconds: number;
+  requiredDurationSeconds: number;
 
-    attendancePercentage: number;
+  attendancePercentage: number;
 
-    totalIntervals: number;
+  totalIntervals: number;
 
-    openIntervals: number;
+  openIntervals: number;
 
-    intervals: AdminSettlementAttendanceIntervalDTO[];
+  intervals: AdminSettlementAttendanceIntervalDTO[];
 }
 
 // ============================================
@@ -63,11 +63,11 @@ export interface AdminSettlementHostAttendanceDTO {
 // ============================================
 
 export interface AdminSettlementLearnerAttendanceDTO {
-    firstJoinedAt: string | null;
+  firstJoinedAt: string | null;
 
-    lastLeftAt: string | null;
+  lastLeftAt: string | null;
 
-    totalDurationSeconds: number;
+  totalDurationSeconds: number;
 }
 
 // ============================================
@@ -75,15 +75,15 @@ export interface AdminSettlementLearnerAttendanceDTO {
 // ============================================
 
 export interface AdminSettlementPaymentDTO {
-    paymentId: string;
+  paymentId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: string;
+  currency: string;
 
-    status: PaymentStatus;
+  status: PaymentStatus;
 
-    paidAt: string | null;
+  paidAt: string | null;
 }
 
 // ============================================
@@ -91,23 +91,23 @@ export interface AdminSettlementPaymentDTO {
 // ============================================
 
 export interface AdminSettlementEarningDTO {
-    earningId: string;
+  earningId: string;
 
-    grossAmount: number;
+  grossAmount: number;
 
-    commissionPercentage: number;
+  commissionPercentage: number;
 
-    commissionAmount: number;
+  commissionAmount: number;
 
-    teacherAmount: number;
+  teacherAmount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: EarningStatus;
+  status: EarningStatus;
 
-    availableAt: string | null;
+  availableAt: string | null;
 
-    reversedAt: string | null;
+  reversedAt: string | null;
 }
 
 // ============================================
@@ -115,19 +115,19 @@ export interface AdminSettlementEarningDTO {
 // ============================================
 
 export interface AdminSettlementRefundDTO {
-    refundId: string;
+  refundId: string;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: RefundStatus;
+  status: RefundStatus;
 
-    reason: string;
+  reason: string;
 
-    requestedAt: string;
+  requestedAt: string;
 
-    processedAt: string | null;
+  processedAt: string | null;
 }
 
 // ============================================
@@ -135,27 +135,27 @@ export interface AdminSettlementRefundDTO {
 // ============================================
 
 export interface AdminSettlementBookingDTO {
-    bookingId: string;
+  bookingId: string;
 
-    learnerId: string;
+  learnerId: string;
 
-    learnerName: string | null;
+  learnerName: string | null;
 
-    status: LiveSessionBookingStatus;
+  status: LiveSessionBookingStatus;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    bookedAt: string | null;
+  bookedAt: string | null;
 
-    attendance: AdminSettlementLearnerAttendanceDTO | null;
+  attendance: AdminSettlementLearnerAttendanceDTO | null;
 
-    payment: AdminSettlementPaymentDTO | null;
+  payment: AdminSettlementPaymentDTO | null;
 
-    earning: AdminSettlementEarningDTO | null;
+  earning: AdminSettlementEarningDTO | null;
 
-    refunds: AdminSettlementRefundDTO[];
+  refunds: AdminSettlementRefundDTO[];
 }
 
 // ============================================

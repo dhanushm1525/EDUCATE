@@ -15,12 +15,9 @@ export const certificateService = {
   // ============================================
 
   getMyCertificates: async (): Promise<Certificate[]> => {
-    const response =
-      await apiClient.get<
-        CertificateApiResponse<Certificate[]>
-      >(
-        API_ROUTES.certificates.getMine,
-      );
+    const response = await apiClient.get<CertificateApiResponse<Certificate[]>>(
+      API_ROUTES.certificates.getMine,
+    );
 
     return response.data.data;
   },
@@ -29,17 +26,10 @@ export const certificateService = {
   // PUBLIC CERTIFICATE VERIFICATION
   // ============================================
 
-  verifyCertificate: async (
-    verificationId: string,
-  ): Promise<CertificateVerification> => {
-    const response =
-      await apiClient.get<
-        CertificateApiResponse<CertificateVerification>
-      >(
-        API_ROUTES.certificates.verify(
-          verificationId,
-        ),
-      );
+  verifyCertificate: async (verificationId: string): Promise<CertificateVerification> => {
+    const response = await apiClient.get<CertificateApiResponse<CertificateVerification>>(
+      API_ROUTES.certificates.verify(verificationId),
+    );
 
     return response.data.data;
   },
@@ -48,18 +38,10 @@ export const certificateService = {
   // DOWNLOAD CERTIFICATE PDF
   // ============================================
 
-  downloadCertificate: async (
-    verificationId: string,
-  ): Promise<Blob> => {
-    const response =
-      await apiClient.get<Blob>(
-        API_ROUTES.certificates.download(
-          verificationId,
-        ),
-        {
-          responseType: "blob",
-        },
-      );
+  downloadCertificate: async (verificationId: string): Promise<Blob> => {
+    const response = await apiClient.get<Blob>(API_ROUTES.certificates.download(verificationId), {
+      responseType: "blob",
+    });
 
     return response.data;
   },
@@ -73,17 +55,12 @@ export const certificateService = {
 
     reason: string,
   ): Promise<RevokeCertificateResult> => {
-    const response =
-      await apiClient.patch<
-        CertificateApiResponse<RevokeCertificateResult>
-      >(
-        API_ROUTES.certificates.revoke(
-          verificationId,
-        ),
-        {
-          reason,
-        },
-      );
+    const response = await apiClient.patch<CertificateApiResponse<RevokeCertificateResult>>(
+      API_ROUTES.certificates.revoke(verificationId),
+      {
+        reason,
+      },
+    );
 
     return response.data.data;
   },

@@ -65,68 +65,58 @@ const razorpayPaymentIdSchema = z
 // RAZORPAY PAYMENT SIGNATURE SCHEMA
 // ============================================
 
-const razorpaySignatureSchema = z
-  .string()
-  .regex(
-    /^[a-f\d]{64}$/i,
+const razorpaySignatureSchema = z.string().regex(
+  /^[a-f\d]{64}$/i,
 
-    "Invalid Razorpay payment signature",
-  );
+  "Invalid Razorpay payment signature",
+);
 
 // ============================================
 // CREATE RECHARGE ORDER BODY
 // ============================================
 
-export const createStudentWalletRechargeOrderBodySchema =
-  z.strictObject({
-    amount: rechargeAmountSchema,
+export const createStudentWalletRechargeOrderBodySchema = z.strictObject({
+  amount: rechargeAmountSchema,
 
-    requestId: rechargeRequestIdSchema,
-  });
+  requestId: rechargeRequestIdSchema,
+});
 
 // ============================================
 // VERIFY RECHARGE PAYMENT BODY
 // ============================================
 
-export const verifyStudentWalletRechargeBodySchema =
-  z.strictObject({
-    rechargeId: mongoIdSchema,
+export const verifyStudentWalletRechargeBodySchema = z.strictObject({
+  rechargeId: mongoIdSchema,
 
-    razorpayOrderId: razorpayOrderIdSchema,
+  razorpayOrderId: razorpayOrderIdSchema,
 
-    razorpayPaymentId: razorpayPaymentIdSchema,
+  razorpayPaymentId: razorpayPaymentIdSchema,
 
-    razorpaySignature: razorpaySignatureSchema,
-  });
+  razorpaySignature: razorpaySignatureSchema,
+});
 
 // ============================================
 // CREATE RECHARGE ORDER REQUEST
 // ============================================
 
-export const createStudentWalletRechargeOrderSchema =
-  z.object({
-    body: createStudentWalletRechargeOrderBodySchema,
-  });
+export const createStudentWalletRechargeOrderSchema = z.object({
+  body: createStudentWalletRechargeOrderBodySchema,
+});
 
 // ============================================
 // VERIFY RECHARGE PAYMENT REQUEST
 // ============================================
 
-export const verifyStudentWalletRechargeSchema =
-  z.object({
-    body: verifyStudentWalletRechargeBodySchema,
-  });
+export const verifyStudentWalletRechargeSchema = z.object({
+  body: verifyStudentWalletRechargeBodySchema,
+});
 
 // ============================================
 // VALIDATED REQUEST TYPES
 // ============================================
 
-export type CreateStudentWalletRechargeOrderBody =
-  z.infer<
-    typeof createStudentWalletRechargeOrderBodySchema
-  >;
+export type CreateStudentWalletRechargeOrderBody = z.infer<
+  typeof createStudentWalletRechargeOrderBodySchema
+>;
 
-export type VerifyStudentWalletRechargeBody =
-  z.infer<
-    typeof verifyStudentWalletRechargeBodySchema
-  >;
+export type VerifyStudentWalletRechargeBody = z.infer<typeof verifyStudentWalletRechargeBodySchema>;

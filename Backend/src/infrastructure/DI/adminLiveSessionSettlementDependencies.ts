@@ -19,11 +19,7 @@ import {
   liveSessionRefundProcessingService,
 } from "./liveSessionDependencies";
 
-import {
-  liveSessionRepository,
-
-  categoryRepository,
-} from "./repositoryDependencies";
+import { liveSessionRepository, categoryRepository } from "./repositoryDependencies";
 
 import { RejectAdminLiveSessionSettlementUseCase } from "../../application/use-cases/liveSession/RejectAdminLiveSessionSettlementUseCase";
 
@@ -33,20 +29,17 @@ import { MongoLiveSessionSettlementRejectionTransaction } from "../services/Mong
 
 import { teacherEarningTransaction } from "./paymentDependencies";
 
-
-
 import { logger } from "../services/logger";
 
 // ============================================
 // LIVE SESSION VALIDATION SERVICE
 // ============================================
 
-const adminLiveSessionValidationService =
-  new LiveSessionValidationService(
-    liveSessionRepository,
+const adminLiveSessionValidationService = new LiveSessionValidationService(
+  liveSessionRepository,
 
-    categoryRepository,
-  );
+  categoryRepository,
+);
 
 // ============================================
 // ADMIN SETTLEMENT REVIEW REPOSITORY
@@ -71,9 +64,7 @@ export const getAdminLiveSessionSettlementReviewsUseCase =
 // ============================================
 
 export const getAdminLiveSessionSettlementReviewsController =
-  new GetAdminLiveSessionSettlementReviewsController(
-    getAdminLiveSessionSettlementReviewsUseCase,
-  );
+  new GetAdminLiveSessionSettlementReviewsController(getAdminLiveSessionSettlementReviewsUseCase);
 
 // ============================================
 // ADMIN SETTLEMENT REVIEW DETAILS USE CASE
@@ -111,37 +102,30 @@ export const approveAdminLiveSessionSettlementUseCase =
 // ============================================
 
 export const approveAdminLiveSessionSettlementController =
-  new ApproveAdminLiveSessionSettlementController(
-    approveAdminLiveSessionSettlementUseCase,
-  );
+  new ApproveAdminLiveSessionSettlementController(approveAdminLiveSessionSettlementUseCase);
 
 // ============================================
 // ADMIN SETTLEMENT REJECTION TRANSACTION
 // ============================================
 
 export const liveSessionSettlementRejectionTransaction =
-  new MongoLiveSessionSettlementRejectionTransaction(
-    teacherEarningTransaction,
-  );
+  new MongoLiveSessionSettlementRejectionTransaction(teacherEarningTransaction);
 
 // ============================================
 // ADMIN SETTLEMENT REJECTION USE CASE
 // ============================================
 
-export const rejectAdminLiveSessionSettlementUseCase =
-  new RejectAdminLiveSessionSettlementUseCase(
-    liveSessionSettlementRejectionTransaction,
+export const rejectAdminLiveSessionSettlementUseCase = new RejectAdminLiveSessionSettlementUseCase(
+  liveSessionSettlementRejectionTransaction,
 
-    liveSessionRefundProcessingService,
+  liveSessionRefundProcessingService,
 
-    logger,
-  );
+  logger,
+);
 
 // ============================================
 // ADMIN SETTLEMENT REJECTION CONTROLLER
 // ============================================
 
 export const rejectAdminLiveSessionSettlementController =
-  new RejectAdminLiveSessionSettlementController(
-    rejectAdminLiveSessionSettlementUseCase,
-  );
+  new RejectAdminLiveSessionSettlementController(rejectAdminLiveSessionSettlementUseCase);

@@ -1,8 +1,8 @@
 import { paymentReconciliationGateway } from "./paymentDependencies";
 
 import {
-    studentWalletRechargeRepository,
-    studentWalletRechargeCreditTransaction,
+  studentWalletRechargeRepository,
+  studentWalletRechargeCreditTransaction,
 } from "./studentWalletDependencies";
 
 import { StudentWalletRechargeRecoveryService } from "../../application/services/StudentWalletRechargeRecoveryService";
@@ -27,36 +27,32 @@ const RECOVERY_LEASE_DURATION_MS = 300_000;
 // INITIALIZE RECHARGE RECOVERY SERVICE
 // ============================================
 
-export const studentWalletRechargeRecoveryService =
-    new StudentWalletRechargeRecoveryService(
-        studentWalletRechargeRepository,
+export const studentWalletRechargeRecoveryService = new StudentWalletRechargeRecoveryService(
+  studentWalletRechargeRepository,
 
-        paymentReconciliationGateway,
+  paymentReconciliationGateway,
 
-        studentWalletRechargeCreditTransaction,
-    );
+  studentWalletRechargeCreditTransaction,
+);
 
 // ============================================
 // INITIALIZE RECHARGE RECOVERY WORKER
 // ============================================
 
-export const studentWalletRechargeRecoveryWorker =
-    new StudentWalletRechargeRecoveryWorker(
-        studentWalletRechargeRepository,
+export const studentWalletRechargeRecoveryWorker = new StudentWalletRechargeRecoveryWorker(
+  studentWalletRechargeRepository,
 
-        studentWalletRechargeRecoveryService,
+  studentWalletRechargeRecoveryService,
 
-        logger,
+  logger,
 
-        {
-            intervalMs: RECOVERY_INTERVAL_MS,
+  {
+    intervalMs: RECOVERY_INTERVAL_MS,
 
-            batchSize: RECOVERY_BATCH_SIZE,
+    batchSize: RECOVERY_BATCH_SIZE,
 
-            staleGatewayRequestMs:
-                STALE_GATEWAY_REQUEST_MS,
+    staleGatewayRequestMs: STALE_GATEWAY_REQUEST_MS,
 
-            leaseDurationMs:
-                RECOVERY_LEASE_DURATION_MS,
-        },
-    );
+    leaseDurationMs: RECOVERY_LEASE_DURATION_MS,
+  },
+);

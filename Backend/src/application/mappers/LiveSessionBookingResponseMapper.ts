@@ -38,26 +38,17 @@ export class LiveSessionBookingResponseMapper {
 
       status: booking.status,
 
-      reservationExpiresAt:
-        booking.reservationExpiresAt?.toISOString() ?? null,
+      reservationExpiresAt: booking.reservationExpiresAt?.toISOString() ?? null,
 
-      isReservationExpired:
-        LiveSessionBookingPolicy.isReservationExpired(
-          booking,
-          now,
-        ),
+      isReservationExpired: LiveSessionBookingPolicy.isReservationExpired(booking, now),
 
-      bookedAt:
-        booking.bookedAt?.toISOString() ?? null,
+      bookedAt: booking.bookedAt?.toISOString() ?? null,
 
-      cancelledAt:
-        booking.cancelledAt?.toISOString() ?? null,
+      cancelledAt: booking.cancelledAt?.toISOString() ?? null,
 
-      cancellationReason:
-        booking.cancellationReason ?? null,
+      cancellationReason: booking.cancellationReason ?? null,
 
-      refundedAt:
-        booking.refundedAt?.toISOString() ?? null,
+      refundedAt: booking.refundedAt?.toISOString() ?? null,
 
       createdAt: booking.createdAt.toISOString(),
 
@@ -69,14 +60,10 @@ export class LiveSessionBookingResponseMapper {
   // BASIC BOOKING LIST
   // ============================================
 
-  static toDTOList(
-    bookings: LiveSessionBooking[],
-  ): LiveSessionBookingResponseDTO[] {
+  static toDTOList(bookings: LiveSessionBooking[]): LiveSessionBookingResponseDTO[] {
     const now = new Date();
 
-    return bookings.map((booking) =>
-      this.toDTO(booking, now),
-    );
+    return bookings.map((booking) => this.toDTO(booking, now));
   }
 
   // ============================================
@@ -89,9 +76,7 @@ export class LiveSessionBookingResponseMapper {
     teacherName: string | null,
   ): BookedLiveSessionSummaryDTO {
     if (!session.liveSessionId) {
-      throw new Error(
-        "Live session identity is missing",
-      );
+      throw new Error("Live session identity is missing");
     }
 
     return {
@@ -105,11 +90,9 @@ export class LiveSessionBookingResponseMapper {
 
       language: session.language,
 
-      scheduledStartAt:
-        session.scheduledStartAt.toISOString(),
+      scheduledStartAt: session.scheduledStartAt.toISOString(),
 
-      scheduledEndAt:
-        session.scheduledEndAt.toISOString(),
+      scheduledEndAt: session.scheduledEndAt.toISOString(),
 
       durationMinutes: session.durationMinutes,
 
@@ -133,17 +116,14 @@ export class LiveSessionBookingResponseMapper {
     return {
       ...this.toDTO(booking, now),
 
-      hasCheckoutIntent:
-        LiveSessionBookingPolicy.hasCheckoutIntent(
-          booking,
-        ),
+      hasCheckoutIntent: LiveSessionBookingPolicy.hasCheckoutIntent(booking),
 
       session: session
         ? this.toSessionSummaryDTO(
-          session,
+            session,
 
-          teacherName,
-        )
+            teacherName,
+          )
         : null,
     };
   }

@@ -1,14 +1,14 @@
 import {
-    ApproveAdminLiveSessionSettlementDTO,
-    AdminLiveSessionSettlementApprovalResponseDTO,
+  ApproveAdminLiveSessionSettlementDTO,
+  AdminLiveSessionSettlementApprovalResponseDTO,
 } from "../../dtos/liveSessions/AdminLiveSessionSettlementApprovalDTO";
 
 export interface IApproveAdminLiveSessionSettlementUseCase {
-    execute(
-        liveSessionId: string,
+  execute(
+    liveSessionId: string,
 
-        adminId: string,
+    adminId: string,
 
-        dto: ApproveAdminLiveSessionSettlementDTO,
-    ): Promise<AdminLiveSessionSettlementApprovalResponseDTO>;
+    dto: ApproveAdminLiveSessionSettlementDTO,
+  ): Promise<AdminLiveSessionSettlementApprovalResponseDTO>;
 }

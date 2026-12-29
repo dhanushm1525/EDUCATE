@@ -18,9 +18,7 @@ export interface LiveSessionSettlementRejectionInput {
 // ADMIN SETTLEMENT REJECTION OUTCOME
 // ============================================
 
-export type LiveSessionSettlementRejectionOutcome =
-  | "rejected"
-  | "already_rejected";
+export type LiveSessionSettlementRejectionOutcome = "rejected" | "already_rejected";
 
 // ============================================
 // ADMIN SETTLEMENT REJECTION RESULT
@@ -43,7 +41,5 @@ export interface LiveSessionSettlementRejectionResult {
 // ============================================
 
 export interface ILiveSessionSettlementRejectionTransaction {
-  reject(
-    input: LiveSessionSettlementRejectionInput,
-  ): Promise<LiveSessionSettlementRejectionResult>;
+  reject(input: LiveSessionSettlementRejectionInput): Promise<LiveSessionSettlementRejectionResult>;
 }

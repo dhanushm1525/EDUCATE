@@ -1,8 +1,8 @@
 import { StudentWalletRechargeStatus } from "../../../shared/enums/StudentWalletRechargeStatus";
 
 import {
-    StudentWalletResponseDTO,
-    StudentWalletTransactionResponseDTO,
+  StudentWalletResponseDTO,
+  StudentWalletTransactionResponseDTO,
 } from "./StudentWalletResponseDTO";
 
 // ============================================
@@ -10,15 +10,15 @@ import {
 // ============================================
 
 export interface VerifyStudentWalletRechargeInput {
-    userId: string;
+  userId: string;
 
-    rechargeId: string;
+  rechargeId: string;
 
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayPaymentId: string;
+  razorpayPaymentId: string;
 
-    razorpaySignature: string;
+  razorpaySignature: string;
 }
 
 // ============================================
@@ -26,21 +26,21 @@ export interface VerifyStudentWalletRechargeInput {
 // ============================================
 
 export interface StudentWalletRechargeVerificationResponseDTO {
-    rechargeId: string;
+  rechargeId: string;
 
-    status: StudentWalletRechargeStatus.CREDITED;
+  status: StudentWalletRechargeStatus.CREDITED;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    razorpayPaymentId: string;
+  razorpayPaymentId: string;
 
-    wallet: StudentWalletResponseDTO;
+  wallet: StudentWalletResponseDTO;
 
-    transaction: StudentWalletTransactionResponseDTO;
+  transaction: StudentWalletTransactionResponseDTO;
 
-    alreadyCredited: boolean;
+  alreadyCredited: boolean;
 
-    creditedAt: string;
+  creditedAt: string;
 }

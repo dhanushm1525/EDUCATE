@@ -231,7 +231,6 @@ export interface LiveSessionApiResponse<T> {
   data: T;
 }
 
-
 // ============================================
 // REQUEST LIVE SESSION EARNINGS RELEASE
 // ============================================

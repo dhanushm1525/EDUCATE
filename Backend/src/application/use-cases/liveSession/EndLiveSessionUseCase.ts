@@ -24,89 +24,69 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class EndLiveSessionUseCase
-  implements IEndLiveSessionUseCase {
+export class EndLiveSessionUseCase implements IEndLiveSessionUseCase {
   private static readonly MAX_END_ATTEMPTS = 3;
 
   constructor(
-    private readonly _liveSessionRepository:
-      ILiveSessionRepository,
+    private readonly _liveSessionRepository: ILiveSessionRepository,
 
-    private readonly _statusPolicy:
-      ILiveSessionStatusPolicy,
+    private readonly _statusPolicy: ILiveSessionStatusPolicy,
 
-    private readonly _validationService:
-      LiveSessionValidationService,
+    private readonly _validationService: LiveSessionValidationService,
 
-    private readonly _classroomNotifier:
-      ILiveSessionClassroomNotifier,
+    private readonly _classroomNotifier: ILiveSessionClassroomNotifier,
 
-    private readonly _settlementService:
-      LiveSessionSettlementService,
+    private readonly _settlementService: LiveSessionSettlementService,
 
     private readonly _logger: ILogger,
-  ) { }
+  ) {}
 
   // ============================================
   // EXECUTE END LIVE SESSION
   // ============================================
 
-  async execute(
-    liveSessionId: string,
-    teacherId: string,
-  ): Promise<LiveSessionResponseDTO> {
+  async execute(liveSessionId: string, teacherId: string): Promise<LiveSessionResponseDTO> {
     // ============================================
     // END SESSION WITH CONCURRENCY PROTECTION
     // ============================================
 
-    const endedSession =
-      await this.endSessionWithRetry(
-        liveSessionId,
+    const endedSession = await this.endSessionWithRetry(
+      liveSessionId,
 
-        teacherId,
-      );
+      teacherId,
+    );
 
-    const normalizedSessionId =
-      endedSession.liveSessionId ??
-      liveSessionId.toLowerCase();
+    const normalizedSessionId = endedSession.liveSessionId ?? liveSessionId.toLowerCase();
 
     // ============================================
     // CLOSE CLASSROOM AND FINALIZE ATTENDANCE
     // ============================================
 
-    const classroomClosed =
-      await this.closeClassroom(
-        normalizedSessionId,
-      );
+    const classroomClosed = await this.closeClassroom(normalizedSessionId);
 
     if (!classroomClosed) {
       // The session has already been completed
       // in the database. Do not report it as live
       // merely because classroom closure failed.
 
-      return LiveSessionResponseMapper.toDTO(
-        endedSession,
-      );
+      return LiveSessionResponseMapper.toDTO(endedSession);
     }
 
     // ============================================
     // ATTEMPT AUTOMATIC EARNINGS SETTLEMENT
     // ============================================
 
-    const settledSession =
-      await this.attemptSettlement(
-        normalizedSessionId,
+    const settledSession = await this.attemptSettlement(
+      normalizedSessionId,
 
-        endedSession,
-      );
+      endedSession,
+    );
 
     // ============================================
     // RETURN LATEST SESSION STATE
     // ============================================
 
-    return LiveSessionResponseMapper.toDTO(
-      settledSession,
-    );
+    return LiveSessionResponseMapper.toDTO(settledSession);
   }
 
   // ============================================
@@ -117,31 +97,22 @@ export class EndLiveSessionUseCase
     liveSessionId: string,
     teacherId: string,
   ): Promise<LiveSession> {
-    for (
-      let attempt = 1;
-      attempt <=
-      EndLiveSessionUseCase.MAX_END_ATTEMPTS;
-      attempt++
-    ) {
+    for (let attempt = 1; attempt <= EndLiveSessionUseCase.MAX_END_ATTEMPTS; attempt++) {
       // ============================================
       // RELOAD AND VALIDATE SESSION OWNERSHIP
       // ============================================
 
-      const session =
-        await this._validationService.getOwnedSession(
-          liveSessionId,
+      const session = await this._validationService.getOwnedSession(
+        liveSessionId,
 
-          teacherId,
-        );
+        teacherId,
+      );
 
       // ============================================
       // HANDLE REPEATED END REQUEST
       // ============================================
 
-      if (
-        session.status ===
-        LiveSessionStatus.COMPLETED
-      ) {
+      if (session.status === LiveSessionStatus.COMPLETED) {
         return session;
       }
 
@@ -149,15 +120,8 @@ export class EndLiveSessionUseCase
       // VALIDATE SESSION STATUS
       // ============================================
 
-      if (
-        !this._statusPolicy.canEnd(
-          session.status,
-        )
-      ) {
-        throw new AppError(
-          "Only ongoing live sessions can be ended",
-          HttpStatusCode.CONFLICT,
-        );
+      if (!this._statusPolicy.canEnd(session.status)) {
+        throw new AppError("Only ongoing live sessions can be ended", HttpStatusCode.CONFLICT);
       }
 
       // ============================================
@@ -166,41 +130,27 @@ export class EndLiveSessionUseCase
 
       if (
         !(session.startedAt instanceof Date) ||
-        !Number.isFinite(
-          session.startedAt.getTime(),
-        ) ||
+        !Number.isFinite(session.startedAt.getTime()) ||
         session.startedAt.getTime() > Date.now()
       ) {
-        throw new AppError(
-          "Live session has an invalid start time",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Live session has an invalid start time", HttpStatusCode.CONFLICT);
       }
 
-      if (
-        !(session.updatedAt instanceof Date) ||
-        !Number.isFinite(
-          session.updatedAt.getTime(),
-        )
-      ) {
-        throw new AppError(
-          "Live session has an invalid update time",
-          HttpStatusCode.CONFLICT,
-        );
+      if (!(session.updatedAt instanceof Date) || !Number.isFinite(session.updatedAt.getTime())) {
+        throw new AppError("Live session has an invalid update time", HttpStatusCode.CONFLICT);
       }
 
       // ============================================
       // ATTEMPT SESSION COMPLETION
       // ============================================
 
-      const endedSession =
-        await this._liveSessionRepository.end(
-          liveSessionId,
+      const endedSession = await this._liveSessionRepository.end(
+        liveSessionId,
 
-          session.teacherId,
+        session.teacherId,
 
-          session.updatedAt,
-        );
+        session.updatedAt,
+      );
 
       if (endedSession) {
         return endedSession;
@@ -210,33 +160,26 @@ export class EndLiveSessionUseCase
       // HANDLE CONCURRENT SESSION UPDATE
       // ============================================
 
-      this._logger.debug(
-        "Retrying live session completion after concurrent update",
-        {
-          liveSessionId,
+      this._logger.debug("Retrying live session completion after concurrent update", {
+        liveSessionId,
 
-          teacherId,
+        teacherId,
 
-          attempt,
-        },
-      );
+        attempt,
+      });
     }
 
     // ============================================
     // CHECK WHETHER ANOTHER REQUEST COMPLETED IT
     // ============================================
 
-    const latestSession =
-      await this._validationService.getOwnedSession(
-        liveSessionId,
+    const latestSession = await this._validationService.getOwnedSession(
+      liveSessionId,
 
-        teacherId,
-      );
+      teacherId,
+    );
 
-    if (
-      latestSession.status ===
-      LiveSessionStatus.COMPLETED
-    ) {
+    if (latestSession.status === LiveSessionStatus.COMPLETED) {
       return latestSession;
     }
 
@@ -250,30 +193,21 @@ export class EndLiveSessionUseCase
   // CLOSE ACTIVE CLASSROOM
   // ============================================
 
-  private async closeClassroom(
-    liveSessionId: string,
-  ): Promise<boolean> {
+  private async closeClassroom(liveSessionId: string): Promise<boolean> {
     try {
-      await this._classroomNotifier
-        .closeClassroom(
-          liveSessionId,
+      await this._classroomNotifier.closeClassroom(
+        liveSessionId,
 
-          LiveSessionStatus.COMPLETED,
-        );
+        LiveSessionStatus.COMPLETED,
+      );
 
       return true;
     } catch (error: unknown) {
-      this._logger.error(
-        "Failed to close completed live classroom",
-        {
-          liveSessionId,
+      this._logger.error("Failed to close completed live classroom", {
+        liveSessionId,
 
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown classroom closure error",
-        },
-      );
+        error: error instanceof Error ? error.message : "Unknown classroom closure error",
+      });
 
       return false;
     }
@@ -288,10 +222,7 @@ export class EndLiveSessionUseCase
     endedSession: LiveSession,
   ): Promise<LiveSession> {
     try {
-      const result =
-        await this._settlementService.settle(
-          liveSessionId,
-        );
+      const result = await this._settlementService.settle(liveSessionId);
 
       return result.liveSession;
     } catch (error: unknown) {
@@ -299,20 +230,13 @@ export class EndLiveSessionUseCase
       // PRESERVE SUCCESSFUL SESSION COMPLETION
       // ============================================
 
-      this._logger.warn(
-        "Live session ended but earnings settlement requires follow-up",
-        {
-          liveSessionId,
+      this._logger.warn("Live session ended but earnings settlement requires follow-up", {
+        liveSessionId,
 
-          teacherId:
-            endedSession.teacherId,
+        teacherId: endedSession.teacherId,
 
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown settlement error",
-        },
-      );
+        error: error instanceof Error ? error.message : "Unknown settlement error",
+      });
 
       // Session completion and financial
       // settlement are separate operations.

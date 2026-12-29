@@ -32,9 +32,7 @@ export const walletCoursePurchaseBodySchema = z
 
         "Invalid wallet purchase request ID",
       )
-      .transform(
-        (value) => value.toLowerCase(),
-      ),
+      .transform((value) => value.toLowerCase()),
 
     // ============================================
     // EXPECTED PURCHASE AMOUNT IN PAISE
@@ -54,8 +52,7 @@ export const walletCoursePurchaseBodySchema = z
     // OPTIONAL COUPON CODE
     // ============================================
 
-    couponCode:
-      couponCodeSchema.optional(),
+    couponCode: couponCodeSchema.optional(),
   })
   .strict();
 
@@ -63,18 +60,14 @@ export const walletCoursePurchaseBodySchema = z
 // COMPLETE WALLET PURCHASE REQUEST SCHEMA
 // ============================================
 
-export const walletCoursePurchaseSchema =
-  z.object({
-    params:
-      walletCoursePurchaseParamsSchema,
+export const walletCoursePurchaseSchema = z.object({
+  params: walletCoursePurchaseParamsSchema,
 
-    body:
-      walletCoursePurchaseBodySchema,
-  });
+  body: walletCoursePurchaseBodySchema,
+});
 
 // ============================================
 // WALLET PURCHASE BODY TYPE
 // ============================================
 
-export type WalletCoursePurchaseBody =
-  z.infer<typeof walletCoursePurchaseBodySchema>;
+export type WalletCoursePurchaseBody = z.infer<typeof walletCoursePurchaseBodySchema>;

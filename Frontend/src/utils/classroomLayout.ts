@@ -1,13 +1,6 @@
-export type ClassroomLayoutPreference =
-  | "auto"
-  | "gallery";
+export type ClassroomLayoutPreference = "auto" | "gallery";
 
-export type ClassroomLayout =
-  | "solo"
-  | "spotlight"
-  | "filmstrip"
-  | "lecture"
-  | "gallery";
+export type ClassroomLayout = "solo" | "spotlight" | "filmstrip" | "lecture" | "gallery";
 
 export function resolveClassroomLayout(
   learnerCount: number,

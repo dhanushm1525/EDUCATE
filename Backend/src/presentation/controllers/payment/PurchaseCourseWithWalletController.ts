@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IPurchaseCourseWithWalletUseCase } from "../../../application/interfaces/payment/IPurchaseCourseWithWalletUseCase";
 
 import {
-    walletCoursePurchaseParamsSchema,
-    walletCoursePurchaseBodySchema,
+  walletCoursePurchaseParamsSchema,
+  walletCoursePurchaseBodySchema,
 } from "../../../shared/schema/payment/walletCoursePurchaseSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -18,100 +14,85 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class PurchaseCourseWithWalletController {
-    constructor(
-        private readonly _purchaseCourseWithWalletUseCase:
-            IPurchaseCourseWithWalletUseCase,
-    ) { }
+  constructor(
+    private readonly _purchaseCourseWithWalletUseCase: IPurchaseCourseWithWalletUseCase,
+  ) {}
 
-    // ============================================
-    // HANDLE WALLET COURSE PURCHASE
-    // ============================================
+  // ============================================
+  // HANDLE WALLET COURSE PURCHASE
+  // ============================================
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ============================================
-            // VALIDATE AUTHENTICATION
-            // ============================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ============================================
+      // VALIDATE AUTHENTICATION
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
+      if (!req.user) {
+        throw new AppError(
+          AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ============================================
-            // VALIDATE REQUEST PARAMETERS
-            // ============================================
+      // ============================================
+      // VALIDATE REQUEST PARAMETERS
+      // ============================================
 
-            const { courseId } =
-                walletCoursePurchaseParamsSchema.parse(
-                    req.params,
-                );
+      const { courseId } = walletCoursePurchaseParamsSchema.parse(req.params);
 
-            // ============================================
-            // VALIDATE REQUEST BODY
-            // ============================================
+      // ============================================
+      // VALIDATE REQUEST BODY
+      // ============================================
 
-            const {
-                requestId,
+      const {
+        requestId,
 
-                expectedAmount,
+        expectedAmount,
 
-                couponCode,
-            } = walletCoursePurchaseBodySchema.parse(
-                req.body,
-            );
+        couponCode,
+      } = walletCoursePurchaseBodySchema.parse(req.body);
 
-            // ============================================
-            // EXECUTE WALLET COURSE PURCHASE
-            // ============================================
+      // ============================================
+      // EXECUTE WALLET COURSE PURCHASE
+      // ============================================
 
-            const result =
-                await this._purchaseCourseWithWalletUseCase.execute(
-                    {
-                        userId:
-                            req.user.userId,
+      const result = await this._purchaseCourseWithWalletUseCase.execute({
+        userId: req.user.userId,
 
-                        courseId,
+        courseId,
 
-                        requestId,
+        requestId,
 
-                        expectedAmount,
+        expectedAmount,
 
-                        couponCode,
-                    },
-                );
+        couponCode,
+      });
 
-            // ============================================
-            // RETURN PURCHASE RESPONSE
-            // ============================================
+      // ============================================
+      // RETURN PURCHASE RESPONSE
+      // ============================================
 
-            const statusCode =
-                result.alreadyCompleted
-                    ? HttpStatusCode.OK
-                    : HttpStatusCode.CREATED;
+      const statusCode = result.alreadyCompleted ? HttpStatusCode.OK : HttpStatusCode.CREATED;
 
-            res.status(statusCode).json({
-                success: true,
+      res.status(statusCode).json({
+        success: true,
 
-                message:
-                    result.alreadyCompleted
-                        ? "Course purchase was already completed"
-                        : "Course purchased successfully using wallet",
+        message: result.alreadyCompleted
+          ? "Course purchase was already completed"
+          : "Course purchased successfully using wallet",
 
-                data:
-                    result,
-            });
-        } catch (error) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

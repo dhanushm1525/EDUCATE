@@ -45,12 +45,10 @@ export interface UnifiedWalletPurchaseResult {
   allocation: WalletPurchaseAllocation;
 
   // Recharge/refund wallet ledger entry.
-  studentWalletTransaction:
-    StudentWalletTransaction | null;
+  studentWalletTransaction: StudentWalletTransaction | null;
 
   // Teacher earnings wallet ledger entry.
-  teacherWalletTransaction:
-    WalletTransaction | null;
+  teacherWalletTransaction: WalletTransaction | null;
 }
 
 // ============================================

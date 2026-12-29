@@ -1,7 +1,4 @@
-import mongoose, {
-  ClientSession,
-  Types,
-} from "mongoose";
+import mongoose, { ClientSession, Types } from "mongoose";
 
 import {
   CancelLiveSessionInput,
@@ -37,31 +34,17 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 // LIVE SESSION CANCELLATION TRANSACTION
 // ============================================
 
-export class MongoLiveSessionCancellationTransaction
-  implements ILiveSessionCancellationTransaction {
-  constructor(
-    private readonly _teacherEarningTransaction:
-      IMongoTeacherEarningTransaction,
-  ) { }
+export class MongoLiveSessionCancellationTransaction implements ILiveSessionCancellationTransaction {
+  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
 
   // ============================================
   // EXECUTE LIVE SESSION CANCELLATION
   // ============================================
 
-  async execute(
-    input: CancelLiveSessionInput,
-  ): Promise<CancelLiveSessionResult> {
-    const mongoIdPattern =
-      /^[a-fA-F0-9]{24}$/;
+  async execute(input: CancelLiveSessionInput): Promise<CancelLiveSessionResult> {
+    const mongoIdPattern = /^[a-fA-F0-9]{24}$/;
 
-    if (
-      !mongoIdPattern.test(
-        input.liveSessionId,
-      ) ||
-      !mongoIdPattern.test(
-        input.teacherId,
-      )
-    ) {
+    if (!mongoIdPattern.test(input.liveSessionId) || !mongoIdPattern.test(input.teacherId)) {
       throw new AppError(
         "Invalid live session cancellation identity",
 
@@ -70,33 +53,24 @@ export class MongoLiveSessionCancellationTransaction
     }
 
     try {
-      LiveSessionCancellationPolicy.validateReason(
-        input.reason,
-      );
+      LiveSessionCancellationPolicy.validateReason(input.reason);
     } catch (error: unknown) {
       throw new AppError(
-        error instanceof Error
-          ? error.message
-          : "Invalid cancellation reason",
+        error instanceof Error ? error.message : "Invalid cancellation reason",
 
         HttpStatusCode.BAD_REQUEST,
       );
     }
 
-    const normalizedInput:
-      CancelLiveSessionInput = {
-      liveSessionId:
-        input.liveSessionId.toLowerCase(),
+    const normalizedInput: CancelLiveSessionInput = {
+      liveSessionId: input.liveSessionId.toLowerCase(),
 
-      teacherId:
-        input.teacherId.toLowerCase(),
+      teacherId: input.teacherId.toLowerCase(),
 
-      reason:
-        input.reason.trim(),
+      reason: input.reason.trim(),
     };
 
-    const session =
-      await mongoose.startSession();
+    const session = await mongoose.startSession();
 
     try {
       return await session.withTransaction(
@@ -136,12 +110,11 @@ export class MongoLiveSessionCancellationTransaction
     // FIND OWNED LIVE SESSION
     // ============================================
 
-    const liveSession =
-      await LiveSessionModel.findOne({
-        _id: input.liveSessionId,
+    const liveSession = await LiveSessionModel.findOne({
+      _id: input.liveSessionId,
 
-        teacherId: input.teacherId,
-      }).session(session);
+      teacherId: input.teacherId,
+    }).session(session);
 
     if (!liveSession) {
       throw new AppError(
@@ -155,20 +128,15 @@ export class MongoLiveSessionCancellationTransaction
     // HANDLE REPEATED CANCELLATION
     // ============================================
 
-    if (
-      liveSession.status ===
-      LiveSessionStatus.CANCELLED
-    ) {
-      const refundIds =
-        await this.getExistingRefundIds(
-          input,
+    if (liveSession.status === LiveSessionStatus.CANCELLED) {
+      const refundIds = await this.getExistingRefundIds(
+        input,
 
-          session,
-        );
+        session,
+      );
 
       return {
-        liveSessionId:
-          input.liveSessionId,
+        liveSessionId: input.liveSessionId,
 
         refundIds,
 
@@ -180,10 +148,7 @@ export class MongoLiveSessionCancellationTransaction
     // VALIDATE TEACHER CANCELLATION POLICY
     // ============================================
 
-    const domainSession =
-      LiveSessionPersistenceMapper.toDomain(
-        liveSession,
-      );
+    const domainSession = LiveSessionPersistenceMapper.toDomain(liveSession);
 
     if (
       !LiveSessionCancellationPolicy.canTeacherCancel(
@@ -225,9 +190,7 @@ export class MongoLiveSessionCancellationTransaction
       );
     } catch (error: unknown) {
       throw new AppError(
-        error instanceof Error
-          ? error.message
-          : "Invalid session seat counters",
+        error instanceof Error ? error.message : "Invalid session seat counters",
 
         HttpStatusCode.CONFLICT,
       );
@@ -237,51 +200,37 @@ export class MongoLiveSessionCancellationTransaction
     // FIND ACTIVE BOOKINGS
     // ============================================
 
-    const bookings =
-      await LiveSessionBookingModel.find({
-        liveSessionId:
-          liveSession._id,
+    const bookings = await LiveSessionBookingModel.find({
+      liveSessionId: liveSession._id,
 
-        status: {
-          $in: [
-            LiveSessionBookingStatus.RESERVED,
-
-            LiveSessionBookingStatus.CONFIRMED,
-          ],
-        },
-      }).session(session);
+      status: {
+        $in: [LiveSessionBookingStatus.RESERVED, LiveSessionBookingStatus.CONFIRMED],
+      },
+    }).session(session);
 
     // ============================================
     // COUNT RESERVED BOOKINGS
     // ============================================
 
-    const reservedCount =
-      bookings.filter(
-        (booking) =>
-          booking.status ===
-          LiveSessionBookingStatus.RESERVED,
-      ).length;
+    const reservedCount = bookings.filter(
+      (booking) => booking.status === LiveSessionBookingStatus.RESERVED,
+    ).length;
 
     // ============================================
     // COUNT CONFIRMED BOOKINGS
     // ============================================
 
-    const confirmedCount =
-      bookings.filter(
-        (booking) =>
-          booking.status ===
-          LiveSessionBookingStatus.CONFIRMED,
-      ).length;
+    const confirmedCount = bookings.filter(
+      (booking) => booking.status === LiveSessionBookingStatus.CONFIRMED,
+    ).length;
 
     // ============================================
     // VERIFY BOOKING COUNTER CONSISTENCY
     // ============================================
 
     if (
-      reservedCount !==
-      liveSession.reservedSeats ||
-      confirmedCount !==
-      liveSession.confirmedSeats
+      reservedCount !== liveSession.reservedSeats ||
+      confirmedCount !== liveSession.confirmedSeats
     ) {
       throw new AppError(
         "Live session booking counters are inconsistent",
@@ -292,86 +241,67 @@ export class MongoLiveSessionCancellationTransaction
 
     const now = new Date();
 
-    const teacherObjectId =
-      new Types.ObjectId(
-        input.teacherId,
-      );
+    const teacherObjectId = new Types.ObjectId(input.teacherId);
 
     // ============================================
     // MARK LIVE SESSION AS CANCELLED
     // ============================================
 
-    const nextUpdatedAt =
-      new Date(
-        Math.max(
-          Date.now(),
+    const nextUpdatedAt = new Date(
+      Math.max(
+        Date.now(),
 
-          liveSession.updatedAt.getTime() +
-          1,
-        ),
-      );
+        liveSession.updatedAt.getTime() + 1,
+      ),
+    );
 
-    const updatedSession =
-      await LiveSessionModel.findOneAndUpdate(
-        {
-          _id: liveSession._id,
+    const updatedSession = await LiveSessionModel.findOneAndUpdate(
+      {
+        _id: liveSession._id,
 
-          teacherId:
-            input.teacherId,
+        teacherId: input.teacherId,
 
-          status:
-            liveSession.status,
+        status: liveSession.status,
 
-          updatedAt:
-            liveSession.updatedAt,
+        updatedAt: liveSession.updatedAt,
 
-          reservedSeats:
-            liveSession.reservedSeats,
+        reservedSeats: liveSession.reservedSeats,
 
-          confirmedSeats:
-            liveSession.confirmedSeats,
+        confirmedSeats: liveSession.confirmedSeats,
+      },
+      {
+        $set: {
+          status: LiveSessionStatus.CANCELLED,
+
+          reservedSeats: 0,
+
+          confirmedSeats: 0,
+
+          cancelledAt: now,
+
+          cancelledBy: teacherObjectId,
+
+          cancellationReason: input.reason,
+
+          updatedAt: nextUpdatedAt,
+
+          ...(liveSession.status === LiveSessionStatus.LIVE
+            ? {
+                endedAt: now,
+              }
+            : {}),
         },
-        {
-          $set: {
-            status:
-              LiveSessionStatus.CANCELLED,
+      },
+      {
+        returnDocument: "after",
 
-            reservedSeats: 0,
+        runValidators: true,
 
-            confirmedSeats: 0,
+        timestamps: false,
 
-            cancelledAt: now,
-
-            cancelledBy:
-              teacherObjectId,
-
-            cancellationReason:
-              input.reason,
-
-            updatedAt:
-              nextUpdatedAt,
-
-            ...(
-              liveSession.status ===
-                LiveSessionStatus.LIVE
-                ? {
-                  endedAt:
-                    now,
-                }
-                : {}
-            ),
-          },
-        },
-        {
-          returnDocument: "after",
-
-          runValidators: true,
-
-          timestamps: false,
-
-          session,
-        },
-      );
+        session,
+      },
+    );
 
     if (!updatedSession) {
       throw new AppError(
@@ -392,15 +322,8 @@ export class MongoLiveSessionCancellationTransaction
       // CANCEL UNPAID RESERVATION
       // ============================================
 
-      if (
-        booking.status ===
-        LiveSessionBookingStatus.RESERVED
-      ) {
-        if (
-          booking.paymentId ||
-          booking.bookedAt ||
-          booking.refundedAt
-        ) {
+      if (booking.status === LiveSessionBookingStatus.RESERVED) {
+        if (booking.paymentId || booking.bookedAt || booking.refundedAt) {
           throw new AppError(
             "Invalid unpaid reservation state",
 
@@ -408,17 +331,13 @@ export class MongoLiveSessionCancellationTransaction
           );
         }
 
-        booking.status =
-          LiveSessionBookingStatus.CANCELLED;
+        booking.status = LiveSessionBookingStatus.CANCELLED;
 
-        booking.cancelledAt =
-          now;
+        booking.cancelledAt = now;
 
-        booking.cancelledBy =
-          teacherObjectId;
+        booking.cancelledBy = teacherObjectId;
 
-        booking.cancellationReason =
-          input.reason;
+        booking.cancellationReason = input.reason;
 
         // Preserve checkout intent identity.
         // Late captured payments may still
@@ -435,15 +354,10 @@ export class MongoLiveSessionCancellationTransaction
       // VALIDATE CONFIRMED BOOKING
       // ============================================
 
-      const domainBooking =
-        LiveSessionBookingPersistenceMapper.toDomain(
-          booking,
-        );
+      const domainBooking = LiveSessionBookingPersistenceMapper.toDomain(booking);
 
       if (
-        !LiveSessionCancellationPolicy.requiresRefund(
-          domainBooking,
-        ) ||
+        !LiveSessionCancellationPolicy.requiresRefund(domainBooking) ||
         !booking.paymentId ||
         !booking.bookedAt ||
         booking.refundedAt
@@ -459,29 +373,21 @@ export class MongoLiveSessionCancellationTransaction
       // FIND ASSOCIATED PAYMENT
       // ============================================
 
-      const payment =
-        await PaymentModel.findOne({
-          _id:
-            booking.paymentId,
+      const payment = await PaymentModel.findOne({
+        _id: booking.paymentId,
 
-          userId:
-            booking.userId,
+        userId: booking.userId,
 
-          sourceType:
-            RevenueSourceType.LIVE_CLASS,
+        sourceType: RevenueSourceType.LIVE_CLASS,
 
-          sourceId:
-            liveSession._id,
+        sourceId: liveSession._id,
 
-          liveSessionId:
-            liveSession._id,
+        liveSessionId: liveSession._id,
 
-          bookingId:
-            booking._id,
+        bookingId: booking._id,
 
-          reservationAttemptId:
-            booking.reservationAttemptId,
-        }).session(session);
+        reservationAttemptId: booking.reservationAttemptId,
+      }).session(session);
 
       // ============================================
       // VALIDATE PAYMENT DETAILS
@@ -489,16 +395,12 @@ export class MongoLiveSessionCancellationTransaction
 
       if (
         !payment ||
-        payment.status !==
-        PaymentStatus.PAID ||
+        payment.status !== PaymentStatus.PAID ||
         !payment.paidAt ||
         !payment.razorpayPaymentId ||
-        payment.amount !==
-        booking.amount ||
-        payment.currency !==
-        booking.currency ||
-        payment.currency !==
-        "INR"
+        payment.amount !== booking.amount ||
+        payment.currency !== booking.currency ||
+        payment.currency !== "INR"
       ) {
         throw new AppError(
           "Invalid payment for confirmed booking",
@@ -507,27 +409,21 @@ export class MongoLiveSessionCancellationTransaction
         );
       }
 
-      const paymentId =
-        payment._id.toString();
+      const paymentId = payment._id.toString();
 
       // ============================================
       // CALCULATE FULL REFUND AMOUNT
       // ============================================
 
-      const refundAmount =
-        LiveSessionCancellationPolicy.calculateFullRefundAmount(
-          domainBooking,
-        );
+      const refundAmount = LiveSessionCancellationPolicy.calculateFullRefundAmount(domainBooking);
 
       // ============================================
       // PREVENT DUPLICATE REFUNDS
       // ============================================
 
-      const existingRefund =
-        await RefundModel.exists({
-          paymentId:
-            payment._id,
-        }).session(session);
+      const existingRefund = await RefundModel.exists({
+        paymentId: payment._id,
+      }).session(session);
 
       if (existingRefund) {
         throw new AppError(
@@ -545,23 +441,17 @@ export class MongoLiveSessionCancellationTransaction
         {
           paymentId,
 
-          sourceType:
-            RevenueSourceType.LIVE_CLASS,
+          sourceType: RevenueSourceType.LIVE_CLASS,
 
-          sourceId:
-            input.liveSessionId,
+          sourceId: input.liveSessionId,
 
-          teacherId:
-            input.teacherId,
+          teacherId: input.teacherId,
 
-          learnerId:
-            booking.userId.toString(),
+          learnerId: booking.userId.toString(),
 
-          grossAmount:
-            payment.amount,
+          grossAmount: payment.amount,
 
-          currency:
-            payment.currency,
+          currency: payment.currency,
         },
 
         session,
@@ -571,17 +461,13 @@ export class MongoLiveSessionCancellationTransaction
       // MARK BOOKING AS REFUND PENDING
       // ============================================
 
-      booking.status =
-        LiveSessionBookingStatus.REFUND_PENDING;
+      booking.status = LiveSessionBookingStatus.REFUND_PENDING;
 
-      booking.cancelledAt =
-        now;
+      booking.cancelledAt = now;
 
-      booking.cancelledBy =
-        teacherObjectId;
+      booking.cancelledBy = teacherObjectId;
 
-      booking.cancellationReason =
-        input.reason;
+      booking.cancellationReason = input.reason;
 
       await booking.save({
         session,
@@ -591,53 +477,40 @@ export class MongoLiveSessionCancellationTransaction
       // CREATE FULL WALLET REFUND REQUEST
       // ============================================
 
-      const [refund] =
-        await RefundModel.create(
-          [
-            {
-              paymentId:
-                payment._id,
-
-              userId:
-                booking.userId,
-
-              requestId:
-                `live-session-cancelled:${paymentId}`,
-
-              destination:
-                RefundDestination.STUDENT_WALLET,
-
-              amount:
-                refundAmount,
-
-              currency:
-                "INR",
-
-              reason:
-                input.reason,
-
-              status:
-                RefundStatus.REQUESTED,
-
-              requestedBy:
-                teacherObjectId,
-
-              requestedAt:
-                now,
-            },
-          ],
+      const [refund] = await RefundModel.create(
+        [
           {
-            session,
+            paymentId: payment._id,
+
+            userId: booking.userId,
+
+            requestId: `live-session-cancelled:${paymentId}`,
+
+            destination: RefundDestination.STUDENT_WALLET,
+
+            amount: refundAmount,
+
+            currency: "INR",
+
+            reason: input.reason,
+
+            status: RefundStatus.REQUESTED,
+
+            requestedBy: teacherObjectId,
+
+            requestedAt: now,
           },
-        );
+        ],
+        {
+          session,
+        },
+      );
 
       // ============================================
       // COLLECT REFUND IDENTIFIERS
       // ============================================
 
-      refundIds.push(
-        refund._id.toString(),
-      );
+      refundIds.push(refund._id.toString());
     }
 
     // ============================================
@@ -645,8 +518,7 @@ export class MongoLiveSessionCancellationTransaction
     // ============================================
 
     return {
-      liveSessionId:
-        input.liveSessionId,
+      liveSessionId: input.liveSessionId,
 
       refundIds,
 
@@ -663,26 +535,19 @@ export class MongoLiveSessionCancellationTransaction
 
     session: ClientSession,
   ): Promise<string[]> {
-    const bookings =
-      await LiveSessionBookingModel.find({
-        liveSessionId:
-          input.liveSessionId,
+    const bookings = await LiveSessionBookingModel.find({
+      liveSessionId: input.liveSessionId,
 
-        cancelledBy:
-          input.teacherId,
+      cancelledBy: input.teacherId,
 
-        bookedAt: {
-          $type: "date",
-        },
+      bookedAt: {
+        $type: "date",
+      },
 
-        status: {
-          $in: [
-            LiveSessionBookingStatus.REFUND_PENDING,
-
-            LiveSessionBookingStatus.REFUNDED,
-          ],
-        },
-      }).session(session);
+      status: {
+        $in: [LiveSessionBookingStatus.REFUND_PENDING, LiveSessionBookingStatus.REFUNDED],
+      },
+    }).session(session);
 
     const requestIds: string[] = [];
 
@@ -699,9 +564,7 @@ export class MongoLiveSessionCancellationTransaction
         );
       }
 
-      requestIds.push(
-        `live-session-cancelled:${booking.paymentId.toString()}`,
-      );
+      requestIds.push(`live-session-cancelled:${booking.paymentId.toString()}`);
     }
 
     if (requestIds.length === 0) {
@@ -712,24 +575,19 @@ export class MongoLiveSessionCancellationTransaction
     // RETRIEVE EXISTING REFUND RECORDS
     // ============================================
 
-    const refunds =
-      await RefundModel.find({
-        requestId: {
-          $in: requestIds,
-        },
+    const refunds = await RefundModel.find({
+      requestId: {
+        $in: requestIds,
+      },
 
-        requestedBy:
-          input.teacherId,
-      }).session(session);
+      requestedBy: input.teacherId,
+    }).session(session);
 
     // ============================================
     // VALIDATE EXISTING REFUND CONSISTENCY
     // ============================================
 
-    if (
-      refunds.length !==
-      requestIds.length
-    ) {
+    if (refunds.length !== requestIds.length) {
       throw new AppError(
         "Existing cancellation refund records are inconsistent",
 
@@ -741,9 +599,6 @@ export class MongoLiveSessionCancellationTransaction
     // RETURN EXISTING REFUND IDENTIFIERS
     // ============================================
 
-    return refunds.map(
-      (refund) =>
-        refund._id.toString(),
-    );
+    return refunds.map((refund) => refund._id.toString());
   }
 }

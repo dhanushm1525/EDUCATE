@@ -24,5 +24,4 @@ export interface GetAdminLiveSessionSettlementReviewsDTO {
 // ADMIN SETTLEMENT REVIEW LIST RESPONSE
 // ============================================
 
-export type AdminLiveSessionSettlementReviewListResponseDTO =
-  LiveSessionListResponseDTO;
+export type AdminLiveSessionSettlementReviewListResponseDTO = LiveSessionListResponseDTO;

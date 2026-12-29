@@ -11,8 +11,8 @@ import { UserRole } from "../../shared/enums/UserRole";
 import { getStudentWalletTransactionsSchema } from "../../shared/schema/studentWallet/studentWalletSchema";
 
 import {
-    createStudentWalletRechargeOrderSchema,
-    verifyStudentWalletRechargeSchema,
+  createStudentWalletRechargeOrderSchema,
+  verifyStudentWalletRechargeSchema,
 } from "../../shared/schema/studentWallet/studentWalletRechargeSchema";
 
 // ============================================
@@ -20,92 +20,71 @@ import {
 // ============================================
 
 export const createStudentWalletRoutes = (
-    dependencies: Pick<
-        RouteDependencies,
-        "authenticateUser" | "studentWallet"
-    >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "studentWallet">,
 ) => {
-    const router = Router();
+  const router = Router();
 
-    const {
-        authenticateUser,
+  const {
+    authenticateUser,
 
-        studentWallet,
-    } = dependencies;
+    studentWallet,
+  } = dependencies;
 
-    // ============================================
-    // AUTHENTICATION AND AUTHORIZATION
-    // ============================================
+  // ============================================
+  // AUTHENTICATION AND AUTHORIZATION
+  // ============================================
 
-    router.use(
-        authenticateUser,
+  router.use(
+    authenticateUser,
 
-        roleMiddleware([
-            UserRole.STUDENT,
+    roleMiddleware([UserRole.STUDENT, UserRole.TEACHER]),
+  );
 
-            UserRole.TEACHER,
-        ]),
-    );
+  // ============================================
+  // GET STUDENT WALLET
+  // ============================================
 
-    // ============================================
-    // GET STUDENT WALLET
-    // ============================================
+  router.get(
+    "/",
 
-    router.get(
-        "/",
+    studentWallet.getWallet.handle.bind(studentWallet.getWallet),
+  );
 
-        studentWallet.getWallet.handle.bind(
-            studentWallet.getWallet,
-        ),
-    );
+  // ============================================
+  // GET STUDENT WALLET TRANSACTIONS
+  // ============================================
 
-    // ============================================
-    // GET STUDENT WALLET TRANSACTIONS
-    // ============================================
+  router.get(
+    "/transactions",
 
-    router.get(
-        "/transactions",
+    validate(getStudentWalletTransactionsSchema),
 
-        validate(
-            getStudentWalletTransactionsSchema,
-        ),
+    studentWallet.getTransactions.handle.bind(studentWallet.getTransactions),
+  );
 
-        studentWallet.getTransactions.handle.bind(
-            studentWallet.getTransactions,
-        ),
-    );
+  // ============================================
+  // CREATE WALLET RECHARGE ORDER
+  // ============================================
 
-    // ============================================
-    // CREATE WALLET RECHARGE ORDER
-    // ============================================
+  router.post(
+    "/recharges/order",
 
-    router.post(
-        "/recharges/order",
+    validate(createStudentWalletRechargeOrderSchema),
 
-        validate(
-            createStudentWalletRechargeOrderSchema,
-        ),
+    studentWallet.createRechargeOrder.handle.bind(studentWallet.createRechargeOrder),
+  );
 
-        studentWallet.createRechargeOrder.handle.bind(
-            studentWallet.createRechargeOrder,
-        ),
-    );
+  // ============================================
+  // VERIFY WALLET RECHARGE PAYMENT
+  // ============================================
 
-    // ============================================
-    // VERIFY WALLET RECHARGE PAYMENT
-    // ============================================
+  router.post(
+    "/recharges/verify",
 
-    router.post(
-        "/recharges/verify",
+    validate(verifyStudentWalletRechargeSchema),
 
-        validate(
-            verifyStudentWalletRechargeSchema,
-        ),
+    studentWallet.verifyRecharge.handle.bind(studentWallet.verifyRecharge),
+  );
 
-        studentWallet.verifyRecharge.handle.bind(
-            studentWallet.verifyRecharge,
-        ),
-    );
-
-    return router;
+  return router;
 };

@@ -16,24 +16,19 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class CompleteLessonUseCase
-  implements ICompleteLessonUseCase {
+export class CompleteLessonUseCase implements ICompleteLessonUseCase {
   private static readonly VIDEO_COMPLETION_THRESHOLD = 90;
 
   private readonly _helper: CourseProgressHelper;
 
   constructor(
-    private readonly _progressRepository:
-      ICourseProgressRepository,
+    private readonly _progressRepository: ICourseProgressRepository,
 
-    enrollmentRepository:
-      IEnrollmentRepository,
+    enrollmentRepository: IEnrollmentRepository,
 
-    chapterRepository:
-      IChapterRepository,
+    chapterRepository: IChapterRepository,
 
-    lessonRepository:
-      ILessonRepository,
+    lessonRepository: ILessonRepository,
 
     private readonly _certificateIssuanceService: Pick<
       CertificateIssuanceService,
@@ -53,38 +48,27 @@ export class CompleteLessonUseCase
   // COMPLETE LESSON
   // ============================================
 
-  async execute(
-    userId: string,
-    courseId: string,
-    lessonId: string,
-  ): Promise<void> {
-    const { enrollment, lesson } =
-      await this._helper.validateLessonAccess(
-        userId,
+  async execute(userId: string, courseId: string, lessonId: string): Promise<void> {
+    const { enrollment, lesson } = await this._helper.validateLessonAccess(
+      userId,
 
-        courseId,
+      courseId,
 
-        lessonId,
-      );
+      lessonId,
+    );
 
     if (!enrollment.enrollmentId) {
-      throw new Error(
-        "Enrollment ID is missing",
-      );
+      throw new Error("Enrollment ID is missing");
     }
 
-    const existing =
-      await this._progressRepository.findByUserAndCourse(
-        userId,
+    const existing = await this._progressRepository.findByUserAndCourse(
+      userId,
 
-        courseId,
-      );
+      courseId,
+    );
 
     const alreadyCompleted =
-      existing?.completedLessons.some(
-        (item) =>
-          item.lessonId === lessonId,
-      ) ?? false;
+      existing?.completedLessons.some((item) => item.lessonId === lessonId) ?? false;
 
     // ============================================
     // HANDLE ALREADY COMPLETED LESSON
@@ -107,19 +91,13 @@ export class CompleteLessonUseCase
     let watchPercentage: number | undefined;
 
     if (lesson.type === "video") {
-      const savedVideoProgress =
-        existing?.videoProgress.find(
-          (item) =>
-            item.lessonId === lessonId,
-        );
+      const savedVideoProgress = existing?.videoProgress.find((item) => item.lessonId === lessonId);
 
-      watchPercentage =
-        savedVideoProgress?.watchPercentage ?? 0;
+      watchPercentage = savedVideoProgress?.watchPercentage ?? 0;
 
       if (
         !Number.isFinite(watchPercentage) ||
-        watchPercentage <
-          CompleteLessonUseCase.VIDEO_COMPLETION_THRESHOLD ||
+        watchPercentage < CompleteLessonUseCase.VIDEO_COMPLETION_THRESHOLD ||
         watchPercentage > 100
       ) {
         throw new AppError(
@@ -136,9 +114,7 @@ export class CompleteLessonUseCase
 
       completedAt: now,
 
-      ...(watchPercentage !== undefined
-        ? { watchPercentage }
-        : {}),
+      ...(watchPercentage !== undefined ? { watchPercentage } : {}),
     };
 
     // ============================================
@@ -146,25 +122,14 @@ export class CompleteLessonUseCase
     // ============================================
 
     if (existing?.progressId) {
-      const updatedProgress =
-        await this._progressRepository.update(
-          existing.progressId,
-          {
-            completedLessons: [
-              ...existing.completedLessons,
+      const updatedProgress = await this._progressRepository.update(existing.progressId, {
+        completedLessons: [...existing.completedLessons, completedLesson],
 
-              completedLesson,
-            ],
-
-            lastAccessedLessonId:
-              lessonId,
-          },
-        );
+        lastAccessedLessonId: lessonId,
+      });
 
       if (!updatedProgress) {
-        throw new Error(
-          "Failed to update lesson completion",
-        );
+        throw new Error("Failed to update lesson completion");
       }
     } else {
       // ============================================
@@ -172,16 +137,13 @@ export class CompleteLessonUseCase
       // ============================================
 
       await this._progressRepository.create({
-        enrollmentId:
-          enrollment.enrollmentId,
+        enrollmentId: enrollment.enrollmentId,
 
         userId,
 
         courseId,
 
-        completedLessons: [
-          completedLesson,
-        ],
+        completedLessons: [completedLesson],
 
         completedAssignments: [],
 
@@ -189,14 +151,11 @@ export class CompleteLessonUseCase
 
         videoProgress: [],
 
-        lastAccessedLessonId:
-          lessonId,
+        lastAccessedLessonId: lessonId,
 
-        createdAt:
-          now,
+        createdAt: now,
 
-        updatedAt:
-          now,
+        updatedAt: now,
       });
     }
 

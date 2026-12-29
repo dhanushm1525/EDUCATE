@@ -1,188 +1,148 @@
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
-    ClassroomWebRTCService,
-    type ClassroomRemotePeer,
+  ClassroomWebRTCService,
+  type ClassroomRemotePeer,
 } from "../services/classroomWebRTC.service";
 
-import type {
-    JoinedClassroomConnection,
-} from "./useClassroomSocket";
+import type { JoinedClassroomConnection } from "./useClassroomSocket";
 
 // ============================================
 // CLASSROOM WEBRTC HOOK
 // ============================================
 
 export function useClassroomWebRTC(
-    connection: JoinedClassroomConnection,
+  connection: JoinedClassroomConnection,
 
-    liveSessionId: string,
+  liveSessionId: string,
 
-    localStream: MediaStream | null,
+  localStream: MediaStream | null,
 ) {
-    const {
-        socket,
+  const {
+    socket,
 
-        participant,
+    participant,
 
-        participants,
+    participants,
 
-        subscribeToSignals,
-    } = connection;
+    subscribeToSignals,
+  } = connection;
 
-    const serviceRef =
-        useRef<ClassroomWebRTCService | null>(null);
+  const serviceRef = useRef<ClassroomWebRTCService | null>(null);
 
-    const participantsRef =
-        useRef(participants);
+  const participantsRef = useRef(participants);
 
-    const localStreamRef =
-        useRef(localStream);
+  const localStreamRef = useRef(localStream);
 
-    const [remotePeers, setRemotePeers] =
-        useState<ClassroomRemotePeer[]>([]);
+  const [remotePeers, setRemotePeers] = useState<ClassroomRemotePeer[]>([]);
 
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    // ============================================
-    // INITIALIZE WEBRTC SERVICE
-    // ============================================
+  // ============================================
+  // INITIALIZE WEBRTC SERVICE
+  // ============================================
 
-    useEffect(() => {
-        let isActive = true;
+  useEffect(() => {
+    let isActive = true;
 
-        let service: ClassroomWebRTCService | null =
-            null;
+    let service: ClassroomWebRTCService | null = null;
 
-        let unsubscribe: (() => void) | null =
-            null;
+    let unsubscribe: (() => void) | null = null;
 
-        const initialize = (): void => {
-            if (!isActive) {
-                return;
+    const initialize = (): void => {
+      if (!isActive) {
+        return;
+      }
+
+      if (typeof RTCPeerConnection === "undefined") {
+        setErrorMessage("WebRTC is not supported by this browser.");
+
+        return;
+      }
+
+      try {
+        const instance = new ClassroomWebRTCService(
+          socket,
+
+          liveSessionId,
+
+          participant,
+
+          (peers) => {
+            if (isActive) {
+              setRemotePeers(peers);
             }
+          },
 
-            if (
-                typeof RTCPeerConnection === "undefined"
-            ) {
-                setErrorMessage(
-                    "WebRTC is not supported by this browser.",
-                );
-
-                return;
+          (message) => {
+            if (isActive) {
+              setErrorMessage(message);
             }
-
-            try {
-                const instance =
-                    new ClassroomWebRTCService(
-                        socket,
-
-                        liveSessionId,
-
-                        participant,
-
-                        (peers) => {
-                            if (isActive) {
-                                setRemotePeers(peers);
-                            }
-                        },
-
-                        (message) => {
-                            if (isActive) {
-                                setErrorMessage(message);
-                            }
-                        },
-                    );
-
-                service = instance;
-
-                serviceRef.current = instance;
-
-                instance.setLocalStream(
-                    localStreamRef.current,
-                );
-
-                instance.syncParticipants(
-                    participantsRef.current,
-                );
-
-                unsubscribe = subscribeToSignals(
-                    (event) => {
-                        instance.receiveSignal(event);
-                    },
-                );
-            } catch (error: unknown) {
-                service?.dispose();
-
-                serviceRef.current = null;
-
-                if (isActive) {
-                    setErrorMessage(
-                        error instanceof Error
-                            ? error.message
-                            : "Unable to initialize WebRTC.",
-                    );
-                }
-            }
-        };
-
-        queueMicrotask(initialize);
-
-        return () => {
-            isActive = false;
-
-            unsubscribe?.();
-
-            service?.dispose();
-
-            if (serviceRef.current === service) {
-                serviceRef.current = null;
-            }
-        };
-    }, [
-        socket,
-
-        liveSessionId,
-
-        participant,
-
-        subscribeToSignals,
-    ]);
-
-    // ============================================
-    // SYNCHRONIZE PARTICIPANT MEMBERSHIP
-    // ============================================
-
-    useEffect(() => {
-        participantsRef.current = participants;
-
-        serviceRef.current?.syncParticipants(
-            participants,
+          },
         );
-    }, [participants]);
 
-    // ============================================
-    // SYNCHRONIZE LOCAL MEDIA TRACKS
-    // ============================================
+        service = instance;
 
-    useEffect(() => {
-        localStreamRef.current = localStream;
+        serviceRef.current = instance;
 
-        serviceRef.current?.setLocalStream(
-            localStream,
-        );
-    }, [localStream]);
+        instance.setLocalStream(localStreamRef.current);
 
-    return {
-        remotePeers,
+        instance.syncParticipants(participantsRef.current);
 
-        errorMessage,
+        unsubscribe = subscribeToSignals((event) => {
+          instance.receiveSignal(event);
+        });
+      } catch (error: unknown) {
+        service?.dispose();
 
-        clearError: () => setErrorMessage(null),
+        serviceRef.current = null;
+
+        if (isActive) {
+          setErrorMessage(error instanceof Error ? error.message : "Unable to initialize WebRTC.");
+        }
+      }
     };
+
+    queueMicrotask(initialize);
+
+    return () => {
+      isActive = false;
+
+      unsubscribe?.();
+
+      service?.dispose();
+
+      if (serviceRef.current === service) {
+        serviceRef.current = null;
+      }
+    };
+  }, [socket, liveSessionId, participant, subscribeToSignals]);
+
+  // ============================================
+  // SYNCHRONIZE PARTICIPANT MEMBERSHIP
+  // ============================================
+
+  useEffect(() => {
+    participantsRef.current = participants;
+
+    serviceRef.current?.syncParticipants(participants);
+  }, [participants]);
+
+  // ============================================
+  // SYNCHRONIZE LOCAL MEDIA TRACKS
+  // ============================================
+
+  useEffect(() => {
+    localStreamRef.current = localStream;
+
+    serviceRef.current?.setLocalStream(localStream);
+  }, [localStream]);
+
+  return {
+    remotePeers,
+
+    errorMessage,
+
+    clearError: () => setErrorMessage(null),
+  };
 }

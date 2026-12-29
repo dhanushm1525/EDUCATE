@@ -358,7 +358,6 @@ export interface LiveSessionClassroomAccess {
   startedAt: string;
 }
 
-
 // ============================================
 // BOOKED LIVE SESSION SUMMARY
 // ============================================
@@ -387,8 +386,7 @@ export interface BookedLiveSessionSummary {
 // ENRICHED LEARNER BOOKING
 // ============================================
 
-export interface MyLiveSessionBooking
-  extends LiveSessionBooking {
+export interface MyLiveSessionBooking extends LiveSessionBooking {
   hasCheckoutIntent: boolean;
 
   session: BookedLiveSessionSummary | null;

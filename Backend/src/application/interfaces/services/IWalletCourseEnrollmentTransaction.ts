@@ -42,9 +42,7 @@ export interface WalletCourseEnrollmentResult {
 // ============================================
 
 export interface IWalletCourseEnrollmentTransaction {
-  execute(
-    input: WalletCourseEnrollmentInput,
-  ): Promise<WalletCourseEnrollmentResult>;
+  execute(input: WalletCourseEnrollmentInput): Promise<WalletCourseEnrollmentResult>;
 }
 
 // ============================================

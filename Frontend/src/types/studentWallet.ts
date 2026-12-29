@@ -15,11 +15,7 @@ export type StudentWalletTransactionType =
 // ============================================
 
 export type StudentWalletRechargeStatus =
-  | "initiated"
-  | "order_created"
-  | "credited"
-  | "failed"
-  | "reconciliation_required";
+  "initiated" | "order_created" | "credited" | "failed" | "reconciliation_required";
 
 // ============================================
 // STUDENT WALLET
@@ -159,8 +155,7 @@ export interface StudentWalletRechargeCreditedResult {
 // ============================================
 
 export type StudentWalletRechargeOrderResult =
-  | StudentWalletRechargeCheckoutResult
-  | StudentWalletRechargeCreditedResult;
+  StudentWalletRechargeCheckoutResult | StudentWalletRechargeCreditedResult;
 
 // ============================================
 // VERIFY RECHARGE PAYMENT INPUT

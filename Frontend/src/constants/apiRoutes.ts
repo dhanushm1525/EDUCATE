@@ -103,13 +103,11 @@ export const API_ROUTES = {
   },
 
   payments: {
-    createOrder: (courseId: string) =>
-      `/payments/courses/${courseId}/order`,
+    createOrder: (courseId: string) => `/payments/courses/${courseId}/order`,
 
     verify: "/payments/verify",
 
-    purchaseWithWallet: (courseId: string) =>
-      `/payments/courses/${courseId}/wallet`,
+    purchaseWithWallet: (courseId: string) => `/payments/courses/${courseId}/wallet`,
   },
 
   teacher: {
@@ -221,7 +219,6 @@ export const API_ROUTES = {
     getAvailable: (courseId: string) => `/coupons/courses/${courseId}/available`,
   },
 
-
   // ============================================
   // STUDENT WALLET
   // ============================================
@@ -281,8 +278,7 @@ export const API_ROUTES = {
   // ============================================
 
   adminLiveSessionSettlements: {
-    getReviews:
-      "/admin/live-sessions/settlement-reviews",
+    getReviews: "/admin/live-sessions/settlement-reviews",
 
     getReviewDetails: (liveSessionId: string) =>
       `/admin/live-sessions/settlement-reviews/${liveSessionId}`,
@@ -301,23 +297,17 @@ export const API_ROUTES = {
   teacherLiveSessions: {
     base: "/teacher/live-sessions",
 
-    byId: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}`,
+    byId: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}`,
 
-    publish: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/publish`,
+    publish: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/publish`,
 
-    cancel: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/cancel`,
+    cancel: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/cancel`,
 
-    start: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/start`,
+    start: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/start`,
 
-    end: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/end`,
+    end: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/end`,
 
-    attendance: (liveSessionId: string) =>
-      `/teacher/live-sessions/${liveSessionId}/attendance`,
+    attendance: (liveSessionId: string) => `/teacher/live-sessions/${liveSessionId}/attendance`,
 
     requestEarningsRelease: (liveSessionId: string) =>
       `/teacher/live-sessions/${liveSessionId}/earnings-release-request`,
@@ -356,22 +346,19 @@ export const API_ROUTES = {
   refunds: {
     getMine: "/refunds/my",
 
-    refresh: (refundId: string) =>
-      `/refunds/${refundId}/refresh`,
+    refresh: (refundId: string) => `/refunds/${refundId}/refresh`,
   },
 
-
   certificates: {
-  getMine: "/certificates/me",
+    getMine: "/certificates/me",
 
-  verify: (verificationId: string) =>
-    `/certificates/verify/${encodeURIComponent(verificationId)}`,
+    verify: (verificationId: string) =>
+      `/certificates/verify/${encodeURIComponent(verificationId)}`,
 
-  download: (verificationId: string) =>
-    `/certificates/${encodeURIComponent(verificationId)}/download`,
+    download: (verificationId: string) =>
+      `/certificates/${encodeURIComponent(verificationId)}/download`,
 
-  revoke: (verificationId: string) =>
-    `/certificates/${encodeURIComponent(verificationId)}/revoke`,
-},
-
+    revoke: (verificationId: string) =>
+      `/certificates/${encodeURIComponent(verificationId)}/revoke`,
+  },
 } as const;

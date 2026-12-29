@@ -7,12 +7,12 @@ import { PaymentMethod } from "../../shared/enums/PaymentMethod";
 // ============================================
 
 export enum PaymentStatus {
-    CREATED = "created",
-    PROCESSING = "processing",
-    PAID = "paid",
-    FAILED = "failed",
-    ABANDONED = "abandoned",
-    REFUNDED = "refunded",
+  CREATED = "created",
+  PROCESSING = "processing",
+  PAID = "paid",
+  FAILED = "failed",
+  ABANDONED = "abandoned",
+  REFUNDED = "refunded",
 }
 
 // ============================================
@@ -20,39 +20,39 @@ export enum PaymentStatus {
 // ============================================
 
 export interface CommonPaymentProperties {
-    paymentId?: string;
+  paymentId?: string;
 
-    userId: string;
+  userId: string;
 
-    sourceId: string;
+  sourceId: string;
 
-    // Pricing snapshot in paise.
+  // Pricing snapshot in paise.
 
-    originalAmount?: number;
+  originalAmount?: number;
 
-    discountAmount?: number;
+  discountAmount?: number;
 
-    amount: number;
+  amount: number;
 
-    currency: string;
+  currency: string;
 
-    status: PaymentStatus;
+  status: PaymentStatus;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    paidAt?: Date;
+  paidAt?: Date;
 
-    // ============================================
-    // ABANDONED PAYMENT RECONCILIATION
-    // ============================================
+  // ============================================
+  // ABANDONED PAYMENT RECONCILIATION
+  // ============================================
 
-    abandonedAt?: Date;
+  abandonedAt?: Date;
 
-    nextAbandonedReconciliationAt?: Date;
+  nextAbandonedReconciliationAt?: Date;
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
 // ============================================
@@ -60,25 +60,25 @@ export interface CommonPaymentProperties {
 // ============================================
 
 export interface RazorpayPaymentDetails {
-    // Optional for compatibility with legacy records.
+  // Optional for compatibility with legacy records.
 
-    paymentMethod?: PaymentMethod.RAZORPAY;
+  paymentMethod?: PaymentMethod.RAZORPAY;
 
-    razorpayOrderId: string;
+  razorpayOrderId: string;
 
-    razorpayPaymentId?: string;
+  razorpayPaymentId?: string;
 
-    // Razorpay payments do not contain wallet deductions.
+  // Razorpay payments do not contain wallet deductions.
 
-    walletRequestId?: never;
+  walletRequestId?: never;
 
-    studentWalletDebit?: never;
+  studentWalletDebit?: never;
 
-    teacherWalletDebit?: never;
+  teacherWalletDebit?: never;
 
-    studentWalletTransactionId?: never;
+  studentWalletTransactionId?: never;
 
-    teacherWalletTransactionId?: never;
+  teacherWalletTransactionId?: never;
 }
 
 // ============================================
@@ -86,68 +86,65 @@ export interface RazorpayPaymentDetails {
 // ============================================
 
 export interface WalletPaymentDetails {
-    paymentMethod: PaymentMethod.WALLET;
+  paymentMethod: PaymentMethod.WALLET;
 
-    // Unique request identity for payment retries.
+  // Unique request identity for payment retries.
 
-    walletRequestId: string;
+  walletRequestId: string;
 
-    // Purchase allocation in paise.
+  // Purchase allocation in paise.
 
-    studentWalletDebit: number;
+  studentWalletDebit: number;
 
-    teacherWalletDebit: number;
+  teacherWalletDebit: number;
 
-    // Corresponding wallet ledger references.
+  // Corresponding wallet ledger references.
 
-    studentWalletTransactionId?: string;
+  studentWalletTransactionId?: string;
 
-    teacherWalletTransactionId?: string;
+  teacherWalletTransactionId?: string;
 
-    // Wallet payments do not use Razorpay.
+  // Wallet payments do not use Razorpay.
 
-    razorpayOrderId?: never;
+  razorpayOrderId?: never;
 
-    razorpayPaymentId?: never;
+  razorpayPaymentId?: never;
 }
 
 // ============================================
 // SUPPORTED PAYMENT METHODS
 // ============================================
 
-export type PaymentMethodDetails =
-    | RazorpayPaymentDetails
-    | WalletPaymentDetails;
+export type PaymentMethodDetails = RazorpayPaymentDetails | WalletPaymentDetails;
 
 // ============================================
 // BASE PAYMENT
 // ============================================
 
-export type BasePayment =
-    CommonPaymentProperties & PaymentMethodDetails;
+export type BasePayment = CommonPaymentProperties & PaymentMethodDetails;
 
 // ============================================
 // COURSE PAYMENT DETAILS
 // ============================================
 
 export interface CoursePaymentDetails {
-    sourceType: RevenueSourceType.COURSE;
+  sourceType: RevenueSourceType.COURSE;
 
-    courseId: string;
+  courseId: string;
 
-    couponId?: string;
+  couponId?: string;
 
-    couponCode?: string;
+  couponCode?: string;
 
-    couponRedemptionId?: string;
+  couponRedemptionId?: string;
 
-    // Course payments do not contain live session references.
+  // Course payments do not contain live session references.
 
-    liveSessionId?: never;
+  liveSessionId?: never;
 
-    bookingId?: never;
+  bookingId?: never;
 
-    reservationAttemptId?: never;
+  reservationAttemptId?: never;
 }
 
 // ============================================
@@ -155,75 +152,63 @@ export interface CoursePaymentDetails {
 // ============================================
 
 export interface LiveSessionPaymentDetails {
-    sourceType: RevenueSourceType.LIVE_CLASS;
+  sourceType: RevenueSourceType.LIVE_CLASS;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    bookingId: string;
+  bookingId: string;
 
-    reservationAttemptId: string;
+  reservationAttemptId: string;
 
-    // Live session payments do not contain course references.
+  // Live session payments do not contain course references.
 
-    courseId?: never;
+  courseId?: never;
 
-    couponId?: never;
+  couponId?: never;
 
-    couponCode?: never;
+  couponCode?: never;
 
-    couponRedemptionId?: never;
+  couponRedemptionId?: never;
 }
 
 // ============================================
 // COURSE PAYMENT
 // ============================================
 
-export type CoursePayment =
-    BasePayment & CoursePaymentDetails;
+export type CoursePayment = BasePayment & CoursePaymentDetails;
 
 // ============================================
 // LIVE SESSION PAYMENT
 // ============================================
 
-export type LiveSessionPayment =
-    BasePayment & LiveSessionPaymentDetails;
+export type LiveSessionPayment = BasePayment & LiveSessionPaymentDetails;
 
 // ============================================
 // PAYMENT TYPES BY METHOD
 // ============================================
 
-export type RazorpayCoursePayment =
-    CommonPaymentProperties &
-    RazorpayPaymentDetails &
-    CoursePaymentDetails;
+export type RazorpayCoursePayment = CommonPaymentProperties &
+  RazorpayPaymentDetails &
+  CoursePaymentDetails;
 
-export type WalletCoursePayment =
-    CommonPaymentProperties &
-    WalletPaymentDetails &
-    CoursePaymentDetails;
+export type WalletCoursePayment = CommonPaymentProperties &
+  WalletPaymentDetails &
+  CoursePaymentDetails;
 
-export type RazorpayLiveSessionPayment =
-    CommonPaymentProperties &
-    RazorpayPaymentDetails &
-    LiveSessionPaymentDetails;
+export type RazorpayLiveSessionPayment = CommonPaymentProperties &
+  RazorpayPaymentDetails &
+  LiveSessionPaymentDetails;
 
-export type WalletLiveSessionPayment =
-    CommonPaymentProperties &
-    WalletPaymentDetails &
-    LiveSessionPaymentDetails;
+export type WalletLiveSessionPayment = CommonPaymentProperties &
+  WalletPaymentDetails &
+  LiveSessionPaymentDetails;
 
 // ============================================
 // GENERALIZED PAYMENT ENTITY
 // ============================================
 
-export type Payment =
-    | CoursePayment
-    | LiveSessionPayment;
+export type Payment = CoursePayment | LiveSessionPayment;
 
-export type RazorpayPayment =
-    | RazorpayCoursePayment
-    | RazorpayLiveSessionPayment;
+export type RazorpayPayment = RazorpayCoursePayment | RazorpayLiveSessionPayment;
 
-export type WalletPayment =
-    | WalletCoursePayment
-    | WalletLiveSessionPayment;
+export type WalletPayment = WalletCoursePayment | WalletLiveSessionPayment;

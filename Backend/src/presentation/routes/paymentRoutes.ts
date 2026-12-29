@@ -16,18 +16,11 @@ import { walletCoursePurchaseSchema } from "../../shared/schema/payment/walletCo
 import type { RouteDependencies } from "./routeDependencies";
 
 export const createPaymentRoutes = (
-  dependencies: Pick<
-    RouteDependencies,
-    "authenticateUser" | "payments"
-  >,
+  dependencies: Pick<RouteDependencies, "authenticateUser" | "payments">,
 ) => {
   const router = Router();
 
-  const learnerRoles = [
-    UserRole.STUDENT,
-
-    UserRole.TEACHER,
-  ];
+  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
 
   // ============================================
   // RAZORPAY WEBHOOK
@@ -36,9 +29,7 @@ export const createPaymentRoutes = (
   router.post(
     "/webhook",
 
-    dependencies.payments.webhook.handle.bind(
-      dependencies.payments.webhook,
-    ),
+    dependencies.payments.webhook.handle.bind(dependencies.payments.webhook),
   );
 
   // ============================================
@@ -54,9 +45,7 @@ export const createPaymentRoutes = (
 
     validate(createPaymentOrderSchema),
 
-    dependencies.payments.createOrder.handle.bind(
-      dependencies.payments.createOrder,
-    ),
+    dependencies.payments.createOrder.handle.bind(dependencies.payments.createOrder),
   );
 
   // ============================================
@@ -72,9 +61,7 @@ export const createPaymentRoutes = (
 
     validate(verifyPaymentSchema),
 
-    dependencies.payments.verify.handle.bind(
-      dependencies.payments.verify,
-    ),
+    dependencies.payments.verify.handle.bind(dependencies.payments.verify),
   );
 
   // ============================================
@@ -90,9 +77,7 @@ export const createPaymentRoutes = (
 
     validate(walletCoursePurchaseSchema),
 
-    dependencies.payments.purchaseWithWallet.handle.bind(
-      dependencies.payments.purchaseWithWallet,
-    ),
+    dependencies.payments.purchaseWithWallet.handle.bind(dependencies.payments.purchaseWithWallet),
   );
 
   return router;

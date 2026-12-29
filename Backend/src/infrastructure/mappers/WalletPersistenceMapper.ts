@@ -33,10 +33,7 @@ export class WalletPersistenceMapper {
 
       totalWithdrawn: document.totalWithdrawn,
 
-      totalSpent:
-        document.totalSpent === undefined
-          ? 0
-          : document.totalSpent,
+      totalSpent: document.totalSpent === undefined ? 0 : document.totalSpent,
 
       // ============================================
       // CURRENCY AND TIMESTAMPS
@@ -78,10 +75,7 @@ export class WalletPersistenceMapper {
 
       totalWithdrawn: wallet.totalWithdrawn,
 
-      totalSpent:
-        wallet.totalSpent === undefined
-          ? 0
-          : wallet.totalSpent,
+      totalSpent: wallet.totalSpent === undefined ? 0 : wallet.totalSpent,
 
       currency: wallet.currency,
     };

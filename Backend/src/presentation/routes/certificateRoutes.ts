@@ -1,7 +1,4 @@
-import {
-  Router,
-  RequestHandler,
-} from "express";
+import { Router, RequestHandler } from "express";
 
 import { UserRole } from "../../shared/enums/UserRole";
 
@@ -23,16 +20,10 @@ interface CertificateRouteDependencies {
   };
 }
 
-export const createCertificateRoutes = (
-  dependencies: CertificateRouteDependencies,
-) => {
+export const createCertificateRoutes = (dependencies: CertificateRouteDependencies) => {
   const router = Router();
 
-  const learnerRoles = [
-    UserRole.STUDENT,
-
-    UserRole.TEACHER,
-  ];
+  const learnerRoles = [UserRole.STUDENT, UserRole.TEACHER];
 
   // ============================================
   // GET MY CERTIFICATES
@@ -45,9 +36,7 @@ export const createCertificateRoutes = (
 
     roleMiddleware(learnerRoles),
 
-    dependencies.certificates.getMine.handle.bind(
-      dependencies.certificates.getMine,
-    ),
+    dependencies.certificates.getMine.handle.bind(dependencies.certificates.getMine),
   );
 
   // ============================================
@@ -57,9 +46,7 @@ export const createCertificateRoutes = (
   router.get(
     "/verify/:verificationId",
 
-    dependencies.certificates.verify.handle.bind(
-      dependencies.certificates.verify,
-    ),
+    dependencies.certificates.verify.handle.bind(dependencies.certificates.verify),
   );
 
   // ============================================
@@ -73,9 +60,7 @@ export const createCertificateRoutes = (
 
     roleMiddleware(learnerRoles),
 
-    dependencies.certificates.download.handle.bind(
-      dependencies.certificates.download,
-    ),
+    dependencies.certificates.download.handle.bind(dependencies.certificates.download),
   );
 
   // ============================================
@@ -89,9 +74,7 @@ export const createCertificateRoutes = (
 
     roleMiddleware(UserRole.ADMIN),
 
-    dependencies.certificates.revoke.handle.bind(
-      dependencies.certificates.revoke,
-    ),
+    dependencies.certificates.revoke.handle.bind(dependencies.certificates.revoke),
   );
 
   return router;

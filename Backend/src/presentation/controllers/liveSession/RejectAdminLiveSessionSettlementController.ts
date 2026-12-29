@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IRejectAdminLiveSessionSettlementUseCase } from "../../../application/interfaces/liveSession/IRejectAdminLiveSessionSettlementUseCase";
 
 import {
-    adminLiveSessionSettlementParamsSchema,
-    rejectAdminLiveSessionSettlementBodySchema,
+  adminLiveSessionSettlementParamsSchema,
+  rejectAdminLiveSessionSettlementBodySchema,
 } from "../../../shared/schema/liveSession/adminLiveSessionSettlementReviewSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -20,96 +16,88 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 // ============================================
 
 export class RejectAdminLiveSessionSettlementController {
-    constructor(
-        private readonly _rejectSettlementUseCase:
-            IRejectAdminLiveSessionSettlementUseCase,
-    ) { }
+  constructor(
+    private readonly _rejectSettlementUseCase: IRejectAdminLiveSessionSettlementUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ============================================
-            // VERIFY AUTHENTICATION
-            // ============================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ============================================
+      // VERIFY AUTHENTICATION
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
+      if (!req.user) {
+        throw new AppError(
+          "Unauthorized",
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ============================================
-            // VALIDATE ROUTE PARAMETERS
-            // ============================================
+      // ============================================
+      // VALIDATE ROUTE PARAMETERS
+      // ============================================
 
-            const { liveSessionId } =
-                adminLiveSessionSettlementParamsSchema
-                    .parse(req.params);
+      const { liveSessionId } = adminLiveSessionSettlementParamsSchema.parse(req.params);
 
-            // ============================================
-            // VALIDATE REQUEST BODY
-            // ============================================
+      // ============================================
+      // VALIDATE REQUEST BODY
+      // ============================================
 
-            const {
-                reason,
+      const {
+        reason,
 
-                expectedUpdatedAt,
-            } =
-                rejectAdminLiveSessionSettlementBodySchema
-                    .parse(req.body);
+        expectedUpdatedAt,
+      } = rejectAdminLiveSessionSettlementBodySchema.parse(req.body);
 
-            // ============================================
-            // EXECUTE SETTLEMENT REJECTION
-            // ============================================
+      // ============================================
+      // EXECUTE SETTLEMENT REJECTION
+      // ============================================
 
-            const result =
-                await this._rejectSettlementUseCase
-                    .execute({
-                        liveSessionId,
+      const result = await this._rejectSettlementUseCase.execute({
+        liveSessionId,
 
-                        adminId:
-                            req.user.userId,
+        adminId: req.user.userId,
 
-                        reason,
+        reason,
 
-                        expectedUpdatedAt,
-                    });
+        expectedUpdatedAt,
+      });
 
-            // ============================================
-            // BUILD RESPONSE MESSAGE
-            // ============================================
+      // ============================================
+      // BUILD RESPONSE MESSAGE
+      // ============================================
 
-            const message =
-                result.outcome === "already_rejected"
-                    ? "Live session settlement has already been rejected"
-                    : "Live session settlement rejected and refund requests recorded";
+      const message =
+        result.outcome === "already_rejected"
+          ? "Live session settlement has already been rejected"
+          : "Live session settlement rejected and refund requests recorded";
 
-            // ============================================
-            // SEND RESPONSE
-            // ============================================
+      // ============================================
+      // SEND RESPONSE
+      // ============================================
 
-            res.setHeader(
-                "Cache-Control",
+      res.setHeader(
+        "Cache-Control",
 
-                "no-store",
-            );
+        "no-store",
+      );
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message,
+        message,
 
-                data: result,
-            });
-        } catch (error: unknown) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

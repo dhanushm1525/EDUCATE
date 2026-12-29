@@ -26,19 +26,14 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 // LIVE SESSION PAYMENT CONFIRMATION TRANSACTION
 // ============================================
 
-export class MongoLiveSessionPaymentConfirmationTransaction
-  implements ILiveSessionPaymentConfirmationTransaction {
-  constructor(
-    private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-  ) { }
+export class MongoLiveSessionPaymentConfirmationTransaction implements ILiveSessionPaymentConfirmationTransaction {
+  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
 
   // ============================================
   // EXECUTE PAYMENT CONFIRMATION
   // ============================================
 
-  async execute(
-    input: ConfirmLiveSessionPaymentInput,
-  ): Promise<ConfirmLiveSessionPaymentResult> {
+  async execute(input: ConfirmLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult> {
     const session = await mongoose.startSession();
 
     try {
@@ -74,16 +69,8 @@ export class MongoLiveSessionPaymentConfirmationTransaction
       razorpayOrderId: input.razorpayOrderId,
     }).session(session);
 
-    if (
-      !payment ||
-      !payment.bookingId ||
-      !payment.liveSessionId ||
-      !payment.reservationAttemptId
-    ) {
-      throw new AppError(
-        "Live session payment not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+    if (!payment || !payment.bookingId || !payment.liveSessionId || !payment.reservationAttemptId) {
+      throw new AppError("Live session payment not found", HttpStatusCode.NOT_FOUND);
     }
 
     // ============================================
@@ -98,20 +85,11 @@ export class MongoLiveSessionPaymentConfirmationTransaction
       input.amount <= 0 ||
       payment.sourceId?.toString() !== payment.liveSessionId.toString()
     ) {
-      throw new AppError(
-        "Payment details do not match",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Payment details do not match", HttpStatusCode.CONFLICT);
     }
 
-    if (
-      payment.razorpayPaymentId &&
-      payment.razorpayPaymentId !== input.razorpayPaymentId
-    ) {
-      throw new AppError(
-        "Payment is linked to another gateway payment",
-        HttpStatusCode.CONFLICT,
-      );
+    if (payment.razorpayPaymentId && payment.razorpayPaymentId !== input.razorpayPaymentId) {
+      throw new AppError("Payment is linked to another gateway payment", HttpStatusCode.CONFLICT);
     }
 
     const paymentId = payment._id.toString();
@@ -135,10 +113,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
     }).session(session);
 
     if (!checkoutIntent) {
-      throw new AppError(
-        "Associated checkout intent not found",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Associated checkout intent not found", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -159,34 +134,23 @@ export class MongoLiveSessionPaymentConfirmationTransaction
     // HANDLE ALREADY PROCESSED PAYMENT
     // ============================================
 
-    if (
-      payment.status === PaymentStatus.PAID ||
-      payment.status === PaymentStatus.REFUNDED
-    ) {
+    if (payment.status === PaymentStatus.PAID || payment.status === PaymentStatus.REFUNDED) {
       if (
         payment.razorpayPaymentId !== input.razorpayPaymentId ||
         !payment.paidAt ||
         checkoutIntent.status !== LiveSessionCheckoutIntentStatus.COMPLETED
       ) {
-        throw new AppError(
-          "Inconsistent completed payment",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Inconsistent completed payment", HttpStatusCode.CONFLICT);
       }
 
       // ============================================
       // FIND EXISTING REFUND RECORDS
       // ============================================
 
-      const existingRefunds = await RefundModel.find({ paymentId })
-        .limit(2)
-        .session(session);
+      const existingRefunds = await RefundModel.find({ paymentId }).limit(2).session(session);
 
       if (existingRefunds.length > 1) {
-        throw new AppError(
-          "Multiple refunds exist for this payment",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Multiple refunds exist for this payment", HttpStatusCode.CONFLICT);
       }
 
       const existingRefund = existingRefunds[0];
@@ -208,10 +172,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
           existingRefund.currency !== payment.currency ||
           isRefundProcessed !== (payment.status === PaymentStatus.REFUNDED)
         ) {
-          throw new AppError(
-            "Inconsistent payment refund details",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Inconsistent payment refund details", HttpStatusCode.CONFLICT);
         }
 
         // ============================================
@@ -230,27 +191,20 @@ export class MongoLiveSessionPaymentConfirmationTransaction
               Boolean(booking.bookedAt) !== isCancellationRefund ||
               (isRefundProcessed && !booking.refundedAt)))
         ) {
-          throw new AppError(
-            "Inconsistent booking refund state",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Inconsistent booking refund state", HttpStatusCode.CONFLICT);
         }
 
         // ============================================
         // RESOLVE EXISTING REFUND DESTINATION
         // ============================================
 
-        const refundDestination =
-          existingRefund.destination ?? RefundDestination.RAZORPAY;
+        const refundDestination = existingRefund.destination ?? RefundDestination.RAZORPAY;
 
         if (
           refundDestination !== RefundDestination.RAZORPAY &&
           refundDestination !== RefundDestination.STUDENT_WALLET
         ) {
-          throw new AppError(
-            "Invalid existing refund destination",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Invalid existing refund destination", HttpStatusCode.CONFLICT);
         }
 
         // ============================================
@@ -263,10 +217,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
             (isRefundProcessed && !existingRefund.walletTransactionId) ||
             (!isRefundProcessed && existingRefund.walletTransactionId != null)
           ) {
-            throw new AppError(
-              "Inconsistent wallet refund details",
-              HttpStatusCode.CONFLICT,
-            );
+            throw new AppError("Inconsistent wallet refund details", HttpStatusCode.CONFLICT);
           }
         }
 
@@ -279,10 +230,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
             existingRefund.walletTransactionId != null ||
             (isRefundProcessed && !existingRefund.razorpayRefundId)
           ) {
-            throw new AppError(
-              "Inconsistent gateway refund details",
-              HttpStatusCode.CONFLICT,
-            );
+            throw new AppError("Inconsistent gateway refund details", HttpStatusCode.CONFLICT);
           }
         }
 
@@ -291,10 +239,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
         // ============================================
 
         if (isRefundProcessed && !existingRefund.processedAt) {
-          throw new AppError(
-            "Incomplete processed refund details",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Incomplete processed refund details", HttpStatusCode.CONFLICT);
         }
 
         return {
@@ -328,33 +273,19 @@ export class MongoLiveSessionPaymentConfirmationTransaction
         };
       }
 
-      throw new AppError(
-        "Completed payment requires investigation",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Completed payment requires investigation", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // VALIDATE PAYMENT AND CHECKOUT STATE
     // ============================================
 
-    if (
-      payment.status !== PaymentStatus.CREATED &&
-      payment.status !== PaymentStatus.PROCESSING
-    ) {
-      throw new AppError(
-        "Payment is not eligible for confirmation",
-        HttpStatusCode.CONFLICT,
-      );
+    if (payment.status !== PaymentStatus.CREATED && payment.status !== PaymentStatus.PROCESSING) {
+      throw new AppError("Payment is not eligible for confirmation", HttpStatusCode.CONFLICT);
     }
 
-    if (
-      checkoutIntent.status !== LiveSessionCheckoutIntentStatus.ORDER_CREATED
-    ) {
-      throw new AppError(
-        "Checkout is not eligible for confirmation",
-        HttpStatusCode.CONFLICT,
-      );
+    if (checkoutIntent.status !== LiveSessionCheckoutIntentStatus.ORDER_CREATED) {
+      throw new AppError("Checkout is not eligible for confirmation", HttpStatusCode.CONFLICT);
     }
 
     if (
@@ -365,19 +296,14 @@ export class MongoLiveSessionPaymentConfirmationTransaction
           booking.status !== LiveSessionBookingStatus.EXPIRED &&
           booking.status !== LiveSessionBookingStatus.CANCELLED))
     ) {
-      throw new AppError(
-        "Booking has an inconsistent payment state",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Booking has an inconsistent payment state", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // FIND LIVE SESSION
     // ============================================
 
-    const liveSession = await LiveSessionModel.findById(liveSessionId).session(
-      session,
-    );
+    const liveSession = await LiveSessionModel.findById(liveSessionId).session(session);
     const now = new Date();
 
     // ============================================
@@ -407,18 +333,12 @@ export class MongoLiveSessionPaymentConfirmationTransaction
         !Number.isSafeInteger(liveSession.confirmedSeats) ||
         liveSession.reservedSeats <= 0 ||
         liveSession.confirmedSeats < 0 ||
-        liveSession.reservedSeats + liveSession.confirmedSeats >
-        liveSession.maxParticipants
+        liveSession.reservedSeats + liveSession.confirmedSeats > liveSession.maxParticipants
       ) {
-        throw new AppError(
-          "Invalid live session seat counters",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Invalid live session seat counters", HttpStatusCode.CONFLICT);
       }
 
-      const nextUpdatedAt = new Date(
-        Math.max(Date.now(), liveSession.updatedAt.getTime() + 1),
-      );
+      const nextUpdatedAt = new Date(Math.max(Date.now(), liveSession.updatedAt.getTime() + 1));
 
       const updatedSession = await LiveSessionModel.findOneAndUpdate(
         {
@@ -443,10 +363,7 @@ export class MongoLiveSessionPaymentConfirmationTransaction
       );
 
       if (!updatedSession) {
-        throw new AppError(
-          "Unable to update live session seats",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Unable to update live session seats", HttpStatusCode.CONFLICT);
       }
     }
 

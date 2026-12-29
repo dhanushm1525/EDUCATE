@@ -1,14 +1,6 @@
-export type PaymentStatus =
-  | "created"
-  | "processing"
-  | "paid"
-  | "failed"
-  | "refunded";
+export type PaymentStatus = "created" | "processing" | "paid" | "failed" | "refunded";
 
-export type EnrollmentStatus =
-  | "active"
-  | "pending"
-  | "cancelled";
+export type EnrollmentStatus = "active" | "pending" | "cancelled";
 
 export type PaymentMethod = "razorpay" | "wallet";
 
@@ -80,8 +72,7 @@ export interface PaymentRecord extends CommonPaymentRecord {
 // WALLET PAYMENT RECORD
 // ============================================
 
-export interface WalletCoursePaymentRecord
-  extends CommonPaymentRecord {
+export interface WalletCoursePaymentRecord extends CommonPaymentRecord {
   paymentMethod: "wallet";
 
   walletRequestId: string;
@@ -101,9 +92,7 @@ export interface WalletCoursePaymentRecord
 // COURSE PAYMENT RECORD
 // ============================================
 
-export type CoursePaymentRecord =
-  | PaymentRecord
-  | WalletCoursePaymentRecord;
+export type CoursePaymentRecord = PaymentRecord | WalletCoursePaymentRecord;
 
 // ============================================
 // PAYMENT ENROLLMENT

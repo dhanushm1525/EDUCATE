@@ -35,109 +35,92 @@ import {
 // GET COURSE PROGRESS USE CASE
 // ============================================
 
-export const getMyCourseProgressUseCase =
-  new GetMyCourseProgressUseCase(
-    courseProgressRepository,
+export const getMyCourseProgressUseCase = new GetMyCourseProgressUseCase(
+  courseProgressRepository,
 
-    enrollmentRepository,
+  enrollmentRepository,
 
-    courseRepository,
+  courseRepository,
 
-    chapterRepository,
+  chapterRepository,
 
-    lessonRepository,
+  lessonRepository,
 
-    assignmentRepository,
+  assignmentRepository,
 
-    writtenAssignmentRepository,
+  writtenAssignmentRepository,
 
-    assignmentSubmissionRepository,
-  );
+  assignmentSubmissionRepository,
+);
 
 // ============================================
 // CERTIFICATE ISSUANCE SERVICE
 // ============================================
 
-export const certificateIssuanceService =
-  new CertificateIssuanceService(
-    certificateRepository,
+export const certificateIssuanceService = new CertificateIssuanceService(
+  certificateRepository,
 
-    userRepository,
+  userRepository,
 
-    getMyCourseProgressUseCase,
+  getMyCourseProgressUseCase,
 
-    logger,
-  );
+  logger,
+);
 
 // ============================================
 // RECORD LESSON ACCESS USE CASE
 // ============================================
 
-const recordLessonAccessUseCase =
-  new RecordLessonAccessUseCase(
-    courseProgressRepository,
+const recordLessonAccessUseCase = new RecordLessonAccessUseCase(
+  courseProgressRepository,
 
-    enrollmentRepository,
+  enrollmentRepository,
 
-    chapterRepository,
+  chapterRepository,
 
-    lessonRepository,
-  );
+  lessonRepository,
+);
 
 // ============================================
 // COMPLETE LESSON USE CASE
 // ============================================
 
-const completeLessonUseCase =
-  new CompleteLessonUseCase(
-    courseProgressRepository,
+const completeLessonUseCase = new CompleteLessonUseCase(
+  courseProgressRepository,
 
-    enrollmentRepository,
+  enrollmentRepository,
 
-    chapterRepository,
+  chapterRepository,
 
-    lessonRepository,
+  lessonRepository,
 
-    certificateIssuanceService,
-  );
+  certificateIssuanceService,
+);
 
 // ============================================
 // SAVE VIDEO PROGRESS USE CASE
 // ============================================
 
-const saveVideoProgressUseCase =
-  new SaveVideoProgressUseCase(
-    courseProgressRepository,
+const saveVideoProgressUseCase = new SaveVideoProgressUseCase(
+  courseProgressRepository,
 
-    enrollmentRepository,
+  enrollmentRepository,
 
-    chapterRepository,
+  chapterRepository,
 
-    lessonRepository,
-  );
+  lessonRepository,
+);
 
 // ============================================
 // COURSE PROGRESS CONTROLLERS
 // ============================================
 
 export const courseProgressControllers = {
-  recordAccess:
-    new RecordLessonAccessController(
-      recordLessonAccessUseCase,
-    ),
+  recordAccess: new RecordLessonAccessController(recordLessonAccessUseCase),
 
-  completeLesson:
-    new CompleteLessonController(
-      completeLessonUseCase,
-    ),
+  completeLesson: new CompleteLessonController(completeLessonUseCase),
 
-  getMine:
-    new GetMyCourseProgressController(
-      getMyCourseProgressUseCase,
-    ),
+  getMine: new GetMyCourseProgressController(getMyCourseProgressUseCase),
 
-  saveVideoProgress:
-    new SaveVideoProgressController(
-      saveVideoProgressUseCase,
-    ),
+  saveVideoProgress: new SaveVideoProgressController(saveVideoProgressUseCase),
 };

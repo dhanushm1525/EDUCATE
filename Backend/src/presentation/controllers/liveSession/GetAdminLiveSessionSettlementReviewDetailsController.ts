@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetAdminLiveSessionSettlementReviewDetailsUseCase } from "../../../application/interfaces/liveSession/IGetAdminLiveSessionSettlementReviewDetailsUseCase";
 
 import {
-    adminLiveSessionSettlementParamsSchema,
-    getAdminLiveSessionSettlementReviewDetailsQuerySchema,
+  adminLiveSessionSettlementParamsSchema,
+  getAdminLiveSessionSettlementReviewDetailsQuerySchema,
 } from "../../../shared/schema/liveSession/adminLiveSessionSettlementReviewSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -16,80 +12,71 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetAdminLiveSessionSettlementReviewDetailsController {
-    constructor(
-        private readonly _getAdminLiveSessionSettlementReviewDetailsUseCase:
-            IGetAdminLiveSessionSettlementReviewDetailsUseCase,
-    ) { }
+  constructor(
+    private readonly _getAdminLiveSessionSettlementReviewDetailsUseCase: IGetAdminLiveSessionSettlementReviewDetailsUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ========================================
-            // VALIDATE AUTHENTICATED USER
-            // ========================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ========================================
+      // VALIDATE AUTHENTICATED USER
+      // ========================================
 
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
+      if (!req.user) {
+        throw new AppError(
+          "Unauthorized",
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ========================================
-            // VALIDATE LIVE SESSION ID
-            // ========================================
+      // ========================================
+      // VALIDATE LIVE SESSION ID
+      // ========================================
 
-            const { liveSessionId } =
-                adminLiveSessionSettlementParamsSchema.parse(
-                    req.params,
-                );
+      const { liveSessionId } = adminLiveSessionSettlementParamsSchema.parse(req.params);
 
-            // ========================================
-            // VALIDATE BOOKING PAGINATION
-            // ========================================
+      // ========================================
+      // VALIDATE BOOKING PAGINATION
+      // ========================================
 
-            const dto =
-                getAdminLiveSessionSettlementReviewDetailsQuerySchema.parse(
-                    req.query,
-                );
+      const dto = getAdminLiveSessionSettlementReviewDetailsQuerySchema.parse(req.query);
 
-            // ========================================
-            // EXECUTE USE CASE
-            // ========================================
+      // ========================================
+      // EXECUTE USE CASE
+      // ========================================
 
-            const result =
-                await this._getAdminLiveSessionSettlementReviewDetailsUseCase.execute(
-                    liveSessionId,
+      const result = await this._getAdminLiveSessionSettlementReviewDetailsUseCase.execute(
+        liveSessionId,
 
-                    dto,
-                );
+        dto,
+      );
 
-            // ========================================
-            // RETURN RESPONSE
-            // ========================================
+      // ========================================
+      // RETURN RESPONSE
+      // ========================================
 
-            res.setHeader(
-                "Cache-Control",
+      res.setHeader(
+        "Cache-Control",
 
-                "no-store",
-            );
+        "no-store",
+      );
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message:
-                    "Live session settlement review details retrieved successfully",
+        message: "Live session settlement review details retrieved successfully",
 
-                data: result,
-            });
-        } catch (error) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

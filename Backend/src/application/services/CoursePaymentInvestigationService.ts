@@ -30,26 +30,20 @@ export type CoursePaymentInvestigationOutcome =
 // ============================================
 
 export class CoursePaymentInvestigationService {
-  constructor(
-    private readonly _paymentGateway: IPaymentReconciliationGateway,
-  ) {}
+  constructor(private readonly _paymentGateway: IPaymentReconciliationGateway) {}
 
   // ============================================
   // INVESTIGATE EXISTING RAZORPAY PAYMENT
   // ============================================
 
-  async investigate(
-    payment: RazorpayCoursePayment,
-  ): Promise<CoursePaymentInvestigationOutcome> {
+  async investigate(payment: RazorpayCoursePayment): Promise<CoursePaymentInvestigationOutcome> {
     // ==========================================
     // VALIDATE LOCAL PAYMENT DETAILS
     // ==========================================
 
     if (
       typeof payment.razorpayOrderId !== "string" ||
-      !/^order_[a-zA-Z0-9]+$/.test(
-        payment.razorpayOrderId,
-      ) ||
+      !/^order_[a-zA-Z0-9]+$/.test(payment.razorpayOrderId) ||
       !Number.isSafeInteger(payment.amount) ||
       payment.amount <= 0 ||
       payment.currency !== "INR"
@@ -65,17 +59,9 @@ export class CoursePaymentInvestigationService {
     // FETCH INITIAL ORDER SNAPSHOT
     // ==========================================
 
-    const initialOrder =
-      await this._paymentGateway.fetchOrder(
-        payment.razorpayOrderId,
-      );
+    const initialOrder = await this._paymentGateway.fetchOrder(payment.razorpayOrderId);
 
-    if (
-      !this.matchesLocalPayment(
-        initialOrder,
-        payment,
-      )
-    ) {
+    if (!this.matchesLocalPayment(initialOrder, payment)) {
       return {
         status: "unresolved",
 
@@ -87,31 +73,19 @@ export class CoursePaymentInvestigationService {
     // FETCH PAYMENT ATTEMPTS
     // ==========================================
 
-    const attempts =
-      await this._paymentGateway.fetchOrderPayments(
-        payment.razorpayOrderId,
-      );
+    const attempts = await this._paymentGateway.fetchOrderPayments(payment.razorpayOrderId);
 
     // ==========================================
     // RECHECK ORDER STATUS
     // ==========================================
 
-    const latestOrder =
-      await this._paymentGateway.fetchOrder(
-        payment.razorpayOrderId,
-      );
+    const latestOrder = await this._paymentGateway.fetchOrder(payment.razorpayOrderId);
 
-    if (
-      !this.hasSameOrderSnapshot(
-        initialOrder,
-        latestOrder,
-      )
-    ) {
+    if (!this.hasSameOrderSnapshot(initialOrder, latestOrder)) {
       return {
         status: "unresolved",
 
-        reason:
-          "Razorpay order changed during investigation",
+        reason: "Razorpay order changed during investigation",
       };
     }
 
@@ -122,18 +96,11 @@ export class CoursePaymentInvestigationService {
     const paymentIds = new Set<string>();
 
     for (const attempt of attempts) {
-      if (
-        !this.matchesPaymentAttempt(
-          attempt,
-          payment,
-        ) ||
-        paymentIds.has(attempt.id)
-      ) {
+      if (!this.matchesPaymentAttempt(attempt, payment) || paymentIds.has(attempt.id)) {
         return {
           status: "unresolved",
 
-          reason:
-            "Invalid or inconsistent payment attempts",
+          reason: "Invalid or inconsistent payment attempts",
         };
       }
 
@@ -145,9 +112,7 @@ export class CoursePaymentInvestigationService {
     // ==========================================
 
     const capturedPayments = attempts.filter(
-      (attempt) =>
-        attempt.status === "captured" &&
-        attempt.captured === true,
+      (attempt) => attempt.status === "captured" && attempt.captured === true,
     );
 
     if (
@@ -156,39 +121,29 @@ export class CoursePaymentInvestigationService {
       latestOrder.amountDue === 0 &&
       capturedPayments.length === 1
     ) {
-      const capturedPayment =
-        capturedPayments[0];
+      const capturedPayment = capturedPayments[0];
 
-      const otherAttemptsAreFailed =
-        attempts.every(
-          (attempt) =>
-            attempt.id === capturedPayment.id ||
-            this.isFailedAttempt(attempt),
-        );
+      const otherAttemptsAreFailed = attempts.every(
+        (attempt) => attempt.id === capturedPayment.id || this.isFailedAttempt(attempt),
+      );
 
       if (
         capturedPayment.amountRefunded === 0 &&
         capturedPayment.refundStatus === null &&
         otherAttemptsAreFailed &&
-        (
-          !payment.razorpayPaymentId ||
-          payment.razorpayPaymentId ===
-            capturedPayment.id
-        )
+        (!payment.razorpayPaymentId || payment.razorpayPaymentId === capturedPayment.id)
       ) {
         return {
           status: "captured",
 
-          razorpayPaymentId:
-            capturedPayment.id,
+          razorpayPaymentId: capturedPayment.id,
         };
       }
 
       return {
         status: "unresolved",
 
-        reason:
-          "Captured payment requires reconciliation",
+        reason: "Captured payment requires reconciliation",
       };
     }
 
@@ -197,19 +152,12 @@ export class CoursePaymentInvestigationService {
     // ==========================================
 
     const hasNoPaidAmount =
-      latestOrder.amountPaid === 0 &&
-      latestOrder.amountDue === payment.amount;
+      latestOrder.amountPaid === 0 && latestOrder.amountDue === payment.amount;
 
-    if (
-      hasNoPaidAmount &&
-      !payment.razorpayPaymentId
-    ) {
+    if (hasNoPaidAmount && !payment.razorpayPaymentId) {
       // No payment has been attempted.
 
-      if (
-        latestOrder.status === "created" &&
-        attempts.length === 0
-      ) {
+      if (latestOrder.status === "created" && attempts.length === 0) {
         return {
           status: "unpaid",
         };
@@ -220,9 +168,7 @@ export class CoursePaymentInvestigationService {
       if (
         latestOrder.status === "attempted" &&
         attempts.length > 0 &&
-        attempts.every((attempt) =>
-          this.isFailedAttempt(attempt),
-        )
+        attempts.every((attempt) => this.isFailedAttempt(attempt))
       ) {
         return {
           status: "unpaid",
@@ -237,8 +183,7 @@ export class CoursePaymentInvestigationService {
     return {
       status: "unresolved",
 
-      reason:
-        "An existing Razorpay payment requires reconciliation",
+      reason: "An existing Razorpay payment requires reconciliation",
     };
   }
 
@@ -270,8 +215,7 @@ export class CoursePaymentInvestigationService {
     return (
       typeof attempt.id === "string" &&
       /^pay_[a-zA-Z0-9]+$/.test(attempt.id) &&
-      attempt.order_id ===
-        payment.razorpayOrderId &&
+      attempt.order_id === payment.razorpayOrderId &&
       attempt.amount === payment.amount &&
       attempt.currency === payment.currency
     );
@@ -281,16 +225,11 @@ export class CoursePaymentInvestigationService {
   // CHECK FAILED PAYMENT ATTEMPT
   // ============================================
 
-  private isFailedAttempt(
-    attempt: RazorpayReconciliationPayment,
-  ): boolean {
+  private isFailedAttempt(attempt: RazorpayReconciliationPayment): boolean {
     return (
       attempt.status === "failed" &&
       attempt.captured === false &&
-      (
-        attempt.amountRefunded === 0 ||
-        attempt.amountRefunded === null
-      ) &&
+      (attempt.amountRefunded === 0 || attempt.amountRefunded === null) &&
       attempt.refundStatus === null
     );
   }

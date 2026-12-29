@@ -12,9 +12,7 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class GetMyLiveSessionBookingDetailsUseCase
-  implements IGetMyLiveSessionBookingDetailsUseCase
-{
+export class GetMyLiveSessionBookingDetailsUseCase implements IGetMyLiveSessionBookingDetailsUseCase {
   constructor(
     private readonly _bookingRepository: ILiveSessionBookingRepository,
 
@@ -40,19 +38,13 @@ export class GetMyLiveSessionBookingDetailsUseCase
     // FIND BOOKING
     // ============================================
 
-    const booking =
-      await this._bookingRepository.findById(
-        bookingId.toLowerCase(),
-      );
+    const booking = await this._bookingRepository.findById(bookingId.toLowerCase());
 
     // ============================================
     // VALIDATE BOOKING OWNERSHIP
     // ============================================
 
-    if (
-      !booking ||
-      booking.userId !== userId.toLowerCase()
-    ) {
+    if (!booking || booking.userId !== userId.toLowerCase()) {
       throw new AppError(
         "Live session booking not found",
 

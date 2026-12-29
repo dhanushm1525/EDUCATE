@@ -7,8 +7,7 @@ import {
 // USE CASE INPUT
 // ============================================
 
-export interface RequestLiveSessionEarningsReleaseInput
-  extends LiveSessionEarningsReleaseRequestDTO {
+export interface RequestLiveSessionEarningsReleaseInput extends LiveSessionEarningsReleaseRequestDTO {
   liveSessionId: string;
 
   teacherId: string;

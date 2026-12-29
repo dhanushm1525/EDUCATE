@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IApproveAdminLiveSessionSettlementUseCase } from "../../../application/interfaces/liveSession/IApproveAdminLiveSessionSettlementUseCase";
 
 import {
-    adminLiveSessionSettlementParamsSchema,
-    approveAdminLiveSessionSettlementBodySchema,
+  adminLiveSessionSettlementParamsSchema,
+  approveAdminLiveSessionSettlementBodySchema,
 } from "../../../shared/schema/liveSession/adminLiveSessionSettlementReviewSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -16,90 +12,82 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class ApproveAdminLiveSessionSettlementController {
-    constructor(
-        private readonly _approveAdminLiveSessionSettlementUseCase:
-            IApproveAdminLiveSessionSettlementUseCase,
-    ) { }
+  constructor(
+    private readonly _approveAdminLiveSessionSettlementUseCase: IApproveAdminLiveSessionSettlementUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ========================================
-            // VALIDATE AUTHENTICATED USER
-            // ========================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ========================================
+      // VALIDATE AUTHENTICATED USER
+      // ========================================
 
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
+      if (!req.user) {
+        throw new AppError(
+          "Unauthorized",
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ========================================
-            // VALIDATE LIVE SESSION ID
-            // ========================================
+      // ========================================
+      // VALIDATE LIVE SESSION ID
+      // ========================================
 
-            const { liveSessionId } =
-                adminLiveSessionSettlementParamsSchema.parse(
-                    req.params,
-                );
+      const { liveSessionId } = adminLiveSessionSettlementParamsSchema.parse(req.params);
 
-            // ========================================
-            // VALIDATE REQUEST BODY
-            // ========================================
+      // ========================================
+      // VALIDATE REQUEST BODY
+      // ========================================
 
-            const dto =
-                approveAdminLiveSessionSettlementBodySchema.parse(
-                    req.body,
-                );
+      const dto = approveAdminLiveSessionSettlementBodySchema.parse(req.body);
 
-            // ========================================
-            // EXECUTE SETTLEMENT APPROVAL
-            // ========================================
+      // ========================================
+      // EXECUTE SETTLEMENT APPROVAL
+      // ========================================
 
-            const result =
-                await this._approveAdminLiveSessionSettlementUseCase.execute(
-                    liveSessionId,
+      const result = await this._approveAdminLiveSessionSettlementUseCase.execute(
+        liveSessionId,
 
-                    req.user.userId,
+        req.user.userId,
 
-                    dto,
-                );
+        dto,
+      );
 
-            // ========================================
-            // DETERMINE RESPONSE MESSAGE
-            // ========================================
+      // ========================================
+      // DETERMINE RESPONSE MESSAGE
+      // ========================================
 
-            const message =
-                result.outcome === "already_approved"
-                    ? "Live session settlement already approved"
-                    : "Live session settlement approved successfully";
+      const message =
+        result.outcome === "already_approved"
+          ? "Live session settlement already approved"
+          : "Live session settlement approved successfully";
 
-            // ========================================
-            // RETURN RESPONSE
-            // ========================================
+      // ========================================
+      // RETURN RESPONSE
+      // ========================================
 
-            res.setHeader(
-                "Cache-Control",
+      res.setHeader(
+        "Cache-Control",
 
-                "no-store",
-            );
+        "no-store",
+      );
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message,
+        message,
 
-                data: result,
-            });
-        } catch (error) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

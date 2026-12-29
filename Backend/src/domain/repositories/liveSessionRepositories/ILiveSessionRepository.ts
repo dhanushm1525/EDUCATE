@@ -76,9 +76,7 @@ export interface ILiveSessionRepository {
 
   findById(liveSessionId: string): Promise<LiveSession | null>;
 
-  findByIds(
-    liveSessionIds: string[],
-  ): Promise<LiveSession[]>;
+  findByIds(liveSessionIds: string[]): Promise<LiveSession[]>;
 
   findByTeacherId(teacherId: string, query: LiveSessionListQuery): Promise<LiveSessionListResult>;
 

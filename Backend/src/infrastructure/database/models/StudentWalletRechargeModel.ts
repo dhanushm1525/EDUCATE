@@ -1,9 +1,4 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 import { StudentWalletRechargeStatus } from "../../../shared/enums/StudentWalletRechargeStatus";
 
@@ -11,360 +6,347 @@ import { StudentWalletRechargeStatus } from "../../../shared/enums/StudentWallet
 // STUDENT WALLET RECHARGE DOCUMENT
 // ============================================
 
-export interface StudentWalletRechargeDocument
-    extends Document {
-    userId: Types.ObjectId;
+export interface StudentWalletRechargeDocument extends Document {
+  userId: Types.ObjectId;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    status: StudentWalletRechargeStatus;
+  status: StudentWalletRechargeStatus;
 
-    requestId: string;
+  requestId: string;
 
-    receipt: string;
+  receipt: string;
 
-    razorpayOrderId?: string;
+  razorpayOrderId?: string;
 
-    razorpayPaymentId?: string;
+  razorpayPaymentId?: string;
 
-    walletTransactionId?: Types.ObjectId;
+  walletTransactionId?: Types.ObjectId;
 
-    gatewayRequestStartedAt?: Date;
+  gatewayRequestStartedAt?: Date;
 
-    orderCreatedAt?: Date;
+  orderCreatedAt?: Date;
 
-    creditedAt?: Date;
+  creditedAt?: Date;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    // ============================================
-    // AUTOMATIC RECOVERY STATE
-    // ============================================
+  // ============================================
+  // AUTOMATIC RECOVERY STATE
+  // ============================================
 
-    recoveryAttemptCount?: number;
+  recoveryAttemptCount?: number;
 
-    recoveryLastAttemptAt?: Date;
+  recoveryLastAttemptAt?: Date;
 
-    recoveryRetryAfter?: Date;
+  recoveryRetryAfter?: Date;
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
 // ============================================
 // STUDENT WALLET RECHARGE SCHEMA
 // ============================================
 
-const studentWalletRechargeSchema =
-    new Schema<StudentWalletRechargeDocument>(
-        {
-            // ============================================
-            // RECHARGE OWNER
-            // ============================================
+const studentWalletRechargeSchema = new Schema<StudentWalletRechargeDocument>(
+  {
+    // ============================================
+    // RECHARGE OWNER
+    // ============================================
 
-            userId: {
-                type: Schema.Types.ObjectId,
+    userId: {
+      type: Schema.Types.ObjectId,
 
-                ref: "User",
+      ref: "User",
 
-                required: true,
+      required: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // RECHARGE FINANCIAL DETAILS
-            // ============================================
+    // ============================================
+    // RECHARGE FINANCIAL DETAILS
+    // ============================================
 
-            amount: {
-                type: Number,
+    amount: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                min: 100,
+      min: 100,
 
-                validate: Number.isSafeInteger,
+      validate: Number.isSafeInteger,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            currency: {
-                type: String,
+    currency: {
+      type: String,
 
-                enum: ["INR"],
+      enum: ["INR"],
 
-                required: true,
+      required: true,
 
-                default: "INR",
+      default: "INR",
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // RECHARGE STATUS
-            // ============================================
+    // ============================================
+    // RECHARGE STATUS
+    // ============================================
 
-            status: {
-                type: String,
+    status: {
+      type: String,
 
-                enum: Object.values(
-                    StudentWalletRechargeStatus,
-                ),
+      enum: Object.values(StudentWalletRechargeStatus),
 
-                required: true,
+      required: true,
 
-                default:
-                    StudentWalletRechargeStatus.INITIATED,
-            },
+      default: StudentWalletRechargeStatus.INITIATED,
+    },
 
-            // ============================================
-            // IDEMPOTENCY REQUEST ID
-            // ============================================
+    // ============================================
+    // IDEMPOTENCY REQUEST ID
+    // ============================================
 
-            requestId: {
-                type: String,
+    requestId: {
+      type: String,
 
-                required: true,
+      required: true,
 
-                trim: true,
+      trim: true,
 
-                lowercase: true,
+      lowercase: true,
 
-                immutable: true,
+      immutable: true,
 
-                match:
-                    /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i,
-            },
+      match: /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i,
+    },
 
-            // ============================================
-            // UNIQUE RAZORPAY RECEIPT
-            // ============================================
+    // ============================================
+    // UNIQUE RAZORPAY RECEIPT
+    // ============================================
 
-            receipt: {
-                type: String,
+    receipt: {
+      type: String,
 
-                required: true,
+      required: true,
 
-                unique: true,
+      unique: true,
 
-                trim: true,
+      trim: true,
 
-                maxlength: 40,
+      maxlength: 40,
 
-                immutable: true,
+      immutable: true,
 
-                match: /^sw_[a-f\d]{24}$/,
-            },
+      match: /^sw_[a-f\d]{24}$/,
+    },
 
-            // ============================================
-            // RAZORPAY ORDER REFERENCE
-            // ============================================
+    // ============================================
+    // RAZORPAY ORDER REFERENCE
+    // ============================================
 
-            razorpayOrderId: {
-                type: String,
+    razorpayOrderId: {
+      type: String,
 
-                trim: true,
+      trim: true,
 
-                minlength: 1,
+      minlength: 1,
 
-                maxlength: 200,
+      maxlength: 200,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            // ============================================
-            // RAZORPAY PAYMENT REFERENCE
-            // ============================================
+    // ============================================
+    // RAZORPAY PAYMENT REFERENCE
+    // ============================================
 
-            razorpayPaymentId: {
-                type: String,
+    razorpayPaymentId: {
+      type: String,
 
-                trim: true,
+      trim: true,
 
-                minlength: 1,
+      minlength: 1,
 
-                maxlength: 200,
+      maxlength: 200,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            // ============================================
-            // WALLET TRANSACTION REFERENCE
-            // ============================================
+    // ============================================
+    // WALLET TRANSACTION REFERENCE
+    // ============================================
 
-            walletTransactionId: {
-                type: Schema.Types.ObjectId,
+    walletTransactionId: {
+      type: Schema.Types.ObjectId,
 
-                ref: "StudentWalletTransaction",
+      ref: "StudentWalletTransaction",
 
-                required: false,
-            },
+      required: false,
+    },
 
-            // ============================================
-            // RECHARGE LIFECYCLE TIMESTAMPS
-            // ============================================
+    // ============================================
+    // RECHARGE LIFECYCLE TIMESTAMPS
+    // ============================================
 
-            gatewayRequestStartedAt: {
-                type: Date,
+    gatewayRequestStartedAt: {
+      type: Date,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            orderCreatedAt: {
-                type: Date,
+    orderCreatedAt: {
+      type: Date,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            creditedAt: {
-                type: Date,
+    creditedAt: {
+      type: Date,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            // ============================================
-            // FAILURE AND RECONCILIATION REASON
-            // ============================================
+    // ============================================
+    // FAILURE AND RECONCILIATION REASON
+    // ============================================
 
-            failureReason: {
-                type: String,
+    failureReason: {
+      type: String,
 
-                trim: true,
+      trim: true,
 
-                maxlength: 500,
+      maxlength: 500,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            // ============================================
-            // AUTOMATIC RECOVERY STATE
-            // ============================================
+    // ============================================
+    // AUTOMATIC RECOVERY STATE
+    // ============================================
 
-            recoveryAttemptCount: {
-                type: Number,
+    recoveryAttemptCount: {
+      type: Number,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: {
-                    validator: (value: number): boolean =>
-                        Number.isSafeInteger(value),
+      validate: {
+        validator: (value: number): boolean => Number.isSafeInteger(value),
 
-                    message:
-                        "Recharge recovery attempt count must be a safe integer",
-                },
-            },
+        message: "Recharge recovery attempt count must be a safe integer",
+      },
+    },
 
-            recoveryLastAttemptAt: {
-                type: Date,
+    recoveryLastAttemptAt: {
+      type: Date,
 
-                required: false,
-            },
+      required: false,
+    },
 
-            recoveryRetryAfter: {
-                type: Date,
+    recoveryRetryAfter: {
+      type: Date,
 
-                required: false,
-            },
-        },
-        {
-            timestamps: true,
-        },
-    );
+      required: false,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
 
 // ============================================
 // VALIDATE RECHARGE LIFECYCLE CONSISTENCY
 // ============================================
 
 studentWalletRechargeSchema.pre(
-    "validate",
+  "validate",
 
-    function () {
-        const requiresOrder =
-            this.status ===
-            StudentWalletRechargeStatus.ORDER_CREATED ||
-            this.status ===
-            StudentWalletRechargeStatus.CREDITED;
+  function () {
+    const requiresOrder =
+      this.status === StudentWalletRechargeStatus.ORDER_CREATED ||
+      this.status === StudentWalletRechargeStatus.CREDITED;
 
-        // ============================================
-        // VALIDATE ORDER REFERENCES
-        // ============================================
+    // ============================================
+    // VALIDATE ORDER REFERENCES
+    // ============================================
 
-        if (requiresOrder) {
-            if (!this.razorpayOrderId) {
-                this.invalidate(
-                    "razorpayOrderId",
+    if (requiresOrder) {
+      if (!this.razorpayOrderId) {
+        this.invalidate(
+          "razorpayOrderId",
 
-                    "Razorpay order ID is required for this recharge status",
-                );
-            }
+          "Razorpay order ID is required for this recharge status",
+        );
+      }
 
-            if (!this.orderCreatedAt) {
-                this.invalidate(
-                    "orderCreatedAt",
+      if (!this.orderCreatedAt) {
+        this.invalidate(
+          "orderCreatedAt",
 
-                    "Order creation timestamp is required",
-                );
-            }
-        }
+          "Order creation timestamp is required",
+        );
+      }
+    }
 
-        // ============================================
-        // VALIDATE CREDITED RECHARGE
-        // ============================================
+    // ============================================
+    // VALIDATE CREDITED RECHARGE
+    // ============================================
 
-        if (
-            this.status ===
-            StudentWalletRechargeStatus.CREDITED
-        ) {
-            if (!this.razorpayPaymentId) {
-                this.invalidate(
-                    "razorpayPaymentId",
+    if (this.status === StudentWalletRechargeStatus.CREDITED) {
+      if (!this.razorpayPaymentId) {
+        this.invalidate(
+          "razorpayPaymentId",
 
-                    "Credited recharge requires a Razorpay payment ID",
-                );
-            }
+          "Credited recharge requires a Razorpay payment ID",
+        );
+      }
 
-            if (!this.walletTransactionId) {
-                this.invalidate(
-                    "walletTransactionId",
+      if (!this.walletTransactionId) {
+        this.invalidate(
+          "walletTransactionId",
 
-                    "Credited recharge requires a wallet transaction",
-                );
-            }
+          "Credited recharge requires a wallet transaction",
+        );
+      }
 
-            if (!this.creditedAt) {
-                this.invalidate(
-                    "creditedAt",
+      if (!this.creditedAt) {
+        this.invalidate(
+          "creditedAt",
 
-                    "Credited recharge requires a credit timestamp",
-                );
-            }
-        } else {
-            // ============================================
-            // PREVENT CREDIT REFERENCES IN OTHER STATES
-            // ============================================
+          "Credited recharge requires a credit timestamp",
+        );
+      }
+    } else {
+      // ============================================
+      // PREVENT CREDIT REFERENCES IN OTHER STATES
+      // ============================================
 
-            if (this.walletTransactionId) {
-                this.invalidate(
-                    "walletTransactionId",
+      if (this.walletTransactionId) {
+        this.invalidate(
+          "walletTransactionId",
 
-                    "Only credited recharges can reference a wallet transaction",
-                );
-            }
+          "Only credited recharges can reference a wallet transaction",
+        );
+      }
 
-            if (this.creditedAt) {
-                this.invalidate(
-                    "creditedAt",
+      if (this.creditedAt) {
+        this.invalidate(
+          "creditedAt",
 
-                    "Only credited recharges can have a credit timestamp",
-                );
-            }
-        }
-    },
+          "Only credited recharges can have a credit timestamp",
+        );
+      }
+    }
+  },
 );
 
 // ============================================
@@ -372,14 +354,14 @@ studentWalletRechargeSchema.pre(
 // ============================================
 
 studentWalletRechargeSchema.index(
-    {
-        userId: 1,
+  {
+    userId: 1,
 
-        requestId: 1,
-    },
-    {
-        unique: true,
-    },
+    requestId: 1,
+  },
+  {
+    unique: true,
+  },
 );
 
 // ============================================
@@ -387,18 +369,18 @@ studentWalletRechargeSchema.index(
 // ============================================
 
 studentWalletRechargeSchema.index(
-    {
-        razorpayOrderId: 1,
-    },
-    {
-        unique: true,
+  {
+    razorpayOrderId: 1,
+  },
+  {
+    unique: true,
 
-        partialFilterExpression: {
-            razorpayOrderId: {
-                $type: "string",
-            },
-        },
+    partialFilterExpression: {
+      razorpayOrderId: {
+        $type: "string",
+      },
     },
+  },
 );
 
 // ============================================
@@ -406,18 +388,18 @@ studentWalletRechargeSchema.index(
 // ============================================
 
 studentWalletRechargeSchema.index(
-    {
-        razorpayPaymentId: 1,
-    },
-    {
-        unique: true,
+  {
+    razorpayPaymentId: 1,
+  },
+  {
+    unique: true,
 
-        partialFilterExpression: {
-            razorpayPaymentId: {
-                $type: "string",
-            },
-        },
+    partialFilterExpression: {
+      razorpayPaymentId: {
+        $type: "string",
+      },
     },
+  },
 );
 
 // ============================================
@@ -425,18 +407,18 @@ studentWalletRechargeSchema.index(
 // ============================================
 
 studentWalletRechargeSchema.index(
-    {
-        walletTransactionId: 1,
-    },
-    {
-        unique: true,
+  {
+    walletTransactionId: 1,
+  },
+  {
+    unique: true,
 
-        partialFilterExpression: {
-            walletTransactionId: {
-                $type: "objectId",
-            },
-        },
+    partialFilterExpression: {
+      walletTransactionId: {
+        $type: "objectId",
+      },
     },
+  },
 );
 
 // ============================================
@@ -444,11 +426,11 @@ studentWalletRechargeSchema.index(
 // ============================================
 
 studentWalletRechargeSchema.index({
-    userId: 1,
+  userId: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 
-    _id: -1,
+  _id: -1,
 });
 
 // ============================================
@@ -456,11 +438,11 @@ studentWalletRechargeSchema.index({
 // ============================================
 
 studentWalletRechargeSchema.index({
-    status: 1,
+  status: 1,
 
-    gatewayRequestStartedAt: 1,
+  gatewayRequestStartedAt: 1,
 
-    _id: 1,
+  _id: 1,
 });
 
 // ============================================
@@ -468,20 +450,19 @@ studentWalletRechargeSchema.index({
 // ============================================
 
 studentWalletRechargeSchema.index({
-    status: 1,
+  status: 1,
 
-    recoveryRetryAfter: 1,
+  recoveryRetryAfter: 1,
 
-    _id: 1,
+  _id: 1,
 });
 
 // ============================================
 // EXPORT STUDENT WALLET RECHARGE MODEL
 // ============================================
 
-export const StudentWalletRechargeModel =
-    model<StudentWalletRechargeDocument>(
-        "StudentWalletRecharge",
+export const StudentWalletRechargeModel = model<StudentWalletRechargeDocument>(
+  "StudentWalletRecharge",
 
-        studentWalletRechargeSchema,
-    );
+  studentWalletRechargeSchema,
+);

@@ -3,71 +3,67 @@ import { StudentWalletTransaction } from "../../domain/entities/StudentWalletTra
 import { StudentWalletTransactionDocument } from "../database/models/StudentWalletTransactionModel";
 
 export class StudentWalletTransactionPersistenceMapper {
-    // ============================================
-    // MONGODB DOCUMENT TO DOMAIN ENTITY
-    // ============================================
+  // ============================================
+  // MONGODB DOCUMENT TO DOMAIN ENTITY
+  // ============================================
 
-    static toDomain(
-        document: StudentWalletTransactionDocument,
-    ): StudentWalletTransaction {
-        return {
-            transactionId: document._id.toString(),
+  static toDomain(document: StudentWalletTransactionDocument): StudentWalletTransaction {
+    return {
+      transactionId: document._id.toString(),
 
-            walletId: document.walletId.toString(),
+      walletId: document.walletId.toString(),
 
-            userId: document.userId.toString(),
+      userId: document.userId.toString(),
 
-            type: document.type,
+      type: document.type,
 
-            amount: document.amount,
+      amount: document.amount,
 
-            balanceChange: document.balanceChange,
+      balanceChange: document.balanceChange,
 
-            balanceBefore: document.balanceBefore,
+      balanceBefore: document.balanceBefore,
 
-            balanceAfter: document.balanceAfter,
+      balanceAfter: document.balanceAfter,
 
-            referenceId: document.referenceId,
+      referenceId: document.referenceId,
 
-            idempotencyKey: document.idempotencyKey,
+      idempotencyKey: document.idempotencyKey,
 
-            description: document.description,
+      description: document.description,
 
-            currency: document.currency,
+      currency: document.currency,
 
-            createdAt: document.createdAt,
-        };
-    }
+      createdAt: document.createdAt,
+    };
+  }
 
-    // ============================================
-    // DOMAIN ENTITY TO PERSISTENCE DATA
-    // ============================================
+  // ============================================
+  // DOMAIN ENTITY TO PERSISTENCE DATA
+  // ============================================
 
-    static toPersistence(
-        transaction: StudentWalletTransaction,
-    ) {
-        return {
-            walletId: transaction.walletId,
+  static toPersistence(transaction: StudentWalletTransaction) {
+    return {
+      walletId: transaction.walletId,
 
-            userId: transaction.userId,
+      userId: transaction.userId,
 
-            type: transaction.type,
+      type: transaction.type,
 
-            amount: transaction.amount,
+      amount: transaction.amount,
 
-            balanceChange: transaction.balanceChange,
+      balanceChange: transaction.balanceChange,
 
-            balanceBefore: transaction.balanceBefore,
+      balanceBefore: transaction.balanceBefore,
 
-            balanceAfter: transaction.balanceAfter,
+      balanceAfter: transaction.balanceAfter,
 
-            referenceId: transaction.referenceId,
+      referenceId: transaction.referenceId,
 
-            idempotencyKey: transaction.idempotencyKey,
+      idempotencyKey: transaction.idempotencyKey,
 
-            description: transaction.description,
+      description: transaction.description,
 
-            currency: transaction.currency,
-        };
-    }
+      currency: transaction.currency,
+    };
+  }
 }

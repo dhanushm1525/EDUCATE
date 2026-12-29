@@ -57,5 +57,4 @@ export interface StudentWalletRechargeCreditedDTO {
 // ============================================
 
 export type StudentWalletRechargeOrderResponseDTO =
-  | StudentWalletRechargeCheckoutDTO
-  | StudentWalletRechargeCreditedDTO;
+  StudentWalletRechargeCheckoutDTO | StudentWalletRechargeCreditedDTO;

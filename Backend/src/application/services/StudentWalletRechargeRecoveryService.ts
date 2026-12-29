@@ -16,11 +16,7 @@ import { StudentWalletRechargeStatus } from "../../shared/enums/StudentWalletRec
 // ============================================
 
 export type StudentWalletRechargeRecoveryResult =
-  | "credited"
-  | "already_credited"
-  | "awaiting_payment"
-  | "order_unresolved"
-  | "not_eligible";
+  "credited" | "already_credited" | "awaiting_payment" | "order_unresolved" | "not_eligible";
 
 export class StudentWalletRechargeRecoveryService {
   constructor(
@@ -35,33 +31,22 @@ export class StudentWalletRechargeRecoveryService {
   // RECOVER STUDENT WALLET RECHARGE
   // ============================================
 
-  async recover(
-    rechargeId: string,
-  ): Promise<StudentWalletRechargeRecoveryResult> {
+  async recover(rechargeId: string): Promise<StudentWalletRechargeRecoveryResult> {
     // ============================================
     // FIND LATEST RECHARGE STATE
     // ============================================
 
-    let recharge =
-      await this._rechargeRepository.findById(
-        rechargeId,
-      );
+    let recharge = await this._rechargeRepository.findById(rechargeId);
 
     if (!recharge) {
       return "not_eligible";
     }
 
-    if (
-      recharge.status ===
-      StudentWalletRechargeStatus.CREDITED
-    ) {
+    if (recharge.status === StudentWalletRechargeStatus.CREDITED) {
       return "already_credited";
     }
 
-    if (
-      recharge.status ===
-      StudentWalletRechargeStatus.FAILED
-    ) {
+    if (recharge.status === StudentWalletRechargeStatus.FAILED) {
       return "not_eligible";
     }
 
@@ -71,14 +56,8 @@ export class StudentWalletRechargeRecoveryService {
       return "not_eligible";
     }
 
-    if (
-      !recharge.rechargeId ||
-      recharge.receipt !==
-        `sw_${recharge.rechargeId}`
-    ) {
-      throw new Error(
-        "Invalid recharge recovery reference",
-      );
+    if (!recharge.rechargeId || recharge.receipt !== `sw_${recharge.rechargeId}`) {
+      throw new Error("Invalid recharge recovery reference");
     }
 
     // ============================================
@@ -86,22 +65,16 @@ export class StudentWalletRechargeRecoveryService {
     // ============================================
 
     if (!recharge.razorpayOrderId) {
-      const searchResult =
-        await this._paymentReconciliationGateway.findOrdersByReceipt(
-          recharge.receipt,
-        );
+      const searchResult = await this._paymentReconciliationGateway.findOrdersByReceipt(
+        recharge.receipt,
+      );
 
       // ============================================
       // PREVENT UNSAFE ORDER RECOVERY
       // ============================================
 
-      if (
-        searchResult.potentiallyTruncated ||
-        searchResult.orders.length > 1
-      ) {
-        throw new Error(
-          "Multiple or incomplete recharge order results require manual review",
-        );
+      if (searchResult.potentiallyTruncated || searchResult.orders.length > 1) {
+        throw new Error("Multiple or incomplete recharge order results require manual review");
       }
 
       if (searchResult.orders.length === 0) {
@@ -116,8 +89,7 @@ export class StudentWalletRechargeRecoveryService {
         return "order_unresolved";
       }
 
-      const recoveredOrder =
-        searchResult.orders[0];
+      const recoveredOrder = searchResult.orders[0];
 
       // ============================================
       // VALIDATE RECOVERED ORDER
@@ -133,44 +105,29 @@ export class StudentWalletRechargeRecoveryService {
       // SAVE RECOVERED ORDER
       // ============================================
 
-      const updatedRecharge =
-        await this._rechargeRepository.markOrderCreated(
-          rechargeId,
+      const updatedRecharge = await this._rechargeRepository.markOrderCreated(
+        rechargeId,
 
-          recoveredOrder.id,
+        recoveredOrder.id,
 
-          new Date(),
-        );
+        new Date(),
+      );
 
       // ============================================
       // HANDLE CONCURRENT RECOVERY OR VERIFICATION
       // ============================================
 
-      recharge =
-        updatedRecharge ??
-        (await this._rechargeRepository.findById(
-          rechargeId,
-        ));
+      recharge = updatedRecharge ?? (await this._rechargeRepository.findById(rechargeId));
 
       if (!recharge) {
-        throw new Error(
-          "Recharge disappeared during recovery",
-        );
+        throw new Error("Recharge disappeared during recovery");
       }
 
-      if (
-        recharge.razorpayOrderId !==
-        recoveredOrder.id
-      ) {
-        throw new Error(
-          "Recovered order does not match persisted recharge",
-        );
+      if (recharge.razorpayOrderId !== recoveredOrder.id) {
+        throw new Error("Recovered order does not match persisted recharge");
       }
 
-      if (
-        recharge.status ===
-        StudentWalletRechargeStatus.CREDITED
-      ) {
+      if (recharge.status === StudentWalletRechargeStatus.CREDITED) {
         return "already_credited";
       }
     }
@@ -179,24 +136,17 @@ export class StudentWalletRechargeRecoveryService {
     // VALIDATE RECHARGE PAYMENT STATE
     // ============================================
 
-    StudentWalletRechargePolicy.validatePaymentState(
-      recharge,
-    );
+    StudentWalletRechargePolicy.validatePaymentState(recharge);
 
     if (!recharge.razorpayOrderId) {
-      throw new Error(
-        "Recharge recovery requires a Razorpay order ID",
-      );
+      throw new Error("Recharge recovery requires a Razorpay order ID");
     }
 
     // ============================================
     // FETCH CURRENT RAZORPAY ORDER
     // ============================================
 
-    const order =
-      await this._paymentReconciliationGateway.fetchOrder(
-        recharge.razorpayOrderId,
-      );
+    const order = await this._paymentReconciliationGateway.fetchOrder(recharge.razorpayOrderId);
 
     StudentWalletRechargePolicy.validateOrder(
       recharge,
@@ -208,15 +158,10 @@ export class StudentWalletRechargeRecoveryService {
     // FETCH PAYMENTS ASSOCIATED WITH ORDER
     // ============================================
 
-    const payments =
-      await this._paymentReconciliationGateway.fetchOrderPayments(
-        order.id,
-      );
+    const payments = await this._paymentReconciliationGateway.fetchOrderPayments(order.id);
 
     const capturedPayments = payments.filter(
-      (payment) =>
-        payment.captured ||
-        payment.status === "captured",
+      (payment) => payment.captured || payment.status === "captured",
     );
 
     // ============================================
@@ -224,8 +169,7 @@ export class StudentWalletRechargeRecoveryService {
     // ============================================
 
     if (
-      (order.status === "created" ||
-        order.status === "attempted") &&
+      (order.status === "created" || order.status === "attempted") &&
       order.amountPaid === 0 &&
       order.amountDue === recharge.amount &&
       capturedPayments.length === 0
@@ -237,14 +181,8 @@ export class StudentWalletRechargeRecoveryService {
     // VALIDATE PAID ORDER
     // ============================================
 
-    if (
-      order.status !== "paid" ||
-      order.amountPaid !== recharge.amount ||
-      order.amountDue !== 0
-    ) {
-      throw new Error(
-        "Recharge order has an inconsistent payment state",
-      );
+    if (order.status !== "paid" || order.amountPaid !== recharge.amount || order.amountDue !== 0) {
+      throw new Error("Recharge order has an inconsistent payment state");
     }
 
     // ============================================
@@ -252,9 +190,7 @@ export class StudentWalletRechargeRecoveryService {
     // ============================================
 
     if (capturedPayments.length !== 1) {
-      throw new Error(
-        "Recharge requires exactly one captured payment",
-      );
+      throw new Error("Recharge requires exactly one captured payment");
     }
 
     const payment = capturedPayments[0];
@@ -263,44 +199,33 @@ export class StudentWalletRechargeRecoveryService {
     // VALIDATE PAYMENT CAPTURE
     // ============================================
 
-    if (
-      !payment.captured ||
-      payment.status !== "captured"
-    ) {
-      throw new Error(
-        "Recharge payment capture could not be confirmed",
-      );
+    if (!payment.captured || payment.status !== "captured") {
+      throw new Error("Recharge payment capture could not be confirmed");
     }
 
     // ============================================
     // PREVENT CREDITING REFUNDED PAYMENTS
     // ============================================
 
-    if (
-      payment.amountRefunded !== 0 ||
-      payment.refundStatus !== null
-    ) {
-      throw new Error(
-        "Recharge payment has refunded or unresolved funds",
-      );
+    if (payment.amountRefunded !== 0 || payment.refundStatus !== null) {
+      throw new Error("Recharge payment has refunded or unresolved funds");
     }
 
     // ============================================
     // PREPARE VERIFIED PAYMENT EVIDENCE
     // ============================================
 
-    const verifiedPayment: StudentWalletRechargeCreditPayment =
-      {
-        id: payment.id,
+    const verifiedPayment: StudentWalletRechargeCreditPayment = {
+      id: payment.id,
 
-        orderId: payment.order_id,
+      orderId: payment.order_id,
 
-        amount: payment.amount,
+      amount: payment.amount,
 
-        currency: payment.currency,
+      currency: payment.currency,
 
-        status: payment.status,
-      };
+      status: payment.status,
+    };
 
     // ============================================
     // VALIDATE PAYMENT EVIDENCE
@@ -316,17 +241,14 @@ export class StudentWalletRechargeRecoveryService {
     // RECOVER WALLET CREDIT
     // ============================================
 
-    const result =
-      await this._rechargeCreditTransaction.execute({
-        rechargeId,
+    const result = await this._rechargeCreditTransaction.execute({
+      rechargeId,
 
-        userId: recharge.userId,
+      userId: recharge.userId,
 
-        payment: verifiedPayment,
-      });
+      payment: verifiedPayment,
+    });
 
-    return result.alreadyCredited
-      ? "already_credited"
-      : "credited";
+    return result.alreadyCredited ? "already_credited" : "credited";
   }
 }

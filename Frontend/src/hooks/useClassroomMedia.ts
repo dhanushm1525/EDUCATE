@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type MediaDeviceKind = "audio" | "video";
 
-type MediaTracks = Record<
-    MediaDeviceKind,
-    MediaStreamTrack | null
->;
+type MediaTracks = Record<MediaDeviceKind, MediaStreamTrack | null>;
 
 type PendingDevices = Record<MediaDeviceKind, boolean>;
 
@@ -14,34 +11,25 @@ type PendingDevices = Record<MediaDeviceKind, boolean>;
 // ============================================
 
 const MEDIA_ERROR_MESSAGES: Record<string, string> = {
-    NotAllowedError:
-        "Permission denied. Allow access in your browser settings.",
+  NotAllowedError: "Permission denied. Allow access in your browser settings.",
 
-    NotFoundError:
-        "The requested media device was not found.",
+  NotFoundError: "The requested media device was not found.",
 
-    NotReadableError:
-        "The device is unavailable or may be used by another application.",
+  NotReadableError: "The device is unavailable or may be used by another application.",
 
-    OverconstrainedError:
-        "The device does not support the requested configuration.",
+  OverconstrainedError: "The device does not support the requested configuration.",
 
-    AbortError:
-        "The media device could not be started.",
+  AbortError: "The media device could not be started.",
 
-    SecurityError:
-        "Media access has been blocked by the browser.",
+  SecurityError: "Media access has been blocked by the browser.",
 };
 
 function getMediaErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
-        return (
-            MEDIA_ERROR_MESSAGES[error.name] ??
-            error.message
-        );
-    }
+  if (error instanceof Error) {
+    return MEDIA_ERROR_MESSAGES[error.name] ?? error.message;
+  }
 
-    return "Unable to access the media device.";
+  return "Unable to access the media device.";
 }
 
 // ============================================
@@ -49,323 +37,264 @@ function getMediaErrorMessage(error: unknown): string {
 // ============================================
 
 export function useClassroomMedia() {
-    const tracksRef = useRef<MediaTracks>({
-        audio: null,
+  const tracksRef = useRef<MediaTracks>({
+    audio: null,
 
-        video: null,
+    video: null,
+  });
+
+  const pendingRef = useRef<PendingDevices>({
+    audio: false,
+
+    video: false,
+  });
+
+  const lifecycleRef = useRef(0);
+
+  const [stream, setStream] = useState<MediaStream | null>(null);
+
+  const [pendingDevices, setPendingDevices] = useState<PendingDevices>({
+    audio: false,
+
+    video: false,
+  });
+
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // ============================================
+  // DERIVED MEDIA STATE
+  // ============================================
+
+  const isCameraEnabled =
+    stream?.getVideoTracks().some((track) => track.readyState === "live") ?? false;
+
+  const isMicrophoneEnabled =
+    stream?.getAudioTracks().some((track) => track.readyState === "live") ?? false;
+
+  // ============================================
+  // SYNCHRONIZE LOCAL MEDIA STREAM
+  // ============================================
+
+  const synchronizeStream = (): void => {
+    const tracks = Object.values(tracksRef.current).filter(
+      (track): track is MediaStreamTrack => track !== null && track.readyState === "live",
+    );
+
+    setStream(tracks.length > 0 ? new MediaStream(tracks) : null);
+  };
+
+  // ============================================
+  // STOP MEDIA DEVICE
+  // ============================================
+
+  const stopDevice = (kind: MediaDeviceKind): void => {
+    const track = tracksRef.current[kind];
+
+    if (!track) {
+      return;
+    }
+
+    track.onended = null;
+
+    track.stop();
+
+    tracksRef.current[kind] = null;
+
+    synchronizeStream();
+  };
+
+  // ============================================
+  // START MEDIA DEVICE
+  // ============================================
+
+  const startDevice = async (kind: MediaDeviceKind): Promise<void> => {
+    if (pendingRef.current[kind] || tracksRef.current[kind]?.readyState === "live") {
+      return;
+    }
+
+    setErrorMessage(null);
+
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMessage("Camera and microphone access requires HTTPS or localhost.");
+
+      return;
+    }
+
+    const lifecycle = lifecycleRef.current;
+
+    pendingRef.current[kind] = true;
+
+    setPendingDevices({
+      ...pendingRef.current,
     });
 
-    const pendingRef = useRef<PendingDevices>({
-        audio: false,
+    let acquiredStream: MediaStream | null = null;
 
-        video: false,
-    });
+    try {
+      // Request only the selected media device.
 
-    const lifecycleRef = useRef(0);
+      acquiredStream = await navigator.mediaDevices.getUserMedia({
+        video: kind === "video",
 
-    const [stream, setStream] =
-        useState<MediaStream | null>(null);
+        audio: kind === "audio",
+      });
 
-    const [pendingDevices, setPendingDevices] =
-        useState<PendingDevices>({
-            audio: false,
+      // ============================================
+      // CLASSROOM WAS LEFT DURING PERMISSION REQUEST
+      // ============================================
 
-            video: false,
-        });
+      if (lifecycle !== lifecycleRef.current) {
+        acquiredStream.getTracks().forEach((track) => track.stop());
 
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+        return;
+      }
 
-    // ============================================
-    // DERIVED MEDIA STATE
-    // ============================================
+      const track = acquiredStream
+        .getTracks()
+        .find((mediaTrack) => mediaTrack.kind === kind && mediaTrack.readyState === "live");
 
-    const isCameraEnabled =
-        stream
-            ?.getVideoTracks()
-            .some((track) => track.readyState === "live") ??
-        false;
+      if (!track) {
+        throw new Error("No active media track was returned.");
+      }
 
-    const isMicrophoneEnabled =
-        stream
-            ?.getAudioTracks()
-            .some((track) => track.readyState === "live") ??
-        false;
+      // Stop any unexpected additional tracks.
 
-    // ============================================
-    // SYNCHRONIZE LOCAL MEDIA STREAM
-    // ============================================
+      acquiredStream
+        .getTracks()
+        .filter((mediaTrack) => mediaTrack !== track)
+        .forEach((mediaTrack) => mediaTrack.stop());
 
-    const synchronizeStream = (): void => {
-        const tracks = Object.values(
-            tracksRef.current,
-        ).filter(
-            (track): track is MediaStreamTrack =>
-                track !== null &&
-                track.readyState === "live",
-        );
+      const previousTrack = tracksRef.current[kind];
 
-        setStream(
-            tracks.length > 0
-                ? new MediaStream(tracks)
-                : null,
-        );
-    };
+      if (previousTrack) {
+        previousTrack.onended = null;
 
-    // ============================================
-    // STOP MEDIA DEVICE
-    // ============================================
+        previousTrack.stop();
+      }
 
-    const stopDevice = (
-        kind: MediaDeviceKind,
-    ): void => {
-        const track = tracksRef.current[kind];
+      tracksRef.current[kind] = track;
 
-        if (!track) {
-            return;
+      // ============================================
+      // HANDLE DEVICE DISCONNECTION
+      // ============================================
+
+      track.onended = () => {
+        if (lifecycle !== lifecycleRef.current || tracksRef.current[kind] !== track) {
+          return;
         }
-
-        track.onended = null;
-
-        track.stop();
 
         tracksRef.current[kind] = null;
 
         synchronizeStream();
-    };
 
-    // ============================================
-    // START MEDIA DEVICE
-    // ============================================
+        setErrorMessage(
+          kind === "video" ? "Your camera was disconnected." : "Your microphone was disconnected.",
+        );
+      };
 
-    const startDevice = async (
-        kind: MediaDeviceKind,
-    ): Promise<void> => {
-        if (
-            pendingRef.current[kind] ||
-            tracksRef.current[kind]?.readyState === "live"
-        ) {
-            return;
-        }
+      synchronizeStream();
+    } catch (error: unknown) {
+      acquiredStream?.getTracks().forEach((track) => track.stop());
 
-        setErrorMessage(null);
-
-        if (
-            !window.isSecureContext ||
-            !navigator.mediaDevices?.getUserMedia
-        ) {
-            setErrorMessage(
-                "Camera and microphone access requires HTTPS or localhost.",
-            );
-
-            return;
-        }
-
-        const lifecycle = lifecycleRef.current;
-
-        pendingRef.current[kind] = true;
+      if (lifecycle === lifecycleRef.current) {
+        setErrorMessage(getMediaErrorMessage(error));
+      }
+    } finally {
+      if (lifecycle === lifecycleRef.current) {
+        pendingRef.current[kind] = false;
 
         setPendingDevices({
-            ...pendingRef.current,
+          ...pendingRef.current,
         });
+      }
+    }
+  };
 
-        let acquiredStream: MediaStream | null = null;
+  // ============================================
+  // TOGGLE CAMERA
+  // ============================================
 
-        try {
-            // Request only the selected media device.
+  const toggleCamera = async (): Promise<void> => {
+    if (pendingRef.current.video) {
+      return;
+    }
 
-            acquiredStream =
-                await navigator.mediaDevices.getUserMedia({
-                    video: kind === "video",
+    if (tracksRef.current.video?.readyState === "live") {
+      stopDevice("video");
 
-                    audio: kind === "audio",
-                });
+      return;
+    }
 
-            // ============================================
-            // CLASSROOM WAS LEFT DURING PERMISSION REQUEST
-            // ============================================
+    await startDevice("video");
+  };
 
-            if (lifecycle !== lifecycleRef.current) {
-                acquiredStream
-                    .getTracks()
-                    .forEach((track) => track.stop());
+  // ============================================
+  // TOGGLE MICROPHONE
+  // ============================================
 
-                return;
-            }
+  const toggleMicrophone = async (): Promise<void> => {
+    if (pendingRef.current.audio) {
+      return;
+    }
 
-            const track = acquiredStream
-                .getTracks()
-                .find(
-                    (mediaTrack) =>
-                        mediaTrack.kind === kind &&
-                        mediaTrack.readyState === "live",
-                );
+    if (tracksRef.current.audio?.readyState === "live") {
+      stopDevice("audio");
 
-            if (!track) {
-                throw new Error(
-                    "No active media track was returned.",
-                );
-            }
+      return;
+    }
 
-            // Stop any unexpected additional tracks.
+    await startDevice("audio");
+  };
 
-            acquiredStream
-                .getTracks()
-                .filter(
-                    (mediaTrack) => mediaTrack !== track,
-                )
-                .forEach(
-                    (mediaTrack) => mediaTrack.stop(),
-                );
+  // ============================================
+  // RELEASE MEDIA ON UNMOUNT
+  // ============================================
 
-            const previousTrack =
-                tracksRef.current[kind];
+  useEffect(() => {
+    return () => {
+      // Invalidate outstanding permission requests.
 
-            if (previousTrack) {
-                previousTrack.onended = null;
+      lifecycleRef.current += 1;
 
-                previousTrack.stop();
-            }
+      for (const track of Object.values(tracksRef.current)) {
+        if (track) {
+          track.onended = null;
 
-            tracksRef.current[kind] = track;
-
-            // ============================================
-            // HANDLE DEVICE DISCONNECTION
-            // ============================================
-
-            track.onended = () => {
-                if (
-                    lifecycle !== lifecycleRef.current ||
-                    tracksRef.current[kind] !== track
-                ) {
-                    return;
-                }
-
-                tracksRef.current[kind] = null;
-
-                synchronizeStream();
-
-                setErrorMessage(
-                    kind === "video"
-                        ? "Your camera was disconnected."
-                        : "Your microphone was disconnected.",
-                );
-            };
-
-            synchronizeStream();
-        } catch (error: unknown) {
-            acquiredStream
-                ?.getTracks()
-                .forEach((track) => track.stop());
-
-            if (lifecycle === lifecycleRef.current) {
-                setErrorMessage(
-                    getMediaErrorMessage(error),
-                );
-            }
-        } finally {
-            if (lifecycle === lifecycleRef.current) {
-                pendingRef.current[kind] = false;
-
-                setPendingDevices({
-                    ...pendingRef.current,
-                });
-            }
+          track.stop();
         }
+      }
+
+      tracksRef.current = {
+        audio: null,
+
+        video: null,
+      };
+
+      pendingRef.current = {
+        audio: false,
+
+        video: false,
+      };
     };
+  }, []);
 
-    // ============================================
-    // TOGGLE CAMERA
-    // ============================================
+  return {
+    stream,
 
-    const toggleCamera = async (): Promise<void> => {
-        if (pendingRef.current.video) {
-            return;
-        }
+    isCameraEnabled,
 
-        if (
-            tracksRef.current.video?.readyState === "live"
-        ) {
-            stopDevice("video");
+    isMicrophoneEnabled,
 
-            return;
-        }
+    isCameraLoading: pendingDevices.video,
 
-        await startDevice("video");
-    };
+    isMicrophoneLoading: pendingDevices.audio,
 
-    // ============================================
-    // TOGGLE MICROPHONE
-    // ============================================
+    errorMessage,
 
-    const toggleMicrophone =
-        async (): Promise<void> => {
-            if (pendingRef.current.audio) {
-                return;
-            }
+    toggleCamera,
 
-            if (
-                tracksRef.current.audio?.readyState === "live"
-            ) {
-                stopDevice("audio");
+    toggleMicrophone,
 
-                return;
-            }
-
-            await startDevice("audio");
-        };
-
-    // ============================================
-    // RELEASE MEDIA ON UNMOUNT
-    // ============================================
-
-    useEffect(() => {
-        return () => {
-            // Invalidate outstanding permission requests.
-
-            lifecycleRef.current += 1;
-
-            for (const track of Object.values(
-                tracksRef.current,
-            )) {
-                if (track) {
-                    track.onended = null;
-
-                    track.stop();
-                }
-            }
-
-            tracksRef.current = {
-                audio: null,
-
-                video: null,
-            };
-
-            pendingRef.current = {
-                audio: false,
-
-                video: false,
-            };
-        };
-    }, []);
-
-    return {
-        stream,
-
-        isCameraEnabled,
-
-        isMicrophoneEnabled,
-
-        isCameraLoading: pendingDevices.video,
-
-        isMicrophoneLoading: pendingDevices.audio,
-
-        errorMessage,
-
-        toggleCamera,
-
-        toggleMicrophone,
-
-        clearError: () => setErrorMessage(null),
-    };
+    clearError: () => setErrorMessage(null),
+  };
 }

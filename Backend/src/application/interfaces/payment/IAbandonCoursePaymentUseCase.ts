@@ -3,16 +3,16 @@
 // ============================================
 
 export type AbandonCoursePaymentUseCaseResult =
-    | {
-        status: "abandoned";
+  | {
+      status: "abandoned";
     }
-    | {
-        status: "paid";
+  | {
+      status: "paid";
     }
-    | {
-        status: "unresolved";
+  | {
+      status: "unresolved";
 
-        reason: string;
+      reason: string;
     };
 
 // ============================================
@@ -20,9 +20,9 @@ export type AbandonCoursePaymentUseCaseResult =
 // ============================================
 
 export interface IAbandonCoursePaymentUseCase {
-    execute(
-        userId: string,
+  execute(
+    userId: string,
 
-        razorpayOrderId: string,
-    ): Promise<AbandonCoursePaymentUseCaseResult>;
+    razorpayOrderId: string,
+  ): Promise<AbandonCoursePaymentUseCaseResult>;
 }

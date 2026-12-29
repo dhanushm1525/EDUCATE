@@ -1,9 +1,4 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 import { StudentWalletTransactionType } from "../../../shared/enums/StudentWalletTransactionType";
 
@@ -11,237 +6,218 @@ import { StudentWalletTransactionType } from "../../../shared/enums/StudentWalle
 // TRANSACTION DOCUMENT
 // ============================================
 
-export interface StudentWalletTransactionDocument
-    extends Document {
-    walletId: Types.ObjectId;
+export interface StudentWalletTransactionDocument extends Document {
+  walletId: Types.ObjectId;
 
-    userId: Types.ObjectId;
+  userId: Types.ObjectId;
 
-    type: StudentWalletTransactionType;
+  type: StudentWalletTransactionType;
 
-    amount: number;
+  amount: number;
 
-    balanceChange: number;
+  balanceChange: number;
 
-    balanceBefore: number;
+  balanceBefore: number;
 
-    balanceAfter: number;
+  balanceAfter: number;
 
-    referenceId: string;
+  referenceId: string;
 
-    idempotencyKey: string;
+  idempotencyKey: string;
 
-    description: string;
+  description: string;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: Date;
+  createdAt: Date;
 }
 
 // ============================================
 // TRANSACTION SCHEMA
 // ============================================
 
-const studentWalletTransactionSchema =
-    new Schema<StudentWalletTransactionDocument>(
-        {
-            walletId: {
-                type: Schema.Types.ObjectId,
+const studentWalletTransactionSchema = new Schema<StudentWalletTransactionDocument>(
+  {
+    walletId: {
+      type: Schema.Types.ObjectId,
 
-                ref: "StudentWallet",
+      ref: "StudentWallet",
 
-                required: true,
+      required: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            userId: {
-                type: Schema.Types.ObjectId,
+    userId: {
+      type: Schema.Types.ObjectId,
 
-                ref: "User",
+      ref: "User",
 
-                required: true,
+      required: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // TRANSACTION TYPE
-            // ============================================
+    // ============================================
+    // TRANSACTION TYPE
+    // ============================================
 
-            type: {
-                type: String,
+    type: {
+      type: String,
 
-                enum: Object.values(
-                    StudentWalletTransactionType,
-                ),
+      enum: Object.values(StudentWalletTransactionType),
 
-                required: true,
+      required: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // TRANSACTION AMOUNT
-            // ============================================
+    // ============================================
+    // TRANSACTION AMOUNT
+    // ============================================
 
-            amount: {
-                type: Number,
+    amount: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                min: 1,
+      min: 1,
 
-                validate: Number.isSafeInteger,
+      validate: Number.isSafeInteger,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            balanceChange: {
-                type: Number,
+    balanceChange: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                validate: Number.isSafeInteger,
+      validate: Number.isSafeInteger,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // BALANCE SNAPSHOTS
-            // ============================================
+    // ============================================
+    // BALANCE SNAPSHOTS
+    // ============================================
 
-            balanceBefore: {
-                type: Number,
+    balanceBefore: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
+      validate: Number.isSafeInteger,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            balanceAfter: {
-                type: Number,
+    balanceAfter: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
+      validate: Number.isSafeInteger,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // TRANSACTION REFERENCES
-            // ============================================
+    // ============================================
+    // TRANSACTION REFERENCES
+    // ============================================
 
-            referenceId: {
-                type: String,
+    referenceId: {
+      type: String,
 
-                required: true,
+      required: true,
 
-                trim: true,
+      trim: true,
 
-                maxlength: 200,
+      maxlength: 200,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            idempotencyKey: {
-                type: String,
+    idempotencyKey: {
+      type: String,
 
-                required: true,
+      required: true,
 
-                trim: true,
+      trim: true,
 
-                maxlength: 200,
+      maxlength: 200,
 
-                unique: true,
+      unique: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            description: {
-                type: String,
+    description: {
+      type: String,
 
-                required: true,
+      required: true,
 
-                trim: true,
+      trim: true,
 
-                maxlength: 500,
+      maxlength: 500,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // CURRENCY
-            // ============================================
+    // ============================================
+    // CURRENCY
+    // ============================================
 
-            currency: {
-                type: String,
+    currency: {
+      type: String,
 
-                enum: ["INR"],
+      enum: ["INR"],
 
-                required: true,
+      required: true,
 
-                default: "INR",
+      default: "INR",
 
-                immutable: true,
-            },
-        },
-        {
-            timestamps: {
-                createdAt: true,
+      immutable: true,
+    },
+  },
+  {
+    timestamps: {
+      createdAt: true,
 
-                updatedAt: false,
-            },
-        },
-    );
+      updatedAt: false,
+    },
+  },
+);
 
 // ============================================
 // VALIDATE TRANSACTION CONSISTENCY
 // ============================================
 
-studentWalletTransactionSchema.pre(
-    "validate",
-    function () {
-        const isCredit =
-            this.type ===
-            StudentWalletTransactionType.RECHARGE ||
-            this.type ===
-            StudentWalletTransactionType.LIVE_SESSION_REFUND;
+studentWalletTransactionSchema.pre("validate", function () {
+  const isCredit =
+    this.type === StudentWalletTransactionType.RECHARGE ||
+    this.type === StudentWalletTransactionType.LIVE_SESSION_REFUND;
 
-        const expectedBalanceChange =
-            isCredit ? this.amount : -this.amount;
+  const expectedBalanceChange = isCredit ? this.amount : -this.amount;
 
-        if (
-            this.balanceChange !== expectedBalanceChange
-        ) {
-            this.invalidate(
-                "balanceChange",
-                "Balance change does not match transaction type and amount",
-            );
-        }
+  if (this.balanceChange !== expectedBalanceChange) {
+    this.invalidate("balanceChange", "Balance change does not match transaction type and amount");
+  }
 
-        const expectedBalanceAfter =
-            this.balanceBefore + this.balanceChange;
+  const expectedBalanceAfter = this.balanceBefore + this.balanceChange;
 
-        if (
-            !Number.isSafeInteger(expectedBalanceAfter) ||
-            expectedBalanceAfter < 0 ||
-            this.balanceAfter !== expectedBalanceAfter
-        ) {
-            this.invalidate(
-                "balanceAfter",
-                "Transaction balance snapshot is inconsistent",
-            );
-        }
-    },
-);
+  if (
+    !Number.isSafeInteger(expectedBalanceAfter) ||
+    expectedBalanceAfter < 0 ||
+    this.balanceAfter !== expectedBalanceAfter
+  ) {
+    this.invalidate("balanceAfter", "Transaction balance snapshot is inconsistent");
+  }
+});
 
 // ============================================
 // TRANSACTION HISTORY INDEXES
@@ -250,49 +226,48 @@ studentWalletTransactionSchema.pre(
 // Paginated transaction history.
 
 studentWalletTransactionSchema.index({
-    userId: 1,
+  userId: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 
-    _id: -1,
+  _id: -1,
 });
 
 // Transaction history filtered by type.
 
 studentWalletTransactionSchema.index({
-    userId: 1,
+  userId: 1,
 
-    type: 1,
+  type: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 
-    _id: -1,
+  _id: -1,
 });
 
 // Transactions belonging to a wallet.
 
 studentWalletTransactionSchema.index({
-    walletId: 1,
+  walletId: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 
-    _id: -1,
+  _id: -1,
 });
 
 // Related financial records.
 
 studentWalletTransactionSchema.index({
-    referenceId: 1,
+  referenceId: 1,
 
-    type: 1,
+  type: 1,
 });
 
 // ============================================
 // EXPORT MODEL
 // ============================================
 
-export const StudentWalletTransactionModel =
-    model<StudentWalletTransactionDocument>(
-        "StudentWalletTransaction",
-        studentWalletTransactionSchema,
-    );
+export const StudentWalletTransactionModel = model<StudentWalletTransactionDocument>(
+  "StudentWalletTransaction",
+  studentWalletTransactionSchema,
+);

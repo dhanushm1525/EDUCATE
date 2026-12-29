@@ -51,7 +51,5 @@ export interface StudentWalletRechargeCreditResult {
 // ============================================
 
 export interface IStudentWalletRechargeCreditTransaction {
-  execute(
-    input: StudentWalletRechargeCreditInput,
-  ): Promise<StudentWalletRechargeCreditResult>;
+  execute(input: StudentWalletRechargeCreditInput): Promise<StudentWalletRechargeCreditResult>;
 }

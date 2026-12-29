@@ -1,9 +1,4 @@
-import {
-  Document,
-  Schema,
-  model,
-  Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 import { LiveSessionStatus } from "../../../shared/enums/LiveSessionStatus";
 
@@ -121,357 +116,350 @@ export interface LiveSessionDocument extends Document {
 // LIVE SESSION SCHEMA
 // ============================================
 
-const liveSessionSchema =
-  new Schema<LiveSessionDocument>(
-    {
-      // ============================================
-      // SESSION OWNERSHIP
-      // ============================================
+const liveSessionSchema = new Schema<LiveSessionDocument>(
+  {
+    // ============================================
+    // SESSION OWNERSHIP
+    // ============================================
 
-      teacherId: {
-        type: Schema.Types.ObjectId,
+    teacherId: {
+      type: Schema.Types.ObjectId,
 
-        ref: "User",
+      ref: "User",
 
-        required: true,
+      required: true,
 
-        immutable: true,
-      },
-
-      categoryId: {
-        type: Schema.Types.ObjectId,
-
-        ref: "Category",
-
-        required: true,
-      },
-
-      // ============================================
-      // SESSION INFORMATION
-      // ============================================
-
-      title: {
-        type: String,
-
-        required: true,
-
-        trim: true,
-
-        minlength: 3,
-
-        maxlength: 150,
-      },
-
-      description: {
-        type: String,
-
-        required: true,
-
-        trim: true,
-
-        minlength: 10,
-
-        maxlength: 5000,
-      },
-
-      thumbnailKey: {
-        type: String,
-
-        trim: true,
-      },
-
-      language: {
-        type: String,
-
-        required: true,
-
-        trim: true,
-
-        minlength: 2,
-
-        maxlength: 50,
-      },
-
-      objectives: {
-        type: [String],
-
-        default: [],
-      },
-
-      requirements: {
-        type: [String],
-
-        default: [],
-      },
-
-      // ============================================
-      // SESSION PRICING
-      // ============================================
-
-      price: {
-        type: Number,
-
-        required: true,
-
-        min: LiveSessionPolicy.MIN_PRICE,
-
-        validate: Number.isSafeInteger,
-      },
-
-      currency: {
-        type: String,
-
-        enum: ["INR"],
-
-        required: true,
-
-        default: "INR",
-
-        immutable: true,
-      },
-
-      // ============================================
-      // SESSION SCHEDULING
-      // ============================================
-
-      scheduledStartAt: {
-        type: Date,
-
-        required: true,
-      },
-
-      scheduledEndAt: {
-        type: Date,
-
-        required: true,
-      },
-
-      durationMinutes: {
-        type: Number,
-
-        required: true,
-
-        min: 1,
-
-        validate: Number.isSafeInteger,
-      },
-
-      // ============================================
-      // SESSION CAPACITY
-      // ============================================
-
-      maxParticipants: {
-        type: Number,
-
-        required: true,
-
-        min: 1,
-
-        max: LiveSessionPolicy.MAX_PARTICIPANTS,
-
-        default:
-          LiveSessionPolicy.MAX_PARTICIPANTS,
-
-        validate: Number.isSafeInteger,
-      },
-
-      reservedSeats: {
-        type: Number,
-
-        required: true,
-
-        default: 0,
-
-        min: 0,
-
-        max: LiveSessionPolicy.MAX_PARTICIPANTS,
-
-        validate: Number.isSafeInteger,
-      },
-
-      confirmedSeats: {
-        type: Number,
-
-        required: true,
-
-        default: 0,
-
-        min: 0,
-
-        max: LiveSessionPolicy.MAX_PARTICIPANTS,
-
-        validate: Number.isSafeInteger,
-      },
-
-      // ============================================
-      // SESSION LIFECYCLE
-      // ============================================
-
-      status: {
-        type: String,
-
-        enum: Object.values(
-          LiveSessionStatus,
-        ),
-
-        required: true,
-
-        default: LiveSessionStatus.DRAFT,
-      },
-
-      roomName: {
-        type: String,
-
-        trim: true,
-      },
-
-      publishedAt: {
-        type: Date,
-      },
-
-      startedAt: {
-        type: Date,
-      },
-
-      endedAt: {
-        type: Date,
-      },
-
-      // ============================================
-      // COMPLETION VALIDATION
-      // ============================================
-
-      completionStatus: {
-        type: String,
-
-        enum: Object.values(
-          LiveSessionCompletionStatus,
-        ),
-
-        required: true,
-
-        default:
-          LiveSessionCompletionStatus.NOT_EVALUATED,
-      },
-
-      completionReason: {
-        type: String,
-
-        trim: true,
-
-        maxlength: 1000,
-      },
-
-      completionValidatedAt: {
-        type: Date,
-      },
-
-      // ============================================
-      // TEACHER EARNINGS RELEASE REQUEST
-      // ============================================
-
-      earningsReleaseRequestReason: {
-        type: String,
-        trim: true,
-        minlength: 10,
-        maxlength: 1000,
-      },
-
-      earningsReleaseRequestedAt: {
-        type: Date,
-      },
-
-      completionReviewedBy: {
-        type: Schema.Types.ObjectId,
-        ref: "User",
-      },
-
-      completionReviewedAt: {
-        type: Date,
-      },
-
-      completionReviewReason: {
-        type: String,
-        trim: true,
-        minlength: 1,
-        maxlength: 1000,
-      },
-
-      // ============================================
-      // FINANCIAL SETTLEMENT
-      // ============================================
-
-      earningsReleasedAt: {
-        type: Date,
-      },
-
-      // ============================================
-      // SETTLEMENT RETRY METADATA
-      // ============================================
-
-      settlementRetryCount: {
-        type: Number,
-
-        required: true,
-
-        default: 0,
-
-        min: 0,
-
-        validate: Number.isSafeInteger,
-      },
-
-      settlementRetryAfter: {
-        type: Date,
-      },
-
-      settlementLastAttemptAt: {
-        type: Date,
-      },
-
-      settlementLastError: {
-        type: String,
-
-        trim: true,
-
-        maxlength: 1000,
-      },
-
-      settlementRetryClaimId: {
-        type: String,
-
-        trim: true,
-
-        maxlength: 100,
-      },
-
-      // ============================================
-      // CANCELLATION
-      // ============================================
-
-      cancellationReason: {
-        type: String,
-
-        trim: true,
-
-        maxlength: 500,
-      },
-
-      cancelledAt: {
-        type: Date,
-      },
-
-      cancelledBy: {
-        type: Schema.Types.ObjectId,
-
-        ref: "User",
-      },
+      immutable: true,
     },
 
-    {
-      timestamps: true,
+    categoryId: {
+      type: Schema.Types.ObjectId,
+
+      ref: "Category",
+
+      required: true,
     },
-  );
+
+    // ============================================
+    // SESSION INFORMATION
+    // ============================================
+
+    title: {
+      type: String,
+
+      required: true,
+
+      trim: true,
+
+      minlength: 3,
+
+      maxlength: 150,
+    },
+
+    description: {
+      type: String,
+
+      required: true,
+
+      trim: true,
+
+      minlength: 10,
+
+      maxlength: 5000,
+    },
+
+    thumbnailKey: {
+      type: String,
+
+      trim: true,
+    },
+
+    language: {
+      type: String,
+
+      required: true,
+
+      trim: true,
+
+      minlength: 2,
+
+      maxlength: 50,
+    },
+
+    objectives: {
+      type: [String],
+
+      default: [],
+    },
+
+    requirements: {
+      type: [String],
+
+      default: [],
+    },
+
+    // ============================================
+    // SESSION PRICING
+    // ============================================
+
+    price: {
+      type: Number,
+
+      required: true,
+
+      min: LiveSessionPolicy.MIN_PRICE,
+
+      validate: Number.isSafeInteger,
+    },
+
+    currency: {
+      type: String,
+
+      enum: ["INR"],
+
+      required: true,
+
+      default: "INR",
+
+      immutable: true,
+    },
+
+    // ============================================
+    // SESSION SCHEDULING
+    // ============================================
+
+    scheduledStartAt: {
+      type: Date,
+
+      required: true,
+    },
+
+    scheduledEndAt: {
+      type: Date,
+
+      required: true,
+    },
+
+    durationMinutes: {
+      type: Number,
+
+      required: true,
+
+      min: 1,
+
+      validate: Number.isSafeInteger,
+    },
+
+    // ============================================
+    // SESSION CAPACITY
+    // ============================================
+
+    maxParticipants: {
+      type: Number,
+
+      required: true,
+
+      min: 1,
+
+      max: LiveSessionPolicy.MAX_PARTICIPANTS,
+
+      default: LiveSessionPolicy.MAX_PARTICIPANTS,
+
+      validate: Number.isSafeInteger,
+    },
+
+    reservedSeats: {
+      type: Number,
+
+      required: true,
+
+      default: 0,
+
+      min: 0,
+
+      max: LiveSessionPolicy.MAX_PARTICIPANTS,
+
+      validate: Number.isSafeInteger,
+    },
+
+    confirmedSeats: {
+      type: Number,
+
+      required: true,
+
+      default: 0,
+
+      min: 0,
+
+      max: LiveSessionPolicy.MAX_PARTICIPANTS,
+
+      validate: Number.isSafeInteger,
+    },
+
+    // ============================================
+    // SESSION LIFECYCLE
+    // ============================================
+
+    status: {
+      type: String,
+
+      enum: Object.values(LiveSessionStatus),
+
+      required: true,
+
+      default: LiveSessionStatus.DRAFT,
+    },
+
+    roomName: {
+      type: String,
+
+      trim: true,
+    },
+
+    publishedAt: {
+      type: Date,
+    },
+
+    startedAt: {
+      type: Date,
+    },
+
+    endedAt: {
+      type: Date,
+    },
+
+    // ============================================
+    // COMPLETION VALIDATION
+    // ============================================
+
+    completionStatus: {
+      type: String,
+
+      enum: Object.values(LiveSessionCompletionStatus),
+
+      required: true,
+
+      default: LiveSessionCompletionStatus.NOT_EVALUATED,
+    },
+
+    completionReason: {
+      type: String,
+
+      trim: true,
+
+      maxlength: 1000,
+    },
+
+    completionValidatedAt: {
+      type: Date,
+    },
+
+    // ============================================
+    // TEACHER EARNINGS RELEASE REQUEST
+    // ============================================
+
+    earningsReleaseRequestReason: {
+      type: String,
+      trim: true,
+      minlength: 10,
+      maxlength: 1000,
+    },
+
+    earningsReleaseRequestedAt: {
+      type: Date,
+    },
+
+    completionReviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+    },
+
+    completionReviewedAt: {
+      type: Date,
+    },
+
+    completionReviewReason: {
+      type: String,
+      trim: true,
+      minlength: 1,
+      maxlength: 1000,
+    },
+
+    // ============================================
+    // FINANCIAL SETTLEMENT
+    // ============================================
+
+    earningsReleasedAt: {
+      type: Date,
+    },
+
+    // ============================================
+    // SETTLEMENT RETRY METADATA
+    // ============================================
+
+    settlementRetryCount: {
+      type: Number,
+
+      required: true,
+
+      default: 0,
+
+      min: 0,
+
+      validate: Number.isSafeInteger,
+    },
+
+    settlementRetryAfter: {
+      type: Date,
+    },
+
+    settlementLastAttemptAt: {
+      type: Date,
+    },
+
+    settlementLastError: {
+      type: String,
+
+      trim: true,
+
+      maxlength: 1000,
+    },
+
+    settlementRetryClaimId: {
+      type: String,
+
+      trim: true,
+
+      maxlength: 100,
+    },
+
+    // ============================================
+    // CANCELLATION
+    // ============================================
+
+    cancellationReason: {
+      type: String,
+
+      trim: true,
+
+      maxlength: 500,
+    },
+
+    cancelledAt: {
+      type: Date,
+    },
+
+    cancelledBy: {
+      type: Schema.Types.ObjectId,
+
+      ref: "User",
+    },
+  },
+
+  {
+    timestamps: true,
+  },
+);
 
 // ============================================
 // VALIDATE CROSS-FIELD INVARIANTS
@@ -489,17 +477,13 @@ liveSessionSchema.pre(
       this.confirmedSeats,
     );
 
-    const expectedEnd =
-      LiveSessionPolicy.calculateScheduledEnd(
-        this.scheduledStartAt,
+    const expectedEnd = LiveSessionPolicy.calculateScheduledEnd(
+      this.scheduledStartAt,
 
-        this.durationMinutes,
-      );
+      this.durationMinutes,
+    );
 
-    if (
-      expectedEnd.getTime() !==
-      this.scheduledEndAt.getTime()
-    ) {
+    if (expectedEnd.getTime() !== this.scheduledEndAt.getTime()) {
       this.invalidate(
         "scheduledEndAt",
 
@@ -607,9 +591,8 @@ liveSessionSchema.index(
 // EXPORT LIVE SESSION MODEL
 // ============================================
 
-export const LiveSessionModel =
-  model<LiveSessionDocument>(
-    "LiveSession",
+export const LiveSessionModel = model<LiveSessionDocument>(
+  "LiveSession",
 
-    liveSessionSchema,
-  );
+  liveSessionSchema,
+);

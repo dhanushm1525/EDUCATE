@@ -1,16 +1,10 @@
-import {
-  Document,
-  Schema,
-  model,
-  Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 // ============================================
 // COURSE CHECKOUT GUARD DOCUMENT
 // ============================================
 
-export interface CourseCheckoutGuardDocument
-  extends Document {
+export interface CourseCheckoutGuardDocument extends Document {
   userId: Types.ObjectId;
 
   courseId: Types.ObjectId;
@@ -26,45 +20,44 @@ export interface CourseCheckoutGuardDocument
 // COURSE CHECKOUT GUARD SCHEMA
 // ============================================
 
-const courseCheckoutGuardSchema =
-  new Schema<CourseCheckoutGuardDocument>(
-    {
-      userId: {
-        type: Schema.Types.ObjectId,
+const courseCheckoutGuardSchema = new Schema<CourseCheckoutGuardDocument>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
 
-        ref: "User",
+      ref: "User",
 
-        required: true,
+      required: true,
 
-        immutable: true,
-      },
-
-      courseId: {
-        type: Schema.Types.ObjectId,
-
-        ref: "Course",
-
-        required: true,
-
-        immutable: true,
-      },
-
-      version: {
-        type: Number,
-
-        required: true,
-
-        default: 0,
-
-        min: 0,
-
-        validate: Number.isSafeInteger,
-      },
+      immutable: true,
     },
-    {
-      timestamps: true,
+
+    courseId: {
+      type: Schema.Types.ObjectId,
+
+      ref: "Course",
+
+      required: true,
+
+      immutable: true,
     },
-  );
+
+    version: {
+      type: Number,
+
+      required: true,
+
+      default: 0,
+
+      min: 0,
+
+      validate: Number.isSafeInteger,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
 
 // ============================================
 // ONE CHECKOUT GUARD PER LEARNER AND COURSE
@@ -85,9 +78,8 @@ courseCheckoutGuardSchema.index(
 // EXPORT MODEL
 // ============================================
 
-export const CourseCheckoutGuardModel =
-  model<CourseCheckoutGuardDocument>(
-    "CourseCheckoutGuard",
+export const CourseCheckoutGuardModel = model<CourseCheckoutGuardDocument>(
+  "CourseCheckoutGuard",
 
-    courseCheckoutGuardSchema,
-  );
+  courseCheckoutGuardSchema,
+);

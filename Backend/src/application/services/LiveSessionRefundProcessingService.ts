@@ -7,10 +7,7 @@ import { ILiveSessionRefundProcessingTransaction } from "../interfaces/services/
 
 import { ILiveSessionRefundFinalizationTransaction } from "../interfaces/services/ILiveSessionRefundFinalizationTransaction";
 
-import {
-  GatewayRefund,
-  IPaymentRefundGateway,
-} from "../interfaces/services/IPaymentRefundGateway";
+import { GatewayRefund, IPaymentRefundGateway } from "../interfaces/services/IPaymentRefundGateway";
 
 import { ILogger } from "../interfaces/services/ILogger";
 
@@ -22,46 +19,33 @@ import { RefundDestination } from "../../shared/enums/RefundDestination";
 // LIVE SESSION REFUND PROCESSING SERVICE
 // ============================================
 
-export class LiveSessionRefundProcessingService
-  implements ILiveSessionRefundProcessingService {
+export class LiveSessionRefundProcessingService implements ILiveSessionRefundProcessingService {
   constructor(
-    private readonly _processingTransaction:
-      ILiveSessionRefundProcessingTransaction,
+    private readonly _processingTransaction: ILiveSessionRefundProcessingTransaction,
 
-    private readonly _refundGateway:
-      IPaymentRefundGateway,
+    private readonly _refundGateway: IPaymentRefundGateway,
 
-    private readonly _finalizationTransaction:
-      ILiveSessionRefundFinalizationTransaction,
+    private readonly _finalizationTransaction: ILiveSessionRefundFinalizationTransaction,
 
-    private readonly _logger:
-      ILogger,
-  ) { }
+    private readonly _logger: ILogger,
+  ) {}
 
   // ============================================
   // PROCESS LIVE SESSION REFUND
   // ============================================
 
-  async process(
-    refundId: string,
-  ): Promise<ProcessLiveSessionRefundResult> {
+  async process(refundId: string): Promise<ProcessLiveSessionRefundResult> {
     // ============================================
     // PREPARE INTERNAL REFUND
     // ============================================
 
-    const prepared =
-      await this._processingTransaction.prepare(
-        refundId,
-      );
+    const prepared = await this._processingTransaction.prepare(refundId);
 
     // ============================================
     // HANDLE TERMINAL REFUND STATES
     // ============================================
 
-    if (
-      prepared.status !==
-      RefundStatus.PROCESSING
-    ) {
+    if (prepared.status !== RefundStatus.PROCESSING) {
       return {
         refundId,
 
@@ -73,13 +57,8 @@ export class LiveSessionRefundProcessingService
     // PROCESS INTERNAL WALLET REFUND
     // ============================================
 
-    if (
-      prepared.destination ===
-      RefundDestination.STUDENT_WALLET
-    ) {
-      return this.processWalletRefund(
-        prepared.refundId,
-      );
+    if (prepared.destination === RefundDestination.STUDENT_WALLET) {
+      return this.processWalletRefund(prepared.refundId);
     }
 
     // ============================================
@@ -93,54 +72,35 @@ export class LiveSessionRefundProcessingService
         // Fetch the existing refund instead
         // of creating another refund.
 
-        gatewayRefund =
-          await this._refundGateway.fetchRefund(
-            prepared.razorpayRefundId,
-          );
+        gatewayRefund = await this._refundGateway.fetchRefund(prepared.razorpayRefundId);
       } else {
         // Reuse the internal refund identity
         // for each gateway refund request.
 
-        gatewayRefund =
-          await this._refundGateway.createRefund(
-            {
-              refundId:
-                prepared.refundId,
+        gatewayRefund = await this._refundGateway.createRefund({
+          refundId: prepared.refundId,
 
-              razorpayPaymentId:
-                prepared.razorpayPaymentId,
+          razorpayPaymentId: prepared.razorpayPaymentId,
 
-              amount:
-                prepared.amount,
-            },
-          );
+          amount: prepared.amount,
+        });
       }
     } catch (error: unknown) {
       // A network failure does not prove
       // that the gateway refund failed.
 
-      this._logger.warn(
-        "Live session refund requires follow-up",
-        {
-          refundId:
-            prepared.refundId,
+      this._logger.warn("Live session refund requires follow-up", {
+        refundId: prepared.refundId,
 
-          razorpayRefundId:
-            prepared.razorpayRefundId,
+        razorpayRefundId: prepared.razorpayRefundId,
 
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown refund gateway error",
-        },
-      );
+        error: error instanceof Error ? error.message : "Unknown refund gateway error",
+      });
 
       return {
-        refundId:
-          prepared.refundId,
+        refundId: prepared.refundId,
 
-        status:
-          RefundStatus.PROCESSING,
+        status: RefundStatus.PROCESSING,
       };
     }
 
@@ -148,25 +108,17 @@ export class LiveSessionRefundProcessingService
     // PERSIST GATEWAY REFUND RESULT
     // ============================================
 
-    const recordedStatus =
-      await this._processingTransaction.recordGatewayResult(
-        prepared.refundId,
+    const recordedStatus = await this._processingTransaction.recordGatewayResult(
+      prepared.refundId,
 
-        gatewayRefund,
-      );
+      gatewayRefund,
+    );
 
-    if (
-      recordedStatus ===
-      RefundStatus.PROCESSED ||
-      recordedStatus ===
-      RefundStatus.FAILED
-    ) {
+    if (recordedStatus === RefundStatus.PROCESSED || recordedStatus === RefundStatus.FAILED) {
       return {
-        refundId:
-          prepared.refundId,
+        refundId: prepared.refundId,
 
-        status:
-          recordedStatus,
+        status: recordedStatus,
       };
     }
 
@@ -174,16 +126,11 @@ export class LiveSessionRefundProcessingService
     // HANDLE PENDING GATEWAY REFUND
     // ============================================
 
-    if (
-      gatewayRefund.status !==
-      "processed"
-    ) {
+    if (gatewayRefund.status !== "processed") {
       return {
-        refundId:
-          prepared.refundId,
+        refundId: prepared.refundId,
 
-        status:
-          RefundStatus.PROCESSING,
+        status: RefundStatus.PROCESSING,
       };
     }
 
@@ -191,52 +138,36 @@ export class LiveSessionRefundProcessingService
     // FINALIZE SUCCESSFUL GATEWAY REFUND
     // ============================================
 
-    const result =
-      await this._finalizationTransaction.execute(
-        {
-          refundId:
-            prepared.refundId,
+    const result = await this._finalizationTransaction.execute({
+      refundId: prepared.refundId,
 
-          destination:
-            RefundDestination.RAZORPAY,
+      destination: RefundDestination.RAZORPAY,
 
-          gatewayRefund,
-        },
-      );
+      gatewayRefund,
+    });
 
     // ============================================
     // LOG GATEWAY REFUND RESULT
     // ============================================
 
-    this._logger.info(
-      "Live session Razorpay refund finalized successfully",
-      {
-        refundId:
-          result.refundId,
+    this._logger.info("Live session Razorpay refund finalized successfully", {
+      refundId: result.refundId,
 
-        paymentId:
-          result.paymentId,
+      paymentId: result.paymentId,
 
-        bookingId:
-          result.bookingId,
+      bookingId: result.bookingId,
 
-        destination:
-          RefundDestination.RAZORPAY,
+      destination: RefundDestination.RAZORPAY,
 
-        razorpayRefundId:
-          gatewayRefund.id,
+      razorpayRefundId: gatewayRefund.id,
 
-        alreadyProcessed:
-          result.alreadyProcessed,
-      },
-    );
+      alreadyProcessed: result.alreadyProcessed,
+    });
 
     return {
-      refundId:
-        result.refundId,
+      refundId: result.refundId,
 
-      status:
-        RefundStatus.PROCESSED,
+      status: RefundStatus.PROCESSED,
     };
   }
 
@@ -244,9 +175,7 @@ export class LiveSessionRefundProcessingService
   // PROCESS INTERNAL WALLET REFUND
   // ============================================
 
-  private async processWalletRefund(
-    refundId: string,
-  ): Promise<ProcessLiveSessionRefundResult> {
+  private async processWalletRefund(refundId: string): Promise<ProcessLiveSessionRefundResult> {
     try {
       // No external gateway refund is required.
       //
@@ -255,53 +184,38 @@ export class LiveSessionRefundProcessingService
       // refund completion are finalized
       // within the same database transaction.
 
-      const result =
-        await this._finalizationTransaction.execute(
-          {
-            refundId,
+      const result = await this._finalizationTransaction.execute({
+        refundId,
 
-            destination:
-              RefundDestination.STUDENT_WALLET,
-          },
-        );
+        destination: RefundDestination.STUDENT_WALLET,
+      });
 
       // ============================================
       // LOG WALLET REFUND RESULT
       // ============================================
 
-      this._logger.info(
-        "Live session wallet refund finalized successfully",
-        {
-          refundId:
-            result.refundId,
+      this._logger.info("Live session wallet refund finalized successfully", {
+        refundId: result.refundId,
 
-          paymentId:
-            result.paymentId,
+        paymentId: result.paymentId,
 
-          bookingId:
-            result.bookingId,
+        bookingId: result.bookingId,
 
-          destination:
-            RefundDestination.STUDENT_WALLET,
+        destination: RefundDestination.STUDENT_WALLET,
 
-          walletTransactionId:
-            result.walletTransactionId,
+        walletTransactionId: result.walletTransactionId,
 
-          alreadyProcessed:
-            result.alreadyProcessed,
-        },
-      );
+        alreadyProcessed: result.alreadyProcessed,
+      });
 
       // ============================================
       // RETURN COMPLETED REFUND
       // ============================================
 
       return {
-        refundId:
-          result.refundId,
+        refundId: result.refundId,
 
-        status:
-          RefundStatus.PROCESSED,
+        status: RefundStatus.PROCESSED,
       };
     } catch (error: unknown) {
       // Preserve the processing state when
@@ -310,20 +224,13 @@ export class LiveSessionRefundProcessingService
       // A subsequent processing attempt can
       // safely check the existing refund.
 
-      this._logger.error(
-        "Live session wallet refund requires follow-up",
-        {
-          refundId,
+      this._logger.error("Live session wallet refund requires follow-up", {
+        refundId,
 
-          destination:
-            RefundDestination.STUDENT_WALLET,
+        destination: RefundDestination.STUDENT_WALLET,
 
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown wallet refund processing error",
-        },
-      );
+        error: error instanceof Error ? error.message : "Unknown wallet refund processing error",
+      });
 
       throw error;
     }

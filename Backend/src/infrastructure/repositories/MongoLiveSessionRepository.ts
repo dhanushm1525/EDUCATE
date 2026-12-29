@@ -19,10 +19,7 @@ import { AppError } from "../../shared/errors/AppError";
 
 import { LiveSessionPolicy } from "../../domain/policies/LiveSessionPolicy";
 
-import {
-  LiveSessionModel,
-  LiveSessionDocument,
-} from "../database/models/LiveSessionModel";
+import { LiveSessionModel, LiveSessionDocument } from "../database/models/LiveSessionModel";
 
 import { LiveSessionBookingModel } from "../database/models/LiveSessionBookingModel";
 
@@ -42,16 +39,16 @@ interface LiveSessionFilter {
   teacherId?: string;
 
   categoryId?:
-  | string
-  | {
-    $in: string[];
-  };
+    | string
+    | {
+        $in: string[];
+      };
 
   status?:
-  | LiveSessionStatus
-  | {
-    $in: LiveSessionStatus[];
-  };
+    | LiveSessionStatus
+    | {
+        $in: LiveSessionStatus[];
+      };
 
   completionStatus?: LiveSessionCompletionStatus;
 
@@ -79,10 +76,7 @@ interface LiveSessionFilter {
   }>;
 
   $expr?: {
-    $lt: [
-      { $add: [string, string] },
-      string,
-    ];
+    $lt: [{ $add: [string, string] }, string];
   };
 }
 
@@ -92,68 +86,45 @@ type LiveSessionSort = Record<string, 1 | -1>;
 // MONGO LIVE SESSION REPOSITORY
 // ============================================
 
-export class MongoLiveSessionRepository
-  implements ILiveSessionRepository {
+export class MongoLiveSessionRepository implements ILiveSessionRepository {
   private static readonly SETTLEMENT_RECOVERY_DELAY_MS = 60_000;
 
-  constructor(
-    private readonly _scheduleGuard:
-      IMongoLiveSessionScheduleGuard,
-  ) { }
+  constructor(private readonly _scheduleGuard: IMongoLiveSessionScheduleGuard) {}
 
   // ============================================
   // CREATE
   // ============================================
 
-  async create(
-    session: LiveSession,
-  ): Promise<LiveSession> {
-    const document =
-      await LiveSessionModel.create(
-        LiveSessionPersistenceMapper.toPersistence(
-          session,
-        ),
-      );
-
-    return LiveSessionPersistenceMapper.toDomain(
-      document,
+  async create(session: LiveSession): Promise<LiveSession> {
+    const document = await LiveSessionModel.create(
+      LiveSessionPersistenceMapper.toPersistence(session),
     );
+
+    return LiveSessionPersistenceMapper.toDomain(document);
   }
 
   // ============================================
   // READ OPERATIONS
   // ============================================
 
-  async findById(
-    liveSessionId: string,
-  ): Promise<LiveSession | null> {
-    const document =
-      await LiveSessionModel.findById(
-        liveSessionId,
-      );
+  async findById(liveSessionId: string): Promise<LiveSession | null> {
+    const document = await LiveSessionModel.findById(liveSessionId);
 
     return this.toDomainOrNull(document);
   }
 
-  async findByIds(
-    liveSessionIds: string[],
-  ): Promise<LiveSession[]> {
+  async findByIds(liveSessionIds: string[]): Promise<LiveSession[]> {
     if (liveSessionIds.length === 0) {
       return [];
     }
 
-    const documents =
-      await LiveSessionModel.find({
-        _id: {
-          $in: [...new Set(liveSessionIds)],
-        },
-      });
+    const documents = await LiveSessionModel.find({
+      _id: {
+        $in: [...new Set(liveSessionIds)],
+      },
+    });
 
-    return documents.map((document) =>
-      LiveSessionPersistenceMapper.toDomain(
-        document,
-      ),
-    );
+    return documents.map((document) => LiveSessionPersistenceMapper.toDomain(document));
   }
 
   async findByTeacherId(
@@ -187,34 +158,29 @@ export class MongoLiveSessionRepository
     // BUILD PUBLIC FILTER
     // ============================================
 
-    const filter =
-      this.buildPublishedUpcomingFilter(
-        query,
+    const filter = this.buildPublishedUpcomingFilter(
+      query,
 
-        now,
-      );
+      now,
+    );
 
     // ============================================
     // FIND ELIGIBLE ACTIVE CATEGORIES
     // ============================================
 
-    const activeCategories =
-      await CategoryModel.find({
-        status: CategoryStatus.ACTIVE,
+    const activeCategories = await CategoryModel.find({
+      status: CategoryStatus.ACTIVE,
 
-        ...(query.categoryId
-          ? {
+      ...(query.categoryId
+        ? {
             _id: query.categoryId,
           }
-          : {}),
-      })
-        .select("_id")
-        .lean();
+        : {}),
+    })
+      .select("_id")
+      .lean();
 
-    const activeCategoryIds =
-      activeCategories.map((category) =>
-        category._id.toString(),
-      );
+    const activeCategoryIds = activeCategories.map((category) => category._id.toString());
 
     // ============================================
     // HANDLE NO ELIGIBLE CATEGORIES
@@ -240,10 +206,7 @@ export class MongoLiveSessionRepository
     // BUILD SORT
     // ============================================
 
-    const sort =
-      this.buildPublishedUpcomingSort(
-        query.sortBy,
-      );
+    const sort = this.buildPublishedUpcomingSort(query.sortBy);
 
     // ============================================
     // FETCH PAGINATED RESULTS
@@ -260,9 +223,7 @@ export class MongoLiveSessionRepository
     );
   }
 
-  async findAll(
-    query: AdminLiveSessionQuery,
-  ): Promise<LiveSessionListResult> {
+  async findAll(query: AdminLiveSessionQuery): Promise<LiveSessionListResult> {
     const filter = this.buildListFilter(query);
 
     if (query.teacherId) {
@@ -290,16 +251,15 @@ export class MongoLiveSessionRepository
     scheduledEndAt: Date,
     excludeSessionId?: string,
   ): Promise<LiveSession | null> {
-    const document =
-      await this.findOverlappingDocument(
-        teacherId,
+    const document = await this.findOverlappingDocument(
+      teacherId,
 
-        scheduledStartAt,
+      scheduledStartAt,
 
-        scheduledEndAt,
+      scheduledEndAt,
 
-        excludeSessionId,
-      );
+      excludeSessionId,
+    );
 
     return this.toDomainOrNull(document);
   }
@@ -318,61 +278,47 @@ export class MongoLiveSessionRepository
       teacherId,
 
       async (transactionSession) => {
-        const currentDocument =
-          await LiveSessionModel.findOne({
-            _id: liveSessionId,
+        const currentDocument = await LiveSessionModel.findOne({
+          _id: liveSessionId,
 
-            teacherId,
+          teacherId,
 
-            updatedAt: expectedUpdatedAt,
+          updatedAt: expectedUpdatedAt,
 
-            status: {
-              $in: [
-                LiveSessionStatus.DRAFT,
+          status: {
+            $in: [LiveSessionStatus.DRAFT, LiveSessionStatus.SCHEDULED],
+          },
 
-                LiveSessionStatus.SCHEDULED,
-              ],
-            },
+          reservedSeats: 0,
 
-            reservedSeats: 0,
-
-            confirmedSeats: 0,
-          }).session(transactionSession);
+          confirmedSeats: 0,
+        }).session(transactionSession);
 
         if (!currentDocument) {
           return null;
         }
 
-        const hasBookingHistory =
-          await LiveSessionBookingModel.exists({
-            liveSessionId,
-          }).session(transactionSession);
+        const hasBookingHistory = await LiveSessionBookingModel.exists({
+          liveSessionId,
+        }).session(transactionSession);
 
         if (hasBookingHistory) {
           return null;
         }
 
-        const updateData =
-          LiveSessionPersistenceMapper
-            .toPersistenceUpdate(updates);
+        const updateData = LiveSessionPersistenceMapper.toPersistenceUpdate(updates);
 
-        if (
-          Object.keys(updateData).length === 0
-        ) {
-          return LiveSessionPersistenceMapper
-            .toDomain(currentDocument);
+        if (Object.keys(updateData).length === 0) {
+          return LiveSessionPersistenceMapper.toDomain(currentDocument);
         }
 
-        const candidateSession =
-          this.buildUpdatedSession(
-            currentDocument,
+        const candidateSession = this.buildUpdatedSession(
+          currentDocument,
 
-            updateData,
-          );
-
-        this.validateSchedulingCandidate(
-          candidateSession,
+          updateData,
         );
+
+        this.validateSchedulingCandidate(candidateSession);
 
         await this.ensureActiveCategory(
           candidateSession.categoryId,
@@ -380,10 +326,7 @@ export class MongoLiveSessionRepository
           transactionSession,
         );
 
-        if (
-          currentDocument.status ===
-          LiveSessionStatus.SCHEDULED
-        ) {
+        if (currentDocument.status === LiveSessionStatus.SCHEDULED) {
           await this.ensureNoScheduleConflict(
             candidateSession,
 
@@ -395,10 +338,7 @@ export class MongoLiveSessionRepository
 
         const now = new Date();
 
-        if (
-          candidateSession.scheduledStartAt
-            .getTime() <= now.getTime()
-        ) {
+        if (candidateSession.scheduledStartAt.getTime() <= now.getTime()) {
           throw new AppError(
             "Session must be scheduled for a future time",
 
@@ -406,43 +346,39 @@ export class MongoLiveSessionRepository
           );
         }
 
-        const document =
-          await LiveSessionModel.findOneAndUpdate(
-            {
-              _id: liveSessionId,
+        const document = await LiveSessionModel.findOneAndUpdate(
+          {
+            _id: liveSessionId,
 
-              teacherId,
+            teacherId,
 
-              updatedAt: expectedUpdatedAt,
+            updatedAt: expectedUpdatedAt,
 
-              status: currentDocument.status,
+            status: currentDocument.status,
 
-              reservedSeats: 0,
+            reservedSeats: 0,
 
-              confirmedSeats: 0,
+            confirmedSeats: 0,
+          },
+
+          {
+            $set: {
+              ...updateData,
+
+              updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
             },
+          },
 
-            {
-              $set: {
-                ...updateData,
+          {
+            new: true,
 
-                updatedAt:
-                  this.getNextUpdatedAt(
-                    currentDocument.updatedAt,
-                  ),
-              },
-            },
+            runValidators: true,
 
-            {
-              new: true,
+            timestamps: false,
 
-              runValidators: true,
-
-              timestamps: false,
-
-              session: transactionSession,
-            },
-          );
+            session: transactionSession,
+          },
+        );
 
         return this.toDomainOrNull(document);
       },
@@ -463,8 +399,50 @@ export class MongoLiveSessionRepository
       teacherId,
 
       async (transactionSession) => {
-        const currentDocument =
-          await LiveSessionModel.findOne({
+        const currentDocument = await LiveSessionModel.findOne({
+          _id: liveSessionId,
+
+          teacherId,
+
+          status: LiveSessionStatus.DRAFT,
+
+          updatedAt: expectedUpdatedAt,
+
+          reservedSeats: 0,
+
+          confirmedSeats: 0,
+
+          scheduledStartAt: {
+            $gt: publishedAt,
+          },
+        }).session(transactionSession);
+
+        if (!currentDocument) {
+          return null;
+        }
+
+        const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
+
+        await this.ensureActiveCategory(
+          currentSession.categoryId,
+
+          transactionSession,
+        );
+
+        this.validateSchedulingCandidate(currentSession);
+
+        await this.ensureNoScheduleConflict(
+          currentSession,
+
+          liveSessionId,
+
+          transactionSession,
+        );
+
+        const actualPublishedAt = new Date();
+
+        const document = await LiveSessionModel.findOneAndUpdate(
+          {
             _id: liveSessionId,
 
             teacherId,
@@ -478,83 +456,30 @@ export class MongoLiveSessionRepository
             confirmedSeats: 0,
 
             scheduledStartAt: {
-              $gt: publishedAt,
+              $gt: actualPublishedAt,
             },
-          }).session(transactionSession);
+          },
 
-        if (!currentDocument) {
-          return null;
-        }
+          {
+            $set: {
+              status: LiveSessionStatus.SCHEDULED,
 
-        const currentSession =
-          LiveSessionPersistenceMapper.toDomain(
-            currentDocument,
-          );
+              publishedAt: actualPublishedAt,
 
-        await this.ensureActiveCategory(
-          currentSession.categoryId,
+              updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
+            },
+          },
 
-          transactionSession,
+          {
+            new: true,
+
+            runValidators: true,
+
+            timestamps: false,
+
+            session: transactionSession,
+          },
         );
-
-        this.validateSchedulingCandidate(
-          currentSession,
-        );
-
-        await this.ensureNoScheduleConflict(
-          currentSession,
-
-          liveSessionId,
-
-          transactionSession,
-        );
-
-        const actualPublishedAt = new Date();
-
-        const document =
-          await LiveSessionModel.findOneAndUpdate(
-            {
-              _id: liveSessionId,
-
-              teacherId,
-
-              status: LiveSessionStatus.DRAFT,
-
-              updatedAt: expectedUpdatedAt,
-
-              reservedSeats: 0,
-
-              confirmedSeats: 0,
-
-              scheduledStartAt: {
-                $gt: actualPublishedAt,
-              },
-            },
-
-            {
-              $set: {
-                status:
-                  LiveSessionStatus.SCHEDULED,
-
-                publishedAt: actualPublishedAt,
-
-                updatedAt:
-                  this.getNextUpdatedAt(
-                    currentDocument.updatedAt,
-                  ),
-              },
-            },
-
-            {
-              new: true,
-
-              runValidators: true,
-
-              timestamps: false,
-
-              session: transactionSession,
-            },
-          );
 
         return this.toDomainOrNull(document);
       },
@@ -568,16 +493,11 @@ export class MongoLiveSessionRepository
   private async executeSchedulingTransaction<T>(
     teacherId: string,
 
-    operation: (
-      transactionSession: ClientSession,
-    ) => Promise<T>,
+    operation: (transactionSession: ClientSession) => Promise<T>,
   ): Promise<T> {
-    await this._scheduleGuard.ensureExists(
-      teacherId,
-    );
+    await this._scheduleGuard.ensureExists(teacherId);
 
-    const transactionSession =
-      await mongoose.startSession();
+    const transactionSession = await mongoose.startSession();
 
     try {
       return await transactionSession.withTransaction(
@@ -619,11 +539,7 @@ export class MongoLiveSessionRepository
       teacherId,
 
       status: {
-        $in: [
-          LiveSessionStatus.SCHEDULED,
-
-          LiveSessionStatus.LIVE,
-        ],
+        $in: [LiveSessionStatus.SCHEDULED, LiveSessionStatus.LIVE],
       },
 
       scheduledStartAt: {
@@ -636,10 +552,10 @@ export class MongoLiveSessionRepository
 
       ...(excludeSessionId
         ? {
-          _id: {
-            $ne: excludeSessionId,
-          },
-        }
+            _id: {
+              $ne: excludeSessionId,
+            },
+          }
         : {}),
     });
 
@@ -655,18 +571,17 @@ export class MongoLiveSessionRepository
     excludeSessionId: string,
     transactionSession: ClientSession,
   ): Promise<void> {
-    const overlappingDocument =
-      await this.findOverlappingDocument(
-        session.teacherId,
+    const overlappingDocument = await this.findOverlappingDocument(
+      session.teacherId,
 
-        session.scheduledStartAt,
+      session.scheduledStartAt,
 
-        session.scheduledEndAt,
+      session.scheduledEndAt,
 
-        excludeSessionId,
+      excludeSessionId,
 
-        transactionSession,
-      );
+      transactionSession,
+    );
 
     if (overlappingDocument) {
       throw new AppError(
@@ -682,10 +597,7 @@ export class MongoLiveSessionRepository
 
     updateData: LiveSessionEditableFields,
   ): LiveSession {
-    const currentSession =
-      LiveSessionPersistenceMapper.toDomain(
-        currentDocument,
-      );
+    const currentSession = LiveSessionPersistenceMapper.toDomain(currentDocument);
 
     return {
       ...currentSession,
@@ -694,13 +606,8 @@ export class MongoLiveSessionRepository
     };
   }
 
-  private validateSchedulingCandidate(
-    session: LiveSession,
-  ): void {
-    if (
-      session.scheduledStartAt.getTime() <=
-      Date.now()
-    ) {
+  private validateSchedulingCandidate(session: LiveSession): void {
+    if (session.scheduledStartAt.getTime() <= Date.now()) {
       throw new AppError(
         "Session must be scheduled for a future time",
 
@@ -708,14 +615,10 @@ export class MongoLiveSessionRepository
       );
     }
 
-    LiveSessionPolicy.validateForScheduling(
-      session,
-    );
+    LiveSessionPolicy.validateForScheduling(session);
   }
 
-  private getNextUpdatedAt(
-    previousUpdatedAt: Date,
-  ): Date {
+  private getNextUpdatedAt(previousUpdatedAt: Date): Date {
     return new Date(
       Math.max(
         Date.now(),
@@ -729,9 +632,7 @@ export class MongoLiveSessionRepository
   // FILTER & SORT BUILDERS
   // ============================================
 
-  private buildListFilter(
-    query: LiveSessionListQuery,
-  ): LiveSessionFilter {
+  private buildListFilter(query: LiveSessionListQuery): LiveSessionFilter {
     const filter: LiveSessionFilter = {};
 
     this.applyTextSearch(
@@ -749,8 +650,7 @@ export class MongoLiveSessionRepository
     }
 
     if (query.completionStatus) {
-      filter.completionStatus =
-        query.completionStatus;
+      filter.completionStatus = query.completionStatus;
     }
 
     this.applyScheduleDateRange(
@@ -810,11 +710,7 @@ export class MongoLiveSessionRepository
       filter.$expr = {
         $lt: [
           {
-            $add: [
-              "$reservedSeats",
-
-              "$confirmedSeats",
-            ],
+            $add: ["$reservedSeats", "$confirmedSeats"],
           },
 
           "$maxParticipants",
@@ -825,9 +721,7 @@ export class MongoLiveSessionRepository
     return filter;
   }
 
-  private buildPublishedUpcomingSort(
-    sortBy: PublicLiveSessionQuery["sortBy"],
-  ): LiveSessionSort {
+  private buildPublishedUpcomingSort(sortBy: PublicLiveSessionQuery["sortBy"]): LiveSessionSort {
     if (sortBy === "price_asc") {
       return {
         price: 1,
@@ -864,8 +758,7 @@ export class MongoLiveSessionRepository
       return;
     }
 
-    const searchRegex =
-      this.createSearchRegex(search);
+    const searchRegex = this.createSearchRegex(search);
 
     filter.$or = [
       {
@@ -892,41 +785,34 @@ export class MongoLiveSessionRepository
 
       ...(scheduledFrom
         ? {
-          $gte: scheduledFrom,
-        }
+            $gte: scheduledFrom,
+          }
         : {}),
 
       ...(scheduledTo
         ? {
-          $lte: scheduledTo,
-        }
+            $lte: scheduledTo,
+          }
         : {}),
     };
   }
 
-  private applyPriceRange(
-    filter: LiveSessionFilter,
-    minPrice?: number,
-    maxPrice?: number,
-  ): void {
-    if (
-      minPrice === undefined &&
-      maxPrice === undefined
-    ) {
+  private applyPriceRange(filter: LiveSessionFilter, minPrice?: number, maxPrice?: number): void {
+    if (minPrice === undefined && maxPrice === undefined) {
       return;
     }
 
     filter.price = {
       ...(minPrice !== undefined
         ? {
-          $gte: minPrice,
-        }
+            $gte: minPrice,
+          }
         : {}),
 
       ...(maxPrice !== undefined
         ? {
-          $lte: maxPrice,
-        }
+            $lte: maxPrice,
+          }
         : {}),
     };
   }
@@ -935,16 +821,12 @@ export class MongoLiveSessionRepository
   // GENERAL HELPERS
   // ============================================
 
-  private createSearchRegex(
-    search: string,
-  ): RegExp {
-    const escapedSearch = search
-      .trim()
-      .replace(
-        /[.*+?^${}()|[\]\\]/g,
+  private createSearchRegex(search: string): RegExp {
+    const escapedSearch = search.trim().replace(
+      /[.*+?^${}()|[\]\\]/g,
 
-        "\\$&",
-      );
+      "\\$&",
+    );
 
     return new RegExp(
       escapedSearch,
@@ -953,14 +835,8 @@ export class MongoLiveSessionRepository
     );
   }
 
-  private toDomainOrNull(
-    document: LiveSessionDocument | null,
-  ): LiveSession | null {
-    return document
-      ? LiveSessionPersistenceMapper.toDomain(
-        document,
-      )
-      : null;
+  private toDomainOrNull(document: LiveSessionDocument | null): LiveSession | null {
+    return document ? LiveSessionPersistenceMapper.toDomain(document) : null;
   }
 
   private async findPaginated(
@@ -971,24 +847,14 @@ export class MongoLiveSessionRepository
   ): Promise<LiveSessionListResult> {
     const skip = (page - 1) * limit;
 
-    const [documents, total] =
-      await Promise.all([
-        LiveSessionModel.find(filter)
-          .sort(sort)
-          .skip(skip)
-          .limit(limit),
+    const [documents, total] = await Promise.all([
+      LiveSessionModel.find(filter).sort(sort).skip(skip).limit(limit),
 
-        LiveSessionModel.countDocuments(
-          filter,
-        ),
-      ]);
+      LiveSessionModel.countDocuments(filter),
+    ]);
 
     return {
-      sessions: documents.map((document) =>
-        LiveSessionPersistenceMapper.toDomain(
-          document,
-        ),
-      ),
+      sessions: documents.map((document) => LiveSessionPersistenceMapper.toDomain(document)),
 
       total,
     };
@@ -999,15 +865,14 @@ export class MongoLiveSessionRepository
 
     transactionSession: ClientSession,
   ): Promise<void> {
-    const category =
-      await CategoryModel.findOne({
-        _id: categoryId,
+    const category = await CategoryModel.findOne({
+      _id: categoryId,
 
-        status: CategoryStatus.ACTIVE,
-      })
-        .select("_id")
-        .session(transactionSession)
-        .lean();
+      status: CategoryStatus.ACTIVE,
+    })
+      .select("_id")
+      .session(transactionSession)
+      .lean();
 
     if (!category) {
       throw new AppError(
@@ -1035,26 +900,23 @@ export class MongoLiveSessionRepository
         // FIND ELIGIBLE SESSION
         // ============================================
 
-        const currentDocument =
-          await LiveSessionModel.findOne({
-            _id: liveSessionId,
+        const currentDocument = await LiveSessionModel.findOne({
+          _id: liveSessionId,
 
-            teacherId,
+          teacherId,
 
-            status:
-              LiveSessionStatus.SCHEDULED,
+          status: LiveSessionStatus.SCHEDULED,
 
-            updatedAt:
-              expectedUpdatedAt,
+          updatedAt: expectedUpdatedAt,
 
-            startedAt: {
-              $exists: false,
-            },
+          startedAt: {
+            $exists: false,
+          },
 
-            endedAt: {
-              $exists: false,
-            },
-          }).session(transactionSession);
+          endedAt: {
+            $exists: false,
+          },
+        }).session(transactionSession);
 
         if (!currentDocument) {
           return null;
@@ -1064,16 +926,15 @@ export class MongoLiveSessionRepository
         // PREVENT SIMULTANEOUS LIVE SESSIONS
         // ============================================
 
-        const existingLiveSession =
-          await LiveSessionModel.exists({
-            _id: {
-              $ne: liveSessionId,
-            },
+        const existingLiveSession = await LiveSessionModel.exists({
+          _id: {
+            $ne: liveSessionId,
+          },
 
-            teacherId,
+          teacherId,
 
-            status: LiveSessionStatus.LIVE,
-          }).session(transactionSession);
+          status: LiveSessionStatus.LIVE,
+        }).session(transactionSession);
 
         if (existingLiveSession) {
           throw new AppError(
@@ -1090,13 +951,8 @@ export class MongoLiveSessionRepository
         const now = new Date();
 
         if (
-          now.getTime() <
-          currentDocument.scheduledStartAt
-            .getTime() ||
-
-          now.getTime() >=
-          currentDocument.scheduledEndAt
-            .getTime()
+          now.getTime() < currentDocument.scheduledStartAt.getTime() ||
+          now.getTime() >= currentDocument.scheduledEndAt.getTime()
         ) {
           throw new AppError(
             "Session can only be started during its scheduled time",
@@ -1109,58 +965,53 @@ export class MongoLiveSessionRepository
         // ATOMIC SESSION STATUS TRANSITION
         // ============================================
 
-        const document =
-          await LiveSessionModel.findOneAndUpdate(
-            {
-              _id: liveSessionId,
+        const document = await LiveSessionModel.findOneAndUpdate(
+          {
+            _id: liveSessionId,
 
-              teacherId,
+            teacherId,
 
-              status:
-                LiveSessionStatus.SCHEDULED,
+            status: LiveSessionStatus.SCHEDULED,
 
-              updatedAt: expectedUpdatedAt,
+            updatedAt: expectedUpdatedAt,
 
-              scheduledStartAt: {
-                $lte: now,
-              },
-
-              scheduledEndAt: {
-                $gt: now,
-              },
-
-              startedAt: {
-                $exists: false,
-              },
-
-              endedAt: {
-                $exists: false,
-              },
+            scheduledStartAt: {
+              $lte: now,
             },
 
-            {
-              $set: {
-                status: LiveSessionStatus.LIVE,
-
-                startedAt: now,
-
-                updatedAt:
-                  this.getNextUpdatedAt(
-                    currentDocument.updatedAt,
-                  ),
-              },
+            scheduledEndAt: {
+              $gt: now,
             },
 
-            {
-              new: true,
-
-              runValidators: true,
-
-              timestamps: false,
-
-              session: transactionSession,
+            startedAt: {
+              $exists: false,
             },
-          );
+
+            endedAt: {
+              $exists: false,
+            },
+          },
+
+          {
+            $set: {
+              status: LiveSessionStatus.LIVE,
+
+              startedAt: now,
+
+              updatedAt: this.getNextUpdatedAt(currentDocument.updatedAt),
+            },
+          },
+
+          {
+            new: true,
+
+            runValidators: true,
+
+            timestamps: false,
+
+            session: transactionSession,
+          },
+        );
 
         return this.toDomainOrNull(document);
       },
@@ -1183,81 +1034,73 @@ export class MongoLiveSessionRepository
     // classroom closure and settlement.
 
     const settlementRetryAfter = new Date(
-      now.getTime() +
-      MongoLiveSessionRepository
-        .SETTLEMENT_RECOVERY_DELAY_MS,
+      now.getTime() + MongoLiveSessionRepository.SETTLEMENT_RECOVERY_DELAY_MS,
     );
 
     // ============================================
     // ATOMIC SESSION COMPLETION
     // ============================================
 
-    const document =
-      await LiveSessionModel.findOneAndUpdate(
-        {
-          _id: liveSessionId,
+    const document = await LiveSessionModel.findOneAndUpdate(
+      {
+        _id: liveSessionId,
 
-          teacherId,
+        teacherId,
 
-          status: LiveSessionStatus.LIVE,
+        status: LiveSessionStatus.LIVE,
 
-          updatedAt: expectedUpdatedAt,
+        updatedAt: expectedUpdatedAt,
 
-          startedAt: {
-            $lte: now,
-          },
-
-          endedAt: {
-            $exists: false,
-          },
-
-          completionStatus:
-            LiveSessionCompletionStatus.NOT_EVALUATED,
-
-          earningsReleasedAt: null,
+        startedAt: {
+          $lte: now,
         },
 
-        {
-          $set: {
-            status:
-              LiveSessionStatus.COMPLETED,
-
-            endedAt: now,
-
-            // Register settlement recovery
-            // atomically with session completion.
-
-            settlementRetryCount: 0,
-
-            settlementRetryAfter,
-
-            updatedAt:
-              this.getNextUpdatedAt(
-                expectedUpdatedAt,
-              ),
-          },
-
-          $unset: {
-            settlementLastAttemptAt: 1,
-
-            settlementLastError: 1,
-
-            settlementRetryClaimId: 1,
-          },
+        endedAt: {
+          $exists: false,
         },
 
-        {
-          new: true,
+        completionStatus: LiveSessionCompletionStatus.NOT_EVALUATED,
 
-          runValidators: true,
+        earningsReleasedAt: null,
+      },
 
-          timestamps: false,
+      {
+        $set: {
+          status: LiveSessionStatus.COMPLETED,
 
-          writeConcern: {
-            w: "majority",
-          },
+          endedAt: now,
+
+          // Register settlement recovery
+          // atomically with session completion.
+
+          settlementRetryCount: 0,
+
+          settlementRetryAfter,
+
+          updatedAt: this.getNextUpdatedAt(expectedUpdatedAt),
         },
-      );
+
+        $unset: {
+          settlementLastAttemptAt: 1,
+
+          settlementLastError: 1,
+
+          settlementRetryClaimId: 1,
+        },
+      },
+
+      {
+        new: true,
+
+        runValidators: true,
+
+        timestamps: false,
+
+        writeConcern: {
+          w: "majority",
+        },
+      },
+    );
 
     return this.toDomainOrNull(document);
   }
@@ -1274,65 +1117,59 @@ export class MongoLiveSessionRepository
   ): Promise<LiveSession | null> {
     const now = new Date();
 
-    const document =
-      await LiveSessionModel.findOneAndUpdate(
-        {
-          _id: liveSessionId,
+    const document = await LiveSessionModel.findOneAndUpdate(
+      {
+        _id: liveSessionId,
 
-          teacherId,
+        teacherId,
 
-          status: LiveSessionStatus.COMPLETED,
+        status: LiveSessionStatus.COMPLETED,
 
-          completionStatus:
-            LiveSessionCompletionStatus.REVIEW_REQUIRED,
+        completionStatus: LiveSessionCompletionStatus.REVIEW_REQUIRED,
 
-          updatedAt: expectedUpdatedAt,
+        updatedAt: expectedUpdatedAt,
 
-          confirmedSeats: {
-            $gt: 0,
-          },
-
-          earningsReleasedAt: null,
-
-          earningsReleaseRequestReason: null,
-
-          earningsReleaseRequestedAt: null,
-
-          completionReviewedBy: null,
-
-          completionReviewedAt: null,
-
-          completionReviewReason: null,
-
-          completionValidatedAt: null,
+        confirmedSeats: {
+          $gt: 0,
         },
 
-        {
-          $set: {
-            earningsReleaseRequestReason:
-              reason.trim(),
+        earningsReleasedAt: null,
 
-            earningsReleaseRequestedAt: now,
+        earningsReleaseRequestReason: null,
 
-            updatedAt:
-              this.getNextUpdatedAt(
-                expectedUpdatedAt,
-              ),
-          },
+        earningsReleaseRequestedAt: null,
+
+        completionReviewedBy: null,
+
+        completionReviewedAt: null,
+
+        completionReviewReason: null,
+
+        completionValidatedAt: null,
+      },
+
+      {
+        $set: {
+          earningsReleaseRequestReason: reason.trim(),
+
+          earningsReleaseRequestedAt: now,
+
+          updatedAt: this.getNextUpdatedAt(expectedUpdatedAt),
         },
+      },
 
-        {
-          returnDocument: "after",
+      {
+        returnDocument: "after",
 
-          runValidators: true,
+        runValidators: true,
 
-          timestamps: false,
+        timestamps: false,
 
-          writeConcern: {
-            w: "majority",
-          },
+        writeConcern: {
+          w: "majority",
         },
-      );
+      },
+    );
 
     return this.toDomainOrNull(document);
   }

@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetStudentWalletTransactionsUseCase } from "../../../application/interfaces/studentWallet/IGetStudentWalletTransactionsUseCase";
 
@@ -15,88 +11,77 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class GetStudentWalletTransactionsController {
-    constructor(
-        private readonly _getStudentWalletTransactionsUseCase:
-            IGetStudentWalletTransactionsUseCase,
-    ) { }
+  constructor(
+    private readonly _getStudentWalletTransactionsUseCase: IGetStudentWalletTransactionsUseCase,
+  ) {}
 
-    // ============================================
-    // HANDLE GET WALLET TRANSACTIONS REQUEST
-    // ============================================
+  // ============================================
+  // HANDLE GET WALLET TRANSACTIONS REQUEST
+  // ============================================
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ============================================
-            // VERIFY AUTHENTICATED USER
-            // ============================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ============================================
+      // VERIFY AUTHENTICATED USER
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
+      if (!req.user) {
+        throw new AppError(
+          AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ============================================
-            // PARSE AND VALIDATE QUERY PARAMETERS
-            // ============================================
+      // ============================================
+      // PARSE AND VALIDATE QUERY PARAMETERS
+      // ============================================
 
-            const query =
-                getStudentWalletTransactionsQuerySchema.parse(
-                    req.query,
-                );
+      const query = getStudentWalletTransactionsQuerySchema.parse(req.query);
 
-            // ============================================
-            // EXECUTE USE CASE
-            // ============================================
+      // ============================================
+      // EXECUTE USE CASE
+      // ============================================
 
-            const result =
-                await this._getStudentWalletTransactionsUseCase.execute(
-                    {
-                        userId: req.user.userId,
+      const result = await this._getStudentWalletTransactionsUseCase.execute({
+        userId: req.user.userId,
 
-                        type: query.type,
+        type: query.type,
 
-                        fromDate: query.fromDate,
+        fromDate: query.fromDate,
 
-                        toDate: query.toDate,
+        toDate: query.toDate,
 
-                        page: query.page,
+        page: query.page,
 
-                        limit: query.limit,
-                    },
-                );
+        limit: query.limit,
+      });
 
-            // ============================================
-            // PREVENT CACHING FINANCIAL DATA
-            // ============================================
+      // ============================================
+      // PREVENT CACHING FINANCIAL DATA
+      // ============================================
 
-            res.setHeader(
-                "Cache-Control",
-                "private, no-store",
-            );
+      res.setHeader("Cache-Control", "private, no-store");
 
-            // ============================================
-            // RETURN SUCCESS RESPONSE
-            // ============================================
+      // ============================================
+      // RETURN SUCCESS RESPONSE
+      // ============================================
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message:
-                    "Student wallet transactions fetched successfully",
+        message: "Student wallet transactions fetched successfully",
 
-                data: result,
-            });
-        } catch (error: unknown) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

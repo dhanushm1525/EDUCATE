@@ -22,8 +22,7 @@ export interface BookedLiveSessionSummaryDTO {
   status: LiveSessionStatus;
 }
 
-export interface MyLiveSessionBookingResponseDTO
-  extends LiveSessionBookingResponseDTO {
+export interface MyLiveSessionBookingResponseDTO extends LiveSessionBookingResponseDTO {
   hasCheckoutIntent: boolean;
 
   session: BookedLiveSessionSummaryDTO | null;

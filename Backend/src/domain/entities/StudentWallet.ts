@@ -34,7 +34,8 @@ export interface StudentWallet {
   createdAt: Date;
 
   updatedAt: Date;
-}export interface StudentWallet {
+}
+export interface StudentWallet {
   walletId?: string;
 
   userId: string;

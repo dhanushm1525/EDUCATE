@@ -31,8 +31,7 @@ export const env = {
 
   clientUrl: process.env.CLIENT_URL ?? "http://localhost:5173",
 
-  certificateFontPath:
-    process.env.CERTIFICATE_FONT_PATH?.trim() || undefined,
+  certificateFontPath: process.env.CERTIFICATE_FONT_PATH?.trim() || undefined,
 
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET!,
 

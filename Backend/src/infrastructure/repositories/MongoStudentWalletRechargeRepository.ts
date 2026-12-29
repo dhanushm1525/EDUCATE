@@ -3,10 +3,10 @@ import { Types } from "mongoose";
 import { StudentWalletRecharge } from "../../domain/entities/StudentWalletRecharge";
 
 import {
-    CreateStudentWalletRechargeInput,
-    ClaimStudentWalletRechargeRecoveryInput,
-    ScheduleStudentWalletRechargeRecoveryInput,
-    IStudentWalletRechargeRepository,
+  CreateStudentWalletRechargeInput,
+  ClaimStudentWalletRechargeRecoveryInput,
+  ScheduleStudentWalletRechargeRecoveryInput,
+  IStudentWalletRechargeRepository,
 } from "../../domain/repositories/studentWalletRepositories/IStudentWalletRechargeRepository";
 
 import { StudentWalletRechargePolicy } from "../../domain/policies/StudentWalletRechargePolicy";
@@ -21,858 +21,705 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
 import { AppError } from "../../shared/errors/AppError";
 
-export class MongoStudentWalletRechargeRepository
-    implements IStudentWalletRechargeRepository {
+export class MongoStudentWalletRechargeRepository implements IStudentWalletRechargeRepository {
+  // ============================================
+  // CREATE OR REUSE RECHARGE REQUEST
+  // ============================================
+
+  async createOrGet(input: CreateStudentWalletRechargeInput): Promise<StudentWalletRecharge> {
+    this.validateId(input.userId);
+
+    StudentWalletRechargePolicy.validateAmount(input.amount);
+
+    StudentWalletRechargePolicy.validateRequestId(input.requestId);
+
+    if (input.currency !== "INR") {
+      throw new AppError("Unsupported recharge currency", HttpStatusCode.BAD_REQUEST);
+    }
+
+    const userId = input.userId.toLowerCase();
+
+    const requestId = input.requestId.toLowerCase();
+
+    const existingRecharge = await this.findByUserAndRequestId(userId, requestId);
+
+    if (existingRecharge) {
+      return this.validateExistingRecharge(existingRecharge, input);
+    }
+
     // ============================================
-    // CREATE OR REUSE RECHARGE REQUEST
+    // GENERATE RECHARGE ID AND UNIQUE RECEIPT
     // ============================================
 
-    async createOrGet(
-        input: CreateStudentWalletRechargeInput,
-    ): Promise<StudentWalletRecharge> {
-        this.validateId(input.userId);
+    const rechargeId = new Types.ObjectId();
 
-        StudentWalletRechargePolicy.validateAmount(
-            input.amount,
-        );
+    const receipt = `sw_${rechargeId.toHexString()}`;
 
-        StudentWalletRechargePolicy.validateRequestId(
-            input.requestId,
-        );
+    const now = new Date();
 
-        if (input.currency !== "INR") {
-            throw new AppError(
-                "Unsupported recharge currency",
-                HttpStatusCode.BAD_REQUEST,
-            );
+    const recharge: StudentWalletRecharge = {
+      rechargeId: rechargeId.toHexString(),
+
+      userId,
+
+      amount: input.amount,
+
+      currency: input.currency,
+
+      status: StudentWalletRechargeStatus.INITIATED,
+
+      requestId,
+
+      receipt,
+
+      recoveryAttemptCount: 0,
+
+      createdAt: now,
+
+      updatedAt: now,
+    };
+
+    try {
+      const document = await StudentWalletRechargeModel.create({
+        _id: rechargeId,
+
+        ...StudentWalletRechargePersistenceMapper.toPersistence(recharge),
+      });
+
+      return StudentWalletRechargePersistenceMapper.toDomain(document);
+    } catch (error: unknown) {
+      // ============================================
+      // HANDLE CONCURRENT RECHARGE CREATION
+      // ============================================
+
+      if (this.isDuplicateKeyError(error)) {
+        const concurrentRecharge = await this.findByUserAndRequestId(userId, requestId);
+
+        if (concurrentRecharge) {
+          return this.validateExistingRecharge(concurrentRecharge, input);
         }
+      }
 
-        const userId = input.userId.toLowerCase();
+      throw error;
+    }
+  }
 
-        const requestId = input.requestId.toLowerCase();
+  // ============================================
+  // FIND RECHARGE BY ID
+  // ============================================
 
-        const existingRecharge =
-            await this.findByUserAndRequestId(
-                userId,
-                requestId,
-            );
+  async findById(rechargeId: string): Promise<StudentWalletRecharge | null> {
+    this.validateId(rechargeId);
 
-        if (existingRecharge) {
-            return this.validateExistingRecharge(
-                existingRecharge,
-                input,
-            );
-        }
+    const document = await StudentWalletRechargeModel.findById(rechargeId).exec();
 
-        // ============================================
-        // GENERATE RECHARGE ID AND UNIQUE RECEIPT
-        // ============================================
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
 
-        const rechargeId = new Types.ObjectId();
+  // ============================================
+  // FIND RECHARGE BY USER AND REQUEST ID
+  // ============================================
 
-        const receipt = `sw_${rechargeId.toHexString()}`;
+  async findByUserAndRequestId(
+    userId: string,
+    requestId: string,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(userId);
 
-        const now = new Date();
+    StudentWalletRechargePolicy.validateRequestId(requestId);
 
-        const recharge: StudentWalletRecharge = {
-            rechargeId: rechargeId.toHexString(),
+    const document = await StudentWalletRechargeModel.findOne({
+      userId,
 
-            userId,
+      requestId: requestId.toLowerCase(),
+    }).exec();
 
-            amount: input.amount,
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
 
-            currency: input.currency,
+  // ============================================
+  // FIND RECHARGE BY RAZORPAY ORDER ID
+  // ============================================
 
-            status: StudentWalletRechargeStatus.INITIATED,
+  async findByRazorpayOrderId(razorpayOrderId: string): Promise<StudentWalletRecharge | null> {
+    this.validateGatewayId(razorpayOrderId);
 
-            requestId,
+    const document = await StudentWalletRechargeModel.findOne({
+      razorpayOrderId,
+    }).exec();
 
-            receipt,
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
 
-            recoveryAttemptCount: 0,
+  // ============================================
+  // FIND RECHARGE BY RAZORPAY PAYMENT ID
+  // ============================================
 
-            createdAt: now,
+  async findByRazorpayPaymentId(razorpayPaymentId: string): Promise<StudentWalletRecharge | null> {
+    this.validateGatewayId(razorpayPaymentId);
 
-            updatedAt: now,
-        };
+    const document = await StudentWalletRechargeModel.findOne({
+      razorpayPaymentId,
+    }).exec();
 
-        try {
-            const document =
-                await StudentWalletRechargeModel.create({
-                    _id: rechargeId,
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
 
-                    ...StudentWalletRechargePersistenceMapper.toPersistence(
-                        recharge,
-                    ),
-                });
+  // ============================================
+  // CLAIM GATEWAY REQUEST
+  // ============================================
 
-            return StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            );
-        } catch (error: unknown) {
-            // ============================================
-            // HANDLE CONCURRENT RECHARGE CREATION
-            // ============================================
+  async claimGatewayRequest(
+    rechargeId: string,
+    startedAt: Date,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(rechargeId);
 
-            if (this.isDuplicateKeyError(error)) {
-                const concurrentRecharge =
-                    await this.findByUserAndRequestId(
-                        userId,
-                        requestId,
-                    );
+    this.validateDate(startedAt);
 
-                if (concurrentRecharge) {
-                    return this.validateExistingRecharge(
-                        concurrentRecharge,
-                        input,
-                    );
-                }
-            }
+    const document = await StudentWalletRechargeModel.findOneAndUpdate(
+      {
+        _id: rechargeId,
 
-            throw error;
-        }
+        status: StudentWalletRechargeStatus.INITIATED,
+
+        gatewayRequestStartedAt: {
+          $exists: false,
+        },
+
+        razorpayOrderId: {
+          $exists: false,
+        },
+
+        razorpayPaymentId: {
+          $exists: false,
+        },
+
+        walletTransactionId: {
+          $exists: false,
+        },
+
+        creditedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          gatewayRequestStartedAt: startedAt,
+        },
+      },
+      {
+        returnDocument: "after",
+
+        runValidators: true,
+      },
+    ).exec();
+
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // RECORD SUCCESSFUL ORDER CREATION
+  // ============================================
+
+  async markOrderCreated(
+    rechargeId: string,
+    razorpayOrderId: string,
+    orderCreatedAt: Date,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(rechargeId);
+
+    this.validateGatewayId(razorpayOrderId);
+
+    this.validateDate(orderCreatedAt);
+
+    const document = await StudentWalletRechargeModel.findOneAndUpdate(
+      {
+        _id: rechargeId,
+
+        status: {
+          $in: [
+            StudentWalletRechargeStatus.INITIATED,
+
+            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+          ],
+        },
+
+        gatewayRequestStartedAt: {
+          $type: "date",
+        },
+
+        razorpayOrderId: {
+          $exists: false,
+        },
+
+        razorpayPaymentId: {
+          $exists: false,
+        },
+
+        walletTransactionId: {
+          $exists: false,
+        },
+
+        creditedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          status: StudentWalletRechargeStatus.ORDER_CREATED,
+
+          razorpayOrderId,
+
+          orderCreatedAt,
+        },
+
+        $unset: {
+          failureReason: 1,
+        },
+      },
+      {
+        returnDocument: "after",
+
+        runValidators: true,
+      },
+    ).exec();
+
+    if (document) {
+      return StudentWalletRechargePersistenceMapper.toDomain(document);
     }
 
     // ============================================
-    // FIND RECHARGE BY ID
+    // HANDLE ALREADY RECORDED ORDER
     // ============================================
 
-    async findById(
-        rechargeId: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(rechargeId);
+    const existingRecharge = await this.findById(rechargeId);
 
-        const document =
-            await StudentWalletRechargeModel.findById(
-                rechargeId,
-            ).exec();
-
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+    if (
+      existingRecharge &&
+      existingRecharge.razorpayOrderId === razorpayOrderId &&
+      existingRecharge.orderCreatedAt &&
+      (existingRecharge.status === StudentWalletRechargeStatus.ORDER_CREATED ||
+        existingRecharge.status === StudentWalletRechargeStatus.CREDITED)
+    ) {
+      return existingRecharge;
     }
 
-    // ============================================
-    // FIND RECHARGE BY USER AND REQUEST ID
-    // ============================================
+    return null;
+  }
 
-    async findByUserAndRequestId(
-        userId: string,
-        requestId: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(userId);
+  // ============================================
+  // MARK DEFINITIVELY FAILED RECHARGE
+  // ============================================
 
-        StudentWalletRechargePolicy.validateRequestId(
-            requestId,
-        );
+  async markFailed(
+    rechargeId: string,
+    failureReason: string,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(rechargeId);
 
-        const document =
-            await StudentWalletRechargeModel.findOne({
-                userId,
+    const reason = this.normalizeFailureReason(failureReason);
 
-                requestId: requestId.toLowerCase(),
-            }).exec();
+    const document = await StudentWalletRechargeModel.findOneAndUpdate(
+      {
+        _id: rechargeId,
 
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+        status: StudentWalletRechargeStatus.INITIATED,
+
+        gatewayRequestStartedAt: {
+          $type: "date",
+        },
+
+        razorpayOrderId: {
+          $exists: false,
+        },
+
+        razorpayPaymentId: {
+          $exists: false,
+        },
+
+        walletTransactionId: {
+          $exists: false,
+        },
+
+        creditedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          status: StudentWalletRechargeStatus.FAILED,
+
+          failureReason: reason,
+        },
+      },
+      {
+        returnDocument: "after",
+
+        runValidators: true,
+      },
+    ).exec();
+
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // MARK RECHARGE FOR RECONCILIATION
+  // ============================================
+
+  async markReconciliationRequired(
+    rechargeId: string,
+    failureReason: string,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(rechargeId);
+
+    const reason = this.normalizeFailureReason(failureReason);
+
+    const document = await StudentWalletRechargeModel.findOneAndUpdate(
+      {
+        _id: rechargeId,
+
+        status: {
+          $in: [
+            StudentWalletRechargeStatus.INITIATED,
+
+            StudentWalletRechargeStatus.ORDER_CREATED,
+
+            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+          ],
+        },
+
+        gatewayRequestStartedAt: {
+          $type: "date",
+        },
+
+        walletTransactionId: {
+          $exists: false,
+        },
+
+        creditedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          status: StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+
+          failureReason: reason,
+        },
+      },
+      {
+        returnDocument: "after",
+
+        runValidators: true,
+      },
+    ).exec();
+
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // FIND ELIGIBLE RECHARGES FOR RECOVERY
+  // ============================================
+
+  async findRecoverableRecharges(
+    staleBefore: Date,
+    now: Date,
+    limit: number,
+  ): Promise<StudentWalletRecharge[]> {
+    this.validateDate(staleBefore);
+
+    this.validateDate(now);
+
+    if (
+      staleBefore.getTime() > now.getTime() ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new AppError("Invalid recharge recovery criteria", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // FIND RECHARGE BY RAZORPAY ORDER ID
-    // ============================================
+    const documents = await StudentWalletRechargeModel.find({
+      status: {
+        $in: [
+          StudentWalletRechargeStatus.INITIATED,
 
-    async findByRazorpayOrderId(
-        razorpayOrderId: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateGatewayId(razorpayOrderId);
+          StudentWalletRechargeStatus.ORDER_CREATED,
 
-        const document =
-            await StudentWalletRechargeModel.findOne({
-                razorpayOrderId,
-            }).exec();
+          StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+        ],
+      },
 
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+      gatewayRequestStartedAt: {
+        $type: "date",
+
+        $lte: staleBefore,
+      },
+
+      walletTransactionId: {
+        $exists: false,
+      },
+
+      creditedAt: {
+        $exists: false,
+      },
+
+      $or: [
+        {
+          recoveryRetryAfter: {
+            $exists: false,
+          },
+        },
+        {
+          recoveryRetryAfter: {
+            $type: "date",
+
+            $lte: now,
+          },
+        },
+      ],
+    })
+      .sort({
+        recoveryRetryAfter: 1,
+
+        _id: 1,
+      })
+      .limit(limit)
+      .exec();
+
+    return documents.map((document) => StudentWalletRechargePersistenceMapper.toDomain(document));
+  }
+
+  // ============================================
+  // ATOMICALLY CLAIM RECOVERY ATTEMPT
+  // ============================================
+
+  async claimRecoveryAttempt(
+    input: ClaimStudentWalletRechargeRecoveryInput,
+  ): Promise<StudentWalletRecharge | null> {
+    this.validateId(input.rechargeId);
+
+    this.validateDate(input.staleBefore);
+
+    this.validateDate(input.now);
+
+    this.validateDate(input.leaseUntil);
+
+    if (
+      input.staleBefore.getTime() > input.now.getTime() ||
+      input.leaseUntil.getTime() <= input.now.getTime()
+    ) {
+      throw new AppError("Invalid recharge recovery lease", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // FIND RECHARGE BY RAZORPAY PAYMENT ID
-    // ============================================
+    const document = await StudentWalletRechargeModel.findOneAndUpdate(
+      {
+        _id: input.rechargeId,
 
-    async findByRazorpayPaymentId(
-        razorpayPaymentId: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateGatewayId(razorpayPaymentId);
+        status: {
+          $in: [
+            StudentWalletRechargeStatus.INITIATED,
 
-        const document =
-            await StudentWalletRechargeModel.findOne({
-                razorpayPaymentId,
-            }).exec();
+            StudentWalletRechargeStatus.ORDER_CREATED,
 
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+          ],
+        },
+
+        gatewayRequestStartedAt: {
+          $type: "date",
+
+          $lte: input.staleBefore,
+        },
+
+        walletTransactionId: {
+          $exists: false,
+        },
+
+        creditedAt: {
+          $exists: false,
+        },
+
+        $and: [
+          {
+            $or: [
+              {
+                recoveryRetryAfter: {
+                  $exists: false,
+                },
+              },
+              {
+                recoveryRetryAfter: {
+                  $type: "date",
+
+                  $lte: input.now,
+                },
+              },
+            ],
+          },
+
+          {
+            $or: [
+              {
+                recoveryAttemptCount: {
+                  $exists: false,
+                },
+              },
+              {
+                recoveryAttemptCount: {
+                  $gte: 0,
+
+                  $lt: Number.MAX_SAFE_INTEGER,
+                },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        $set: {
+          recoveryLastAttemptAt: input.now,
+
+          recoveryRetryAfter: input.leaseUntil,
+        },
+
+        $inc: {
+          recoveryAttemptCount: 1,
+        },
+      },
+      {
+        returnDocument: "after",
+
+        runValidators: true,
+      },
+    ).exec();
+
+    return document ? StudentWalletRechargePersistenceMapper.toDomain(document) : null;
+  }
+
+  // ============================================
+  // SCHEDULE NEXT RECOVERY ATTEMPT
+  // ============================================
+
+  async scheduleNextRecoveryAttempt(
+    input: ScheduleStudentWalletRechargeRecoveryInput,
+  ): Promise<boolean> {
+    this.validateId(input.rechargeId);
+
+    this.validateDate(input.retryAfter);
+
+    if (!Number.isSafeInteger(input.recoveryAttemptCount) || input.recoveryAttemptCount < 1) {
+      throw new AppError("Invalid recharge recovery attempt count", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // CLAIM GATEWAY REQUEST
-    // ============================================
+    const result = await StudentWalletRechargeModel.updateOne(
+      {
+        _id: input.rechargeId,
 
-    async claimGatewayRequest(
-        rechargeId: string,
-        startedAt: Date,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(rechargeId);
+        status: {
+          $in: [
+            StudentWalletRechargeStatus.INITIATED,
 
-        this.validateDate(startedAt);
+            StudentWalletRechargeStatus.ORDER_CREATED,
 
-        const document =
-            await StudentWalletRechargeModel.findOneAndUpdate(
-                {
-                    _id: rechargeId,
+            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
+          ],
+        },
 
-                    status: StudentWalletRechargeStatus.INITIATED,
+        recoveryAttemptCount: input.recoveryAttemptCount,
 
-                    gatewayRequestStartedAt: {
-                        $exists: false,
-                    },
+        walletTransactionId: {
+          $exists: false,
+        },
 
-                    razorpayOrderId: {
-                        $exists: false,
-                    },
+        creditedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          recoveryRetryAfter: input.retryAfter,
+        },
+      },
+      {
+        runValidators: true,
+      },
+    ).exec();
 
-                    razorpayPaymentId: {
-                        $exists: false,
-                    },
+    return result.matchedCount === 1;
+  }
 
-                    walletTransactionId: {
-                        $exists: false,
-                    },
+  // ============================================
+  // VALIDATE EXISTING RECHARGE REQUEST
+  // ============================================
 
-                    creditedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        gatewayRequestStartedAt: startedAt,
-                    },
-                },
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-                },
-            ).exec();
-
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
+  private validateExistingRecharge(
+    recharge: StudentWalletRecharge,
+    input: CreateStudentWalletRechargeInput,
+  ): StudentWalletRecharge {
+    if (
+      recharge.userId.toLowerCase() !== input.userId.toLowerCase() ||
+      recharge.requestId.toLowerCase() !== input.requestId.toLowerCase() ||
+      recharge.amount !== input.amount ||
+      recharge.currency !== input.currency
+    ) {
+      throw new AppError(
+        "Recharge request ID was already used with different details",
+        HttpStatusCode.CONFLICT,
+      );
     }
 
-    // ============================================
-    // RECORD SUCCESSFUL ORDER CREATION
-    // ============================================
+    return recharge;
+  }
 
-    async markOrderCreated(
-        rechargeId: string,
-        razorpayOrderId: string,
-        orderCreatedAt: Date,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(rechargeId);
+  // ============================================
+  // VALIDATE MONGODB OBJECT ID
+  // ============================================
 
-        this.validateGatewayId(razorpayOrderId);
+  private validateId(id: string): void {
+    if (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id)) {
+      throw new AppError("Invalid recharge or user ID", HttpStatusCode.BAD_REQUEST);
+    }
+  }
 
-        this.validateDate(orderCreatedAt);
+  // ============================================
+  // VALIDATE PAYMENT GATEWAY ID
+  // ============================================
 
-        const document =
-            await StudentWalletRechargeModel.findOneAndUpdate(
-                {
-                    _id: rechargeId,
+  private validateGatewayId(id: string): void {
+    if (typeof id !== "string" || id.length === 0 || id.length > 200 || id.trim() !== id) {
+      throw new AppError("Invalid payment gateway ID", HttpStatusCode.BAD_REQUEST);
+    }
+  }
 
-                    status: {
-                        $in: [
-                            StudentWalletRechargeStatus.INITIATED,
+  // ============================================
+  // VALIDATE DATE
+  // ============================================
 
-                            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-                        ],
-                    },
+  private validateDate(value: Date): void {
+    if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
+      throw new AppError("Invalid recharge timestamp", HttpStatusCode.BAD_REQUEST);
+    }
+  }
 
-                    gatewayRequestStartedAt: {
-                        $type: "date",
-                    },
+  // ============================================
+  // NORMALIZE FAILURE REASON
+  // ============================================
 
-                    razorpayOrderId: {
-                        $exists: false,
-                    },
-
-                    razorpayPaymentId: {
-                        $exists: false,
-                    },
-
-                    walletTransactionId: {
-                        $exists: false,
-                    },
-
-                    creditedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        status:
-                            StudentWalletRechargeStatus.ORDER_CREATED,
-
-                        razorpayOrderId,
-
-                        orderCreatedAt,
-                    },
-
-                    $unset: {
-                        failureReason: 1,
-                    },
-                },
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-                },
-            ).exec();
-
-        if (document) {
-            return StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            );
-        }
-
-        // ============================================
-        // HANDLE ALREADY RECORDED ORDER
-        // ============================================
-
-        const existingRecharge =
-            await this.findById(rechargeId);
-
-        if (
-            existingRecharge &&
-            existingRecharge.razorpayOrderId ===
-            razorpayOrderId &&
-            existingRecharge.orderCreatedAt &&
-            (
-                existingRecharge.status ===
-                StudentWalletRechargeStatus.ORDER_CREATED ||
-                existingRecharge.status ===
-                StudentWalletRechargeStatus.CREDITED
-            )
-        ) {
-            return existingRecharge;
-        }
-
-        return null;
+  private normalizeFailureReason(failureReason: string): string {
+    if (typeof failureReason !== "string" || !failureReason.trim()) {
+      throw new AppError("Recharge failure reason is required", HttpStatusCode.BAD_REQUEST);
     }
 
-    // ============================================
-    // MARK DEFINITIVELY FAILED RECHARGE
-    // ============================================
-
-    async markFailed(
-        rechargeId: string,
-        failureReason: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(rechargeId);
-
-        const reason =
-            this.normalizeFailureReason(failureReason);
-
-        const document =
-            await StudentWalletRechargeModel.findOneAndUpdate(
-                {
-                    _id: rechargeId,
-
-                    status: StudentWalletRechargeStatus.INITIATED,
-
-                    gatewayRequestStartedAt: {
-                        $type: "date",
-                    },
-
-                    razorpayOrderId: {
-                        $exists: false,
-                    },
-
-                    razorpayPaymentId: {
-                        $exists: false,
-                    },
-
-                    walletTransactionId: {
-                        $exists: false,
-                    },
-
-                    creditedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        status:
-                            StudentWalletRechargeStatus.FAILED,
-
-                        failureReason: reason,
-                    },
-                },
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-                },
-            ).exec();
-
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
-
-    // ============================================
-    // MARK RECHARGE FOR RECONCILIATION
-    // ============================================
-
-    async markReconciliationRequired(
-        rechargeId: string,
-        failureReason: string,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(rechargeId);
-
-        const reason =
-            this.normalizeFailureReason(failureReason);
-
-        const document =
-            await StudentWalletRechargeModel.findOneAndUpdate(
-                {
-                    _id: rechargeId,
-
-                    status: {
-                        $in: [
-                            StudentWalletRechargeStatus.INITIATED,
-
-                            StudentWalletRechargeStatus.ORDER_CREATED,
-
-                            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-                        ],
-                    },
-
-                    gatewayRequestStartedAt: {
-                        $type: "date",
-                    },
-
-                    walletTransactionId: {
-                        $exists: false,
-                    },
-
-                    creditedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        status:
-                            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-
-                        failureReason: reason,
-                    },
-                },
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-                },
-            ).exec();
-
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
-
-    // ============================================
-    // FIND ELIGIBLE RECHARGES FOR RECOVERY
-    // ============================================
-
-    async findRecoverableRecharges(
-        staleBefore: Date,
-        now: Date,
-        limit: number,
-    ): Promise<StudentWalletRecharge[]> {
-        this.validateDate(staleBefore);
-
-        this.validateDate(now);
-
-        if (
-            staleBefore.getTime() > now.getTime() ||
-            !Number.isSafeInteger(limit) ||
-            limit < 1 ||
-            limit > 100
-        ) {
-            throw new AppError(
-                "Invalid recharge recovery criteria",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        const documents =
-            await StudentWalletRechargeModel.find({
-                status: {
-                    $in: [
-                        StudentWalletRechargeStatus.INITIATED,
-
-                        StudentWalletRechargeStatus.ORDER_CREATED,
-
-                        StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-                    ],
-                },
-
-                gatewayRequestStartedAt: {
-                    $type: "date",
-
-                    $lte: staleBefore,
-                },
-
-                walletTransactionId: {
-                    $exists: false,
-                },
-
-                creditedAt: {
-                    $exists: false,
-                },
-
-                $or: [
-                    {
-                        recoveryRetryAfter: {
-                            $exists: false,
-                        },
-                    },
-                    {
-                        recoveryRetryAfter: {
-                            $type: "date",
-
-                            $lte: now,
-                        },
-                    },
-                ],
-            })
-                .sort({
-                    recoveryRetryAfter: 1,
-
-                    _id: 1,
-                })
-                .limit(limit)
-                .exec();
-
-        return documents.map((document) =>
-            StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            ),
-        );
-    }
-
-    // ============================================
-    // ATOMICALLY CLAIM RECOVERY ATTEMPT
-    // ============================================
-
-    async claimRecoveryAttempt(
-        input: ClaimStudentWalletRechargeRecoveryInput,
-    ): Promise<StudentWalletRecharge | null> {
-        this.validateId(input.rechargeId);
-
-        this.validateDate(input.staleBefore);
-
-        this.validateDate(input.now);
-
-        this.validateDate(input.leaseUntil);
-
-        if (
-            input.staleBefore.getTime() >
-            input.now.getTime() ||
-            input.leaseUntil.getTime() <=
-            input.now.getTime()
-        ) {
-            throw new AppError(
-                "Invalid recharge recovery lease",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        const document =
-            await StudentWalletRechargeModel.findOneAndUpdate(
-                {
-                    _id: input.rechargeId,
-
-                    status: {
-                        $in: [
-                            StudentWalletRechargeStatus.INITIATED,
-
-                            StudentWalletRechargeStatus.ORDER_CREATED,
-
-                            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-                        ],
-                    },
-
-                    gatewayRequestStartedAt: {
-                        $type: "date",
-
-                        $lte: input.staleBefore,
-                    },
-
-                    walletTransactionId: {
-                        $exists: false,
-                    },
-
-                    creditedAt: {
-                        $exists: false,
-                    },
-
-                    $and: [
-                        {
-                            $or: [
-                                {
-                                    recoveryRetryAfter: {
-                                        $exists: false,
-                                    },
-                                },
-                                {
-                                    recoveryRetryAfter: {
-                                        $type: "date",
-
-                                        $lte: input.now,
-                                    },
-                                },
-                            ],
-                        },
-
-                        {
-                            $or: [
-                                {
-                                    recoveryAttemptCount: {
-                                        $exists: false,
-                                    },
-                                },
-                                {
-                                    recoveryAttemptCount: {
-                                        $gte: 0,
-
-                                        $lt: Number.MAX_SAFE_INTEGER,
-                                    },
-                                },
-                            ],
-                        },
-                    ],
-                },
-                {
-                    $set: {
-                        recoveryLastAttemptAt: input.now,
-
-                        recoveryRetryAfter: input.leaseUntil,
-                    },
-
-                    $inc: {
-                        recoveryAttemptCount: 1,
-                    },
-                },
-                {
-                    returnDocument: "after",
-
-                    runValidators: true,
-                },
-            ).exec();
-
-        return document
-            ? StudentWalletRechargePersistenceMapper.toDomain(
-                document,
-            )
-            : null;
-    }
-
-    // ============================================
-    // SCHEDULE NEXT RECOVERY ATTEMPT
-    // ============================================
-
-    async scheduleNextRecoveryAttempt(
-        input: ScheduleStudentWalletRechargeRecoveryInput,
-    ): Promise<boolean> {
-        this.validateId(input.rechargeId);
-
-        this.validateDate(input.retryAfter);
-
-        if (
-            !Number.isSafeInteger(
-                input.recoveryAttemptCount,
-            ) ||
-            input.recoveryAttemptCount < 1
-        ) {
-            throw new AppError(
-                "Invalid recharge recovery attempt count",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        const result =
-            await StudentWalletRechargeModel.updateOne(
-                {
-                    _id: input.rechargeId,
-
-                    status: {
-                        $in: [
-                            StudentWalletRechargeStatus.INITIATED,
-
-                            StudentWalletRechargeStatus.ORDER_CREATED,
-
-                            StudentWalletRechargeStatus.RECONCILIATION_REQUIRED,
-                        ],
-                    },
-
-                    recoveryAttemptCount:
-                        input.recoveryAttemptCount,
-
-                    walletTransactionId: {
-                        $exists: false,
-                    },
-
-                    creditedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        recoveryRetryAfter: input.retryAfter,
-                    },
-                },
-                {
-                    runValidators: true,
-                },
-            ).exec();
-
-        return result.matchedCount === 1;
-    }
-
-    // ============================================
-    // VALIDATE EXISTING RECHARGE REQUEST
-    // ============================================
-
-    private validateExistingRecharge(
-        recharge: StudentWalletRecharge,
-        input: CreateStudentWalletRechargeInput,
-    ): StudentWalletRecharge {
-        if (
-            recharge.userId.toLowerCase() !==
-            input.userId.toLowerCase() ||
-            recharge.requestId.toLowerCase() !==
-            input.requestId.toLowerCase() ||
-            recharge.amount !== input.amount ||
-            recharge.currency !== input.currency
-        ) {
-            throw new AppError(
-                "Recharge request ID was already used with different details",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-
-        return recharge;
-    }
-
-    // ============================================
-    // VALIDATE MONGODB OBJECT ID
-    // ============================================
-
-    private validateId(id: string): void {
-        if (
-            typeof id !== "string" ||
-            !/^[a-f\d]{24}$/i.test(id)
-        ) {
-            throw new AppError(
-                "Invalid recharge or user ID",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // VALIDATE PAYMENT GATEWAY ID
-    // ============================================
-
-    private validateGatewayId(id: string): void {
-        if (
-            typeof id !== "string" ||
-            id.length === 0 ||
-            id.length > 200 ||
-            id.trim() !== id
-        ) {
-            throw new AppError(
-                "Invalid payment gateway ID",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // VALIDATE DATE
-    // ============================================
-
-    private validateDate(value: Date): void {
-        if (
-            !(value instanceof Date) ||
-            !Number.isFinite(value.getTime())
-        ) {
-            throw new AppError(
-                "Invalid recharge timestamp",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-    }
-
-    // ============================================
-    // NORMALIZE FAILURE REASON
-    // ============================================
-
-    private normalizeFailureReason(
-        failureReason: string,
-    ): string {
-        if (
-            typeof failureReason !== "string" ||
-            !failureReason.trim()
-        ) {
-            throw new AppError(
-                "Recharge failure reason is required",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        return failureReason.trim().slice(0, 500);
-    }
-
-    // ============================================
-    // IDENTIFY DUPLICATE KEY ERROR
-    // ============================================
-
-    private isDuplicateKeyError(
-        error: unknown,
-    ): boolean {
-        return (
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === 11000
-        );
-    }
+    return failureReason.trim().slice(0, 500);
+  }
+
+  // ============================================
+  // IDENTIFY DUPLICATE KEY ERROR
+  // ============================================
+
+  private isDuplicateKeyError(error: unknown): boolean {
+    return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+  }
 }

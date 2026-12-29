@@ -82,10 +82,7 @@ export class PdfKitCertificateGenerator implements ICertificatePdfGenerator {
     const learnerName = certificate.learnerName.replace(/\s+/g, " ").trim();
     const courseTitle = certificate.courseTitle.replace(/\s+/g, " ").trim();
 
-    if (
-      !this._customFontPath &&
-      NON_LATIN_REGEX.test(`${learnerName} ${courseTitle}`)
-    ) {
+    if (!this._customFontPath && NON_LATIN_REGEX.test(`${learnerName} ${courseTitle}`)) {
       throw new Error("A compatible Unicode certificate font is required");
     }
 
@@ -213,12 +210,7 @@ export class PdfKitCertificateGenerator implements ICertificatePdfGenerator {
           .fillColor(COLORS.navy)
           .text(issuedDate, 70, 458, { width: 240, align: "center" });
 
-        doc
-          .moveTo(95, 482)
-          .lineTo(285, 482)
-          .lineWidth(1)
-          .strokeColor(COLORS.gold)
-          .stroke();
+        doc.moveTo(95, 482).lineTo(285, 482).lineWidth(1).strokeColor(COLORS.gold).stroke();
 
         doc
           .font("Helvetica")
@@ -227,16 +219,8 @@ export class PdfKitCertificateGenerator implements ICertificatePdfGenerator {
           .text("Date issued", 70, 490, { width: 240, align: "center" });
 
         // Platform seal
-        doc
-          .circle(centerX, 465, 36)
-          .lineWidth(2)
-          .strokeColor(COLORS.gold)
-          .stroke();
-        doc
-          .circle(centerX, 465, 30)
-          .lineWidth(1)
-          .strokeColor(COLORS.gold)
-          .stroke();
+        doc.circle(centerX, 465, 36).lineWidth(2).strokeColor(COLORS.gold).stroke();
+        doc.circle(centerX, 465, 30).lineWidth(1).strokeColor(COLORS.gold).stroke();
 
         doc
           .font("Helvetica-Bold")
@@ -267,16 +251,11 @@ export class PdfKitCertificateGenerator implements ICertificatePdfGenerator {
           .font("Helvetica")
           .fontSize(10)
           .fillColor(COLORS.muted)
-          .text(
-            `Certificate ID: ${certificate.verificationId}`,
-            50,
-            height - 54,
-            {
-              width: width - 100,
-              align: "center",
-              link: verificationUrl,
-            },
-          );
+          .text(`Certificate ID: ${certificate.verificationId}`, 50, height - 54, {
+            width: width - 100,
+            align: "center",
+            link: verificationUrl,
+          });
 
         doc.end();
       } catch (error: unknown) {
@@ -322,8 +301,6 @@ export class PdfKitCertificateGenerator implements ICertificatePdfGenerator {
       throw new Error("Certificate text exceeds the supported layout");
     }
 
-    doc
-      .fillColor(color)
-      .text(text, x, y + (height - textHeight) / 2, options);
+    doc.fillColor(color).text(text, x, y + (height - textHeight) / 2, options);
   }
 }

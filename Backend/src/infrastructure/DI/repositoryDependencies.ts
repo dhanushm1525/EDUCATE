@@ -102,6 +102,4 @@ export const liveSessionCheckoutIntentRepository = new MongoLiveSessionCheckoutI
 
 export const refundRepository = new MongoRefundRepository();
 
-
-
 export const certificateRepository = new MongoCertificateRepository();

@@ -2,232 +2,178 @@ import { Certificate } from "../../domain/entities/Certificate";
 
 import { ICertificateRepository } from "../../domain/repositories/certificateRepositories/ICertificateRepository";
 
-import {
-    CertificateDocument,
-    CertificateModel,
-} from "../database/models/CertificateModel";
+import { CertificateDocument, CertificateModel } from "../database/models/CertificateModel";
 
-export class MongoCertificateRepository
-    implements ICertificateRepository {
-    // ============================================
-    // CREATE CERTIFICATE
-    // ============================================
+export class MongoCertificateRepository implements ICertificateRepository {
+  // ============================================
+  // CREATE CERTIFICATE
+  // ============================================
 
-    async createIfAbsent(
-        certificate: Certificate,
-    ): Promise<Certificate> {
-        try {
-            const document =
-                await CertificateModel.create({
-                    verificationId:
-                        certificate.verificationId,
+  async createIfAbsent(certificate: Certificate): Promise<Certificate> {
+    try {
+      const document = await CertificateModel.create({
+        verificationId: certificate.verificationId,
 
-                    userId:
-                        certificate.userId,
+        userId: certificate.userId,
 
-                    courseId:
-                        certificate.courseId,
+        courseId: certificate.courseId,
 
-                    learnerName:
-                        certificate.learnerName,
+        learnerName: certificate.learnerName,
 
-                    courseTitle:
-                        certificate.courseTitle,
+        courseTitle: certificate.courseTitle,
 
-                    issuedAt:
-                        certificate.issuedAt,
-                });
+        issuedAt: certificate.issuedAt,
+      });
 
-            return this.toDomain(document);
-        } catch (error: unknown) {
-            // ============================================
-            // HANDLE DUPLICATE CERTIFICATE ISSUANCE
-            // ============================================
+      return this.toDomain(document);
+    } catch (error: unknown) {
+      // ============================================
+      // HANDLE DUPLICATE CERTIFICATE ISSUANCE
+      // ============================================
 
-            if (
-                typeof error === "object" &&
-                error !== null &&
-                "code" in error &&
-                error.code === 11000
-            ) {
-                const existingCertificate =
-                    await this.findByUserAndCourse(
-                        certificate.userId,
+      if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+        const existingCertificate = await this.findByUserAndCourse(
+          certificate.userId,
 
-                        certificate.courseId,
-                    );
-
-                if (existingCertificate) {
-                    return existingCertificate;
-                }
-            }
-
-            throw error;
-        }
-    }
-
-    // ============================================
-    // FIND CERTIFICATE BY USER AND COURSE
-    // ============================================
-
-    async findByUserAndCourse(
-        userId: string,
-
-        courseId: string,
-    ): Promise<Certificate | null> {
-        const document =
-            await CertificateModel.findOne({
-                userId,
-
-                courseId,
-            }).exec();
-
-        return document
-            ? this.toDomain(document)
-            : null;
-    }
-
-    // ============================================
-    // FIND LEARNER CERTIFICATES
-    // ============================================
-
-    async findByUserId(
-        userId: string,
-    ): Promise<Certificate[]> {
-        const documents =
-            await CertificateModel.find({
-                userId,
-            })
-                .sort({
-                    issuedAt: -1,
-                })
-                .exec();
-
-        return documents.map(
-            (document) => this.toDomain(document),
+          certificate.courseId,
         );
-    }
 
-    // ============================================
-    // FIND CERTIFICATE BY VERIFICATION ID
-    // ============================================
-
-    async findByVerificationId(
-        verificationId: string,
-    ): Promise<Certificate | null> {
-        const document =
-            await CertificateModel.findOne({
-                verificationId:
-                    verificationId.toLowerCase(),
-            }).exec();
-
-        return document
-            ? this.toDomain(document)
-            : null;
-    }
-
-    // ============================================
-    // REVOKE CERTIFICATE
-    // ============================================
-
-    async revoke(
-        verificationId: string,
-
-        revokedBy: string,
-
-        revocationReason: string,
-
-        revokedAt: Date,
-    ): Promise<Certificate | null> {
-        const reason =
-            revocationReason.trim();
-
-        if (
-            !/^[a-f\d]{24}$/i.test(revokedBy) ||
-            !reason ||
-            reason.length > 500 ||
-            !(revokedAt instanceof Date) ||
-            !Number.isFinite(revokedAt.getTime())
-        ) {
-            throw new Error(
-                "Invalid certificate revocation details",
-            );
+        if (existingCertificate) {
+          return existingCertificate;
         }
+      }
 
-        const document =
-            await CertificateModel.findOneAndUpdate(
-                {
-                    verificationId:
-                        verificationId.toLowerCase(),
+      throw error;
+    }
+  }
 
-                    revokedAt: {
-                        $exists: false,
-                    },
-                },
-                {
-                    $set: {
-                        revokedAt,
+  // ============================================
+  // FIND CERTIFICATE BY USER AND COURSE
+  // ============================================
 
-                        revokedBy,
+  async findByUserAndCourse(
+    userId: string,
 
-                        revocationReason: reason,
-                    },
-                },
-                {
-                    returnDocument: "after",
+    courseId: string,
+  ): Promise<Certificate | null> {
+    const document = await CertificateModel.findOne({
+      userId,
 
-                    runValidators: true,
-                },
-            ).exec();
+      courseId,
+    }).exec();
 
-        return document
-            ? this.toDomain(document)
-            : null;
+    return document ? this.toDomain(document) : null;
+  }
+
+  // ============================================
+  // FIND LEARNER CERTIFICATES
+  // ============================================
+
+  async findByUserId(userId: string): Promise<Certificate[]> {
+    const documents = await CertificateModel.find({
+      userId,
+    })
+      .sort({
+        issuedAt: -1,
+      })
+      .exec();
+
+    return documents.map((document) => this.toDomain(document));
+  }
+
+  // ============================================
+  // FIND CERTIFICATE BY VERIFICATION ID
+  // ============================================
+
+  async findByVerificationId(verificationId: string): Promise<Certificate | null> {
+    const document = await CertificateModel.findOne({
+      verificationId: verificationId.toLowerCase(),
+    }).exec();
+
+    return document ? this.toDomain(document) : null;
+  }
+
+  // ============================================
+  // REVOKE CERTIFICATE
+  // ============================================
+
+  async revoke(
+    verificationId: string,
+
+    revokedBy: string,
+
+    revocationReason: string,
+
+    revokedAt: Date,
+  ): Promise<Certificate | null> {
+    const reason = revocationReason.trim();
+
+    if (
+      !/^[a-f\d]{24}$/i.test(revokedBy) ||
+      !reason ||
+      reason.length > 500 ||
+      !(revokedAt instanceof Date) ||
+      !Number.isFinite(revokedAt.getTime())
+    ) {
+      throw new Error("Invalid certificate revocation details");
     }
 
-    // ============================================
-    // MAP DATABASE DOCUMENT TO DOMAIN ENTITY
-    // ============================================
+    const document = await CertificateModel.findOneAndUpdate(
+      {
+        verificationId: verificationId.toLowerCase(),
 
-    private toDomain(
-        document: CertificateDocument,
-    ): Certificate {
-        return {
-            certificateId:
-                document._id.toString(),
+        revokedAt: {
+          $exists: false,
+        },
+      },
+      {
+        $set: {
+          revokedAt,
 
-            verificationId:
-                document.verificationId,
+          revokedBy,
 
-            userId:
-                document.userId.toString(),
+          revocationReason: reason,
+        },
+      },
+      {
+        returnDocument: "after",
 
-            courseId:
-                document.courseId.toString(),
+        runValidators: true,
+      },
+    ).exec();
 
-            learnerName:
-                document.learnerName,
+    return document ? this.toDomain(document) : null;
+  }
 
-            courseTitle:
-                document.courseTitle,
+  // ============================================
+  // MAP DATABASE DOCUMENT TO DOMAIN ENTITY
+  // ============================================
 
-            issuedAt:
-                document.issuedAt,
+  private toDomain(document: CertificateDocument): Certificate {
+    return {
+      certificateId: document._id.toString(),
 
-            revokedAt:
-                document.revokedAt,
+      verificationId: document.verificationId,
 
-            revokedBy:
-                document.revokedBy?.toString(),
+      userId: document.userId.toString(),
 
-            revocationReason:
-                document.revocationReason,
+      courseId: document.courseId.toString(),
 
-            createdAt:
-                document.createdAt,
+      learnerName: document.learnerName,
 
-            updatedAt:
-                document.updatedAt,
-        };
-    }
+      courseTitle: document.courseTitle,
+
+      issuedAt: document.issuedAt,
+
+      revokedAt: document.revokedAt,
+
+      revokedBy: document.revokedBy?.toString(),
+
+      revocationReason: document.revocationReason,
+
+      createdAt: document.createdAt,
+
+      updatedAt: document.updatedAt,
+    };
+  }
 }

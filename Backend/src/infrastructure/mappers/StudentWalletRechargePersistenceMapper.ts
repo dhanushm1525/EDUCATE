@@ -7,9 +7,7 @@ export class StudentWalletRechargePersistenceMapper {
   // MONGODB DOCUMENT TO DOMAIN ENTITY
   // ============================================
 
-  static toDomain(
-    document: StudentWalletRechargeDocument,
-  ): StudentWalletRecharge {
+  static toDomain(document: StudentWalletRechargeDocument): StudentWalletRecharge {
     return {
       rechargeId: document._id.toString(),
 
@@ -37,15 +35,13 @@ export class StudentWalletRechargePersistenceMapper {
 
       razorpayPaymentId: document.razorpayPaymentId,
 
-      walletTransactionId:
-        document.walletTransactionId?.toString(),
+      walletTransactionId: document.walletTransactionId?.toString(),
 
       // ============================================
       // RECHARGE LIFECYCLE
       // ============================================
 
-      gatewayRequestStartedAt:
-        document.gatewayRequestStartedAt,
+      gatewayRequestStartedAt: document.gatewayRequestStartedAt,
 
       orderCreatedAt: document.orderCreatedAt,
 
@@ -57,14 +53,11 @@ export class StudentWalletRechargePersistenceMapper {
       // AUTOMATIC RECOVERY STATE
       // ============================================
 
-      recoveryAttemptCount:
-        document.recoveryAttemptCount ?? 0,
+      recoveryAttemptCount: document.recoveryAttemptCount ?? 0,
 
-      recoveryLastAttemptAt:
-        document.recoveryLastAttemptAt,
+      recoveryLastAttemptAt: document.recoveryLastAttemptAt,
 
-      recoveryRetryAfter:
-        document.recoveryRetryAfter,
+      recoveryRetryAfter: document.recoveryRetryAfter,
 
       // ============================================
       // TIMESTAMPS
@@ -80,9 +73,7 @@ export class StudentWalletRechargePersistenceMapper {
   // DOMAIN ENTITY TO PERSISTENCE DATA
   // ============================================
 
-  static toPersistence(
-    recharge: StudentWalletRecharge,
-  ) {
+  static toPersistence(recharge: StudentWalletRecharge) {
     return {
       userId: recharge.userId,
 
@@ -108,15 +99,13 @@ export class StudentWalletRechargePersistenceMapper {
 
       razorpayPaymentId: recharge.razorpayPaymentId,
 
-      walletTransactionId:
-        recharge.walletTransactionId,
+      walletTransactionId: recharge.walletTransactionId,
 
       // ============================================
       // RECHARGE LIFECYCLE
       // ============================================
 
-      gatewayRequestStartedAt:
-        recharge.gatewayRequestStartedAt,
+      gatewayRequestStartedAt: recharge.gatewayRequestStartedAt,
 
       orderCreatedAt: recharge.orderCreatedAt,
 
@@ -128,14 +117,11 @@ export class StudentWalletRechargePersistenceMapper {
       // AUTOMATIC RECOVERY STATE
       // ============================================
 
-      recoveryAttemptCount:
-        recharge.recoveryAttemptCount ?? 0,
+      recoveryAttemptCount: recharge.recoveryAttemptCount ?? 0,
 
-      recoveryLastAttemptAt:
-        recharge.recoveryLastAttemptAt,
+      recoveryLastAttemptAt: recharge.recoveryLastAttemptAt,
 
-      recoveryRetryAfter:
-        recharge.recoveryRetryAfter,
+      recoveryRetryAfter: recharge.recoveryRetryAfter,
     };
   }
 }

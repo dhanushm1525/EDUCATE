@@ -16,9 +16,7 @@ import { PaymentMethod } from "../../shared/enums/PaymentMethod";
 import { LiveSessionPaymentInvestigationPolicy } from "../policies/LiveSessionPaymentInvestigationPolicy";
 import { ILogger } from "../interfaces/services/ILogger";
 
-export class LiveSessionPaymentInvestigationService
-  implements ILiveSessionPaymentInvestigationService
-{
+export class LiveSessionPaymentInvestigationService implements ILiveSessionPaymentInvestigationService {
   constructor(
     private readonly _paymentRepository: IPaymentRepository,
     private readonly _paymentGateway: IPaymentReconciliationGateway,
@@ -72,9 +70,7 @@ export class LiveSessionPaymentInvestigationService
     // FETCH INITIAL ORDER SNAPSHOT
     // ============================================
 
-    const initialOrder = await this._paymentGateway.fetchOrder(
-      payment.razorpayOrderId,
-    );
+    const initialOrder = await this._paymentGateway.fetchOrder(payment.razorpayOrderId);
 
     // ============================================
     // VALIDATE ORDER IDENTITY AND PRICING
@@ -85,9 +81,7 @@ export class LiveSessionPaymentInvestigationService
       initialOrder.amount !== payment.amount ||
       initialOrder.currency !== payment.currency ||
       initialOrder.receipt !==
-        LiveSessionCheckoutIntentPolicy.generateReceipt(
-          payment.reservationAttemptId,
-        )
+        LiveSessionCheckoutIntentPolicy.generateReceipt(payment.reservationAttemptId)
     ) {
       return this.buildResult(paymentId, payment.razorpayOrderId, {
         status: "manual_review_required",
@@ -99,17 +93,13 @@ export class LiveSessionPaymentInvestigationService
     // FETCH ASSOCIATED PAYMENT ATTEMPTS
     // ============================================
 
-    const attempts = await this._paymentGateway.fetchOrderPayments(
-      payment.razorpayOrderId,
-    );
+    const attempts = await this._paymentGateway.fetchOrderPayments(payment.razorpayOrderId);
 
     // ============================================
     // REFETCH ORDER TO DETECT STATE CHANGES
     // ============================================
 
-    const latestOrder = await this._paymentGateway.fetchOrder(
-      payment.razorpayOrderId,
-    );
+    const latestOrder = await this._paymentGateway.fetchOrder(payment.razorpayOrderId);
 
     if (!this.hasSameOrderSnapshot(initialOrder, latestOrder)) {
       return this.buildResult(paymentId, payment.razorpayOrderId, {
@@ -122,11 +112,7 @@ export class LiveSessionPaymentInvestigationService
     // CLASSIFY OBSERVED FINANCIAL OUTCOME
     // ============================================
 
-    const outcome = LiveSessionPaymentInvestigationPolicy.classify(
-      payment,
-      latestOrder,
-      attempts,
-    );
+    const outcome = LiveSessionPaymentInvestigationPolicy.classify(payment, latestOrder, attempts);
 
     // ============================================
     // RETURN INVESTIGATION RESULT
@@ -143,10 +129,7 @@ export class LiveSessionPaymentInvestigationService
     payment: RazorpayLiveSessionPayment,
     expectedPaymentId: string,
   ): void {
-    if (
-      payment.paymentId !== expectedPaymentId ||
-      payment.sourceId !== payment.liveSessionId
-    ) {
+    if (payment.paymentId !== expectedPaymentId || payment.sourceId !== payment.liveSessionId) {
       throw new Error("Invalid live session payment identity");
     }
 
@@ -154,22 +137,14 @@ export class LiveSessionPaymentInvestigationService
     this.validateId(payment.liveSessionId);
     this.validateId(payment.bookingId);
 
-    LiveSessionCheckoutIntentPolicy.validateReservationAttemptId(
-      payment.reservationAttemptId,
-    );
-    LiveSessionCheckoutIntentPolicy.validatePricing(
-      payment.amount,
-      payment.currency,
-    );
+    LiveSessionCheckoutIntentPolicy.validateReservationAttemptId(payment.reservationAttemptId);
+    LiveSessionCheckoutIntentPolicy.validatePricing(payment.amount, payment.currency);
 
     // ============================================
     // VALIDATE PRICING SNAPSHOT
     // ============================================
 
-    if (
-      payment.originalAmount !== payment.amount ||
-      payment.discountAmount !== 0
-    ) {
+    if (payment.originalAmount !== payment.amount || payment.discountAmount !== 0) {
       throw new Error("Invalid live session payment pricing snapshot");
     }
 
@@ -206,15 +181,13 @@ export class LiveSessionPaymentInvestigationService
 
     if (
       payment.paidAt !== undefined &&
-      (!(payment.paidAt instanceof Date) ||
-        !Number.isFinite(payment.paidAt.getTime()))
+      (!(payment.paidAt instanceof Date) || !Number.isFinite(payment.paidAt.getTime()))
     ) {
       throw new Error("Invalid local payment timestamp");
     }
 
     if (
-      (payment.status === PaymentStatus.PAID ||
-        payment.status === PaymentStatus.REFUNDED) &&
+      (payment.status === PaymentStatus.PAID || payment.status === PaymentStatus.REFUNDED) &&
       (!payment.razorpayPaymentId || !payment.paidAt)
     ) {
       throw new Error("Completed payment references are missing");
@@ -267,15 +240,9 @@ export class LiveSessionPaymentInvestigationService
     };
 
     if (outcome.status === "manual_review_required") {
-      this._logger.warn(
-        "Live session payment requires further investigation",
-        context,
-      );
+      this._logger.warn("Live session payment requires further investigation", context);
     } else {
-      this._logger.info(
-        "Live session payment investigation completed",
-        context,
-      );
+      this._logger.info("Live session payment investigation completed", context);
     }
 
     return {

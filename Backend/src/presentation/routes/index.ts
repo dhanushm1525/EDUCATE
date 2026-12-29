@@ -218,7 +218,7 @@ export const createApiRouter = (dependencies: RouteDependencies) => {
   // CERTIFICATE ROUTES
   // ============================================
 
-  router.use("/certificates", createCertificateRoutes(dependencies),);
+  router.use("/certificates", createCertificateRoutes(dependencies));
 
   return router;
 };

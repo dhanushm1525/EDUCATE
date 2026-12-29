@@ -1,12 +1,12 @@
 import {
-    GetAdminLiveSessionSettlementReviewDetailsDTO,
-    AdminLiveSessionSettlementReviewDetailsResponseDTO,
+  GetAdminLiveSessionSettlementReviewDetailsDTO,
+  AdminLiveSessionSettlementReviewDetailsResponseDTO,
 } from "../../dtos/liveSessions/AdminLiveSessionSettlementReviewDetailsDTO";
 
 export interface IGetAdminLiveSessionSettlementReviewDetailsUseCase {
-    execute(
-        liveSessionId: string,
+  execute(
+    liveSessionId: string,
 
-        dto: GetAdminLiveSessionSettlementReviewDetailsDTO,
-    ): Promise<AdminLiveSessionSettlementReviewDetailsResponseDTO>;
+    dto: GetAdminLiveSessionSettlementReviewDetailsDTO,
+  ): Promise<AdminLiveSessionSettlementReviewDetailsResponseDTO>;
 }

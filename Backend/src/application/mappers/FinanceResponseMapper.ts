@@ -19,11 +19,7 @@ export class FinanceResponseMapper {
   // PAGINATION
   // ============================================
 
-  static toPagination(
-    page: number,
-    limit: number,
-    total: number,
-  ): FinancePaginationDTO {
+  static toPagination(page: number, limit: number, total: number): FinancePaginationDTO {
     return {
       page,
 
@@ -39,16 +35,13 @@ export class FinanceResponseMapper {
   // FINANCIAL SUMMARY
   // ============================================
 
-  static toSummaryDTO(
-    summary: EarningsSummary,
-  ): FinanceSummaryResponseDTO {
+  static toSummaryDTO(summary: EarningsSummary): FinanceSummaryResponseDTO {
     return {
       grossRevenue: summary.grossRevenue,
 
       totalCommission: summary.totalCommission,
 
-      totalTeacherEarnings:
-        summary.totalTeacherEarnings,
+      totalTeacherEarnings: summary.totalTeacherEarnings,
 
       pendingEarnings: summary.pendingEarnings,
 
@@ -64,13 +57,9 @@ export class FinanceResponseMapper {
   // TEACHER EARNING
   // ============================================
 
-  static toEarningDTO(
-    earning: TeacherEarning,
-  ): TeacherEarningResponseDTO {
+  static toEarningDTO(earning: TeacherEarning): TeacherEarningResponseDTO {
     if (!earning.earningId) {
-      throw new Error(
-        "Teacher earning ID is missing",
-      );
+      throw new Error("Teacher earning ID is missing");
     }
 
     return {
@@ -88,11 +77,9 @@ export class FinanceResponseMapper {
 
       grossAmount: earning.grossAmount,
 
-      commissionPercentage:
-        earning.commissionPercentage,
+      commissionPercentage: earning.commissionPercentage,
 
-      commissionAmount:
-        earning.commissionAmount,
+      commissionAmount: earning.commissionAmount,
 
       teacherAmount: earning.teacherAmount,
 
@@ -100,35 +87,25 @@ export class FinanceResponseMapper {
 
       status: earning.status,
 
-      availableAt:
-        earning.availableAt?.toISOString(),
+      availableAt: earning.availableAt?.toISOString(),
 
-      reversedAt:
-        earning.reversedAt?.toISOString(),
+      reversedAt: earning.reversedAt?.toISOString(),
 
-      createdAt:
-        earning.createdAt.toISOString(),
+      createdAt: earning.createdAt.toISOString(),
 
-      updatedAt:
-        earning.updatedAt.toISOString(),
+      updatedAt: earning.updatedAt.toISOString(),
     };
   }
 
-  static toEarningDTOList(
-    earnings: TeacherEarning[],
-  ): TeacherEarningResponseDTO[] {
-    return earnings.map((earning) =>
-      this.toEarningDTO(earning),
-    );
+  static toEarningDTOList(earnings: TeacherEarning[]): TeacherEarningResponseDTO[] {
+    return earnings.map((earning) => this.toEarningDTO(earning));
   }
 
   // ============================================
   // WALLET
   // ============================================
 
-  static toWalletDTO(
-    wallet: Wallet,
-  ): WalletResponseDTO {
+  static toWalletDTO(wallet: Wallet): WalletResponseDTO {
     if (!wallet.walletId) {
       throw new Error("Wallet ID is missing");
     }
@@ -150,8 +127,7 @@ export class FinanceResponseMapper {
 
       totalWithdrawn: wallet.totalWithdrawn,
 
-      totalSpent:
-        WalletPolicy.getTotalSpent(wallet),
+      totalSpent: WalletPolicy.getTotalSpent(wallet),
 
       currency: wallet.currency,
     };
@@ -161,9 +137,7 @@ export class FinanceResponseMapper {
   // EMPTY WALLET RESPONSE
   // ============================================
 
-  static toEmptyWalletDTO(
-    userId: string,
-  ): WalletResponseDTO {
+  static toEmptyWalletDTO(userId: string): WalletResponseDTO {
     return {
       walletId: null,
 
@@ -191,18 +165,13 @@ export class FinanceResponseMapper {
   // WALLET TRANSACTION
   // ============================================
 
-  static toWalletTransactionDTO(
-    transaction: WalletTransaction,
-  ): WalletTransactionResponseDTO {
+  static toWalletTransactionDTO(transaction: WalletTransaction): WalletTransactionResponseDTO {
     if (!transaction.transactionId) {
-      throw new Error(
-        "Wallet transaction ID is missing",
-      );
+      throw new Error("Wallet transaction ID is missing");
     }
 
     return {
-      transactionId:
-        transaction.transactionId,
+      transactionId: transaction.transactionId,
 
       walletId: transaction.walletId,
 
@@ -212,23 +181,17 @@ export class FinanceResponseMapper {
 
       amount: transaction.amount,
 
-      availableBalanceChange:
-        transaction.availableBalanceChange,
+      availableBalanceChange: transaction.availableBalanceChange,
 
-      pendingBalanceChange:
-        transaction.pendingBalanceChange,
+      pendingBalanceChange: transaction.pendingBalanceChange,
 
-      reservedBalanceChange:
-        transaction.reservedBalanceChange,
+      reservedBalanceChange: transaction.reservedBalanceChange,
 
-      availableBalanceAfter:
-        transaction.availableBalanceAfter,
+      availableBalanceAfter: transaction.availableBalanceAfter,
 
-      pendingBalanceAfter:
-        transaction.pendingBalanceAfter,
+      pendingBalanceAfter: transaction.pendingBalanceAfter,
 
-      reservedBalanceAfter:
-        transaction.reservedBalanceAfter,
+      reservedBalanceAfter: transaction.reservedBalanceAfter,
 
       referenceId: transaction.referenceId,
 
@@ -236,32 +199,23 @@ export class FinanceResponseMapper {
 
       currency: transaction.currency,
 
-      createdAt:
-        transaction.createdAt.toISOString(),
+      createdAt: transaction.createdAt.toISOString(),
     };
   }
 
   static toWalletTransactionDTOList(
     transactions: WalletTransaction[],
   ): WalletTransactionResponseDTO[] {
-    return transactions.map((transaction) =>
-      this.toWalletTransactionDTO(
-        transaction,
-      ),
-    );
+    return transactions.map((transaction) => this.toWalletTransactionDTO(transaction));
   }
 
   // ============================================
   // PAYOUT REQUEST
   // ============================================
 
-  static toPayoutDTO(
-    payout: PayoutRequest,
-  ): PayoutRequestResponseDTO {
+  static toPayoutDTO(payout: PayoutRequest): PayoutRequestResponseDTO {
     if (!payout.payoutId) {
-      throw new Error(
-        "Payout request ID is missing",
-      );
+      throw new Error("Payout request ID is missing");
     }
 
     return {
@@ -277,35 +231,25 @@ export class FinanceResponseMapper {
 
       status: payout.status,
 
-      settlementReference:
-        payout.settlementReference,
+      settlementReference: payout.settlementReference,
 
-      rejectionReason:
-        payout.rejectionReason,
+      rejectionReason: payout.rejectionReason,
 
       reviewedBy: payout.reviewedBy,
 
-      reviewedAt:
-        payout.reviewedAt?.toISOString(),
+      reviewedAt: payout.reviewedAt?.toISOString(),
 
       settledBy: payout.settledBy,
 
-      settledAt:
-        payout.settledAt?.toISOString(),
+      settledAt: payout.settledAt?.toISOString(),
 
-      createdAt:
-        payout.createdAt.toISOString(),
+      createdAt: payout.createdAt.toISOString(),
 
-      updatedAt:
-        payout.updatedAt.toISOString(),
+      updatedAt: payout.updatedAt.toISOString(),
     };
   }
 
-  static toPayoutDTOList(
-    payouts: PayoutRequest[],
-  ): PayoutRequestResponseDTO[] {
-    return payouts.map((payout) =>
-      this.toPayoutDTO(payout),
-    );
+  static toPayoutDTOList(payouts: PayoutRequest[]): PayoutRequestResponseDTO[] {
+    return payouts.map((payout) => this.toPayoutDTO(payout));
   }
 }

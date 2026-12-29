@@ -1,9 +1,4 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 import { RefundStatus } from "../../../shared/enums/RefundStatus";
 
@@ -14,37 +9,37 @@ import { RefundDestination } from "../../../shared/enums/RefundDestination";
 // ============================================
 
 export interface RefundDocument extends Document {
-    paymentId: Types.ObjectId;
+  paymentId: Types.ObjectId;
 
-    userId: Types.ObjectId;
+  userId: Types.ObjectId;
 
-    requestId: string;
+  requestId: string;
 
-    destination?: RefundDestination;
+  destination?: RefundDestination;
 
-    razorpayRefundId?: string;
+  razorpayRefundId?: string;
 
-    walletTransactionId?: Types.ObjectId;
+  walletTransactionId?: Types.ObjectId;
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    reason: string;
+  reason: string;
 
-    status: RefundStatus;
+  status: RefundStatus;
 
-    requestedBy: Types.ObjectId;
+  requestedBy: Types.ObjectId;
 
-    requestedAt: Date;
+  requestedAt: Date;
 
-    processedAt?: Date;
+  processedAt?: Date;
 
-    failureReason?: string;
+  failureReason?: string;
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
 // ============================================
@@ -52,133 +47,131 @@ export interface RefundDocument extends Document {
 // ============================================
 
 const refundSchema = new Schema<RefundDocument>(
-    {
-        paymentId: {
-            type: Schema.Types.ObjectId,
-            ref: "Payment",
-            required: true,
-            immutable: true,
-        },
-
-        userId: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-            immutable: true,
-        },
-
-        requestId: {
-            type: String,
-            required: true,
-            unique: true,
-            trim: true,
-            immutable: true,
-        },
-
-        // ============================================
-        // REFUND DESTINATION
-        // ============================================
-
-        destination: {
-            type: String,
-
-            enum: Object.values(
-                RefundDestination,
-            ),
-
-            immutable: true,
-        },
-
-        // ============================================
-        // RAZORPAY REFUND REFERENCE
-        // ============================================
-
-        razorpayRefundId: {
-            type: String,
-
-            trim: true,
-        },
-
-        // ============================================
-        // WALLET REFUND REFERENCE
-        // ============================================
-
-        walletTransactionId: {
-            type: Schema.Types.ObjectId,
-
-            ref: "StudentWalletTransaction",
-        },
-
-        // ============================================
-        // REFUND AMOUNT
-        // ============================================
-
-        amount: {
-            type: Number,
-            required: true,
-            min: 1,
-            immutable: true,
-            validate: Number.isSafeInteger,
-        },
-
-        currency: {
-            type: String,
-            enum: ["INR"],
-            required: true,
-            default: "INR",
-            immutable: true,
-        },
-
-        // ============================================
-        // REFUND REASON AND STATUS
-        // ============================================
-
-        reason: {
-            type: String,
-            required: true,
-            trim: true,
-            maxlength: 500,
-            immutable: true,
-        },
-
-        status: {
-            type: String,
-            enum: Object.values(RefundStatus),
-            required: true,
-            default: RefundStatus.REQUESTED,
-        },
-
-        // ============================================
-        // REFUND REQUEST INFORMATION
-        // ============================================
-
-        requestedBy: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-            immutable: true,
-        },
-
-        requestedAt: {
-            type: Date,
-            required: true,
-            default: Date.now,
-            immutable: true,
-        },
-
-        processedAt: {
-            type: Date,
-        },
-
-        failureReason: {
-            type: String,
-            trim: true,
-            maxlength: 1000,
-        },
+  {
+    paymentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Payment",
+      required: true,
+      immutable: true,
     },
-    {
-        timestamps: true,
+
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
     },
+
+    requestId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      immutable: true,
+    },
+
+    // ============================================
+    // REFUND DESTINATION
+    // ============================================
+
+    destination: {
+      type: String,
+
+      enum: Object.values(RefundDestination),
+
+      immutable: true,
+    },
+
+    // ============================================
+    // RAZORPAY REFUND REFERENCE
+    // ============================================
+
+    razorpayRefundId: {
+      type: String,
+
+      trim: true,
+    },
+
+    // ============================================
+    // WALLET REFUND REFERENCE
+    // ============================================
+
+    walletTransactionId: {
+      type: Schema.Types.ObjectId,
+
+      ref: "StudentWalletTransaction",
+    },
+
+    // ============================================
+    // REFUND AMOUNT
+    // ============================================
+
+    amount: {
+      type: Number,
+      required: true,
+      min: 1,
+      immutable: true,
+      validate: Number.isSafeInteger,
+    },
+
+    currency: {
+      type: String,
+      enum: ["INR"],
+      required: true,
+      default: "INR",
+      immutable: true,
+    },
+
+    // ============================================
+    // REFUND REASON AND STATUS
+    // ============================================
+
+    reason: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 500,
+      immutable: true,
+    },
+
+    status: {
+      type: String,
+      enum: Object.values(RefundStatus),
+      required: true,
+      default: RefundStatus.REQUESTED,
+    },
+
+    // ============================================
+    // REFUND REQUEST INFORMATION
+    // ============================================
+
+    requestedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+    },
+
+    requestedAt: {
+      type: Date,
+      required: true,
+      default: Date.now,
+      immutable: true,
+    },
+
+    processedAt: {
+      type: Date,
+    },
+
+    failureReason: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+    },
+  },
+  {
+    timestamps: true,
+  },
 );
 
 // ============================================
@@ -186,83 +179,66 @@ const refundSchema = new Schema<RefundDocument>(
 // ============================================
 
 refundSchema.pre("validate", function () {
-    // Legacy refund records without a destination
-    // must continue using Razorpay.
+  // Legacy refund records without a destination
+  // must continue using Razorpay.
 
-    const destination =
-        this.destination ??
-        RefundDestination.RAZORPAY;
+  const destination = this.destination ?? RefundDestination.RAZORPAY;
 
-    // ============================================
-    // VALIDATE WALLET REFUND REFERENCES
-    // ============================================
+  // ============================================
+  // VALIDATE WALLET REFUND REFERENCES
+  // ============================================
 
-    if (
-        destination ===
-        RefundDestination.STUDENT_WALLET
-    ) {
-        if (this.razorpayRefundId) {
-            this.invalidate(
-                "razorpayRefundId",
+  if (destination === RefundDestination.STUDENT_WALLET) {
+    if (this.razorpayRefundId) {
+      this.invalidate(
+        "razorpayRefundId",
 
-                "Wallet refunds cannot contain a Razorpay refund reference",
-            );
-        }
-
-        if (
-            this.status === RefundStatus.PROCESSED &&
-            !this.walletTransactionId
-        ) {
-            this.invalidate(
-                "walletTransactionId",
-
-                "Processed wallet refunds require a wallet transaction reference",
-            );
-        }
+        "Wallet refunds cannot contain a Razorpay refund reference",
+      );
     }
 
-    // ============================================
-    // VALIDATE RAZORPAY REFUND REFERENCES
-    // ============================================
+    if (this.status === RefundStatus.PROCESSED && !this.walletTransactionId) {
+      this.invalidate(
+        "walletTransactionId",
 
-    if (
-        destination ===
-        RefundDestination.RAZORPAY
-    ) {
-        if (this.walletTransactionId) {
-            this.invalidate(
-                "walletTransactionId",
+        "Processed wallet refunds require a wallet transaction reference",
+      );
+    }
+  }
 
-                "Razorpay refunds cannot contain a wallet transaction reference",
-            );
-        }
+  // ============================================
+  // VALIDATE RAZORPAY REFUND REFERENCES
+  // ============================================
 
-        if (
-            this.status === RefundStatus.PROCESSED &&
-            !this.razorpayRefundId
-        ) {
-            this.invalidate(
-                "razorpayRefundId",
+  if (destination === RefundDestination.RAZORPAY) {
+    if (this.walletTransactionId) {
+      this.invalidate(
+        "walletTransactionId",
 
-                "Processed Razorpay refunds require a gateway refund reference",
-            );
-        }
+        "Razorpay refunds cannot contain a wallet transaction reference",
+      );
     }
 
-    // ============================================
-    // VALIDATE PROCESSED REFUND TIMESTAMP
-    // ============================================
+    if (this.status === RefundStatus.PROCESSED && !this.razorpayRefundId) {
+      this.invalidate(
+        "razorpayRefundId",
 
-    if (
-        this.status === RefundStatus.PROCESSED &&
-        !this.processedAt
-    ) {
-        this.invalidate(
-            "processedAt",
-
-            "Processed refunds require a processing timestamp",
-        );
+        "Processed Razorpay refunds require a gateway refund reference",
+      );
     }
+  }
+
+  // ============================================
+  // VALIDATE PROCESSED REFUND TIMESTAMP
+  // ============================================
+
+  if (this.status === RefundStatus.PROCESSED && !this.processedAt) {
+    this.invalidate(
+      "processedAt",
+
+      "Processed refunds require a processing timestamp",
+    );
+  }
 });
 
 // ============================================
@@ -270,18 +246,18 @@ refundSchema.pre("validate", function () {
 // ============================================
 
 refundSchema.index(
-    {
-        razorpayRefundId: 1,
-    },
-    {
-        unique: true,
+  {
+    razorpayRefundId: 1,
+  },
+  {
+    unique: true,
 
-        partialFilterExpression: {
-            razorpayRefundId: {
-                $type: "string",
-            },
-        },
+    partialFilterExpression: {
+      razorpayRefundId: {
+        $type: "string",
+      },
     },
+  },
 );
 
 // ============================================
@@ -289,18 +265,18 @@ refundSchema.index(
 // ============================================
 
 refundSchema.index(
-    {
-        walletTransactionId: 1,
-    },
-    {
-        unique: true,
+  {
+    walletTransactionId: 1,
+  },
+  {
+    unique: true,
 
-        partialFilterExpression: {
-            walletTransactionId: {
-                $type: "objectId",
-            },
-        },
+    partialFilterExpression: {
+      walletTransactionId: {
+        $type: "objectId",
+      },
     },
+  },
 );
 
 // ============================================
@@ -308,9 +284,9 @@ refundSchema.index(
 // ============================================
 
 refundSchema.index({
-    paymentId: 1,
+  paymentId: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 });
 
 // ============================================
@@ -318,9 +294,9 @@ refundSchema.index({
 // ============================================
 
 refundSchema.index({
-    userId: 1,
+  userId: 1,
 
-    createdAt: -1,
+  createdAt: -1,
 });
 
 // ============================================
@@ -328,9 +304,9 @@ refundSchema.index({
 // ============================================
 
 refundSchema.index({
-    status: 1,
+  status: 1,
 
-    createdAt: 1,
+  createdAt: 1,
 });
 
 // ============================================
@@ -338,16 +314,15 @@ refundSchema.index({
 // ============================================
 
 refundSchema.index({
-    createdAt: -1,
+  createdAt: -1,
 });
 
 // ============================================
 // EXPORT REFUND MODEL
 // ============================================
 
-export const RefundModel =
-    model<RefundDocument>(
-        "Refund",
+export const RefundModel = model<RefundDocument>(
+  "Refund",
 
-        refundSchema,
-    );
+  refundSchema,
+);

@@ -8,23 +8,20 @@ import { MongoUnifiedWalletPurchaseTransaction } from "../services/MongoUnifiedW
 // STUDENT WALLET MUTATION TRANSACTION
 // ============================================
 
-export const studentWalletMutationTransaction =
-  new MongoStudentWalletMutationTransaction();
+export const studentWalletMutationTransaction = new MongoStudentWalletMutationTransaction();
 
 // ============================================
 // TEACHER WALLET PURCHASE TRANSACTION
 // ============================================
 
-export const teacherWalletPurchaseTransaction =
-  new MongoTeacherWalletPurchaseTransaction();
+export const teacherWalletPurchaseTransaction = new MongoTeacherWalletPurchaseTransaction();
 
 // ============================================
 // UNIFIED WALLET PURCHASE TRANSACTION
 // ============================================
 
-export const unifiedWalletPurchaseTransaction =
-  new MongoUnifiedWalletPurchaseTransaction(
-    studentWalletMutationTransaction,
+export const unifiedWalletPurchaseTransaction = new MongoUnifiedWalletPurchaseTransaction(
+  studentWalletMutationTransaction,
 
-    teacherWalletPurchaseTransaction,
-  );
+  teacherWalletPurchaseTransaction,
+);

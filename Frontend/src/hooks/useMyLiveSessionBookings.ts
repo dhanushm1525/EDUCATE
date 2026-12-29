@@ -5,130 +5,118 @@ import { liveSessionService } from "../services/liveSession.service";
 import { getApiErrorMessage } from "../utils/apiError";
 
 import type {
-    MyLiveSessionBooking,
-    MyLiveSessionBookingFilters,
+  MyLiveSessionBooking,
+  MyLiveSessionBookingFilters,
 } from "../types/learnerLiveSession";
 
 import type { LiveSessionPagination } from "../types/liveSession";
 
 interface BookingRequestState {
-    requestKey: string | null;
+  requestKey: string | null;
 
-    bookings: MyLiveSessionBooking[];
+  bookings: MyLiveSessionBooking[];
 
-    pagination: LiveSessionPagination | null;
+  pagination: LiveSessionPagination | null;
 
-    errorMessage: string | null;
+  errorMessage: string | null;
 }
 
-export function useMyLiveSessionBookings(
-    filters: MyLiveSessionBookingFilters,
-) {
-    const {
-        page = 1,
+export function useMyLiveSessionBookings(filters: MyLiveSessionBookingFilters) {
+  const {
+    page = 1,
 
-        limit = 10,
+    limit = 10,
 
-        status,
-    } = filters;
+    status,
+  } = filters;
 
-    const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-    const requestKey =
-        `${page}:${limit}:${status ?? "all"}:${refreshKey}`;
+  const requestKey = `${page}:${limit}:${status ?? "all"}:${refreshKey}`;
 
-    const [requestState, setRequestState] =
-        useState<BookingRequestState>({
-            requestKey: null,
+  const [requestState, setRequestState] = useState<BookingRequestState>({
+    requestKey: null,
 
-            bookings: [],
+    bookings: [],
 
-            pagination: null,
+    pagination: null,
 
-            errorMessage: null,
+    errorMessage: null,
+  });
+
+  const isLoading = requestState.requestKey !== requestKey;
+
+  // ============================================
+  // FETCH BOOKINGS
+  // ============================================
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchBookings = async (): Promise<void> => {
+      try {
+        const result = await liveSessionService.getMyBookings({
+          page,
+
+          limit,
+
+          status,
         });
 
-    const isLoading =
-        requestState.requestKey !== requestKey;
+        if (!isActive) {
+          return;
+        }
 
-    // ============================================
-    // FETCH BOOKINGS
-    // ============================================
+        setRequestState({
+          requestKey,
 
-    useEffect(() => {
-        let isActive = true;
+          bookings: result.bookings,
 
-        const fetchBookings = async (): Promise<void> => {
-            try {
-                const result =
-                    await liveSessionService.getMyBookings({
-                        page,
+          pagination: result.pagination,
 
-                        limit,
+          errorMessage: null,
+        });
+      } catch (error: unknown) {
+        if (!isActive) {
+          return;
+        }
 
-                        status,
-                    });
+        setRequestState({
+          requestKey,
 
-                if (!isActive) {
-                    return;
-                }
+          bookings: [],
 
-                setRequestState({
-                    requestKey,
+          pagination: null,
 
-                    bookings: result.bookings,
-
-                    pagination: result.pagination,
-
-                    errorMessage: null,
-                });
-            } catch (error: unknown) {
-                if (!isActive) {
-                    return;
-                }
-
-                setRequestState({
-                    requestKey,
-
-                    bookings: [],
-
-                    pagination: null,
-
-                    errorMessage: getApiErrorMessage(error),
-                });
-            }
-        };
-
-        void fetchBookings();
-
-        return () => {
-            isActive = false;
-        };
-    }, [page, limit, status, requestKey]);
-
-    // ============================================
-    // REFRESH
-    // ============================================
-
-    const refresh = (): void => {
-        setRefreshKey((previous) => previous + 1);
+          errorMessage: getApiErrorMessage(error),
+        });
+      }
     };
 
-    return {
-        bookings: isLoading
-            ? []
-            : requestState.bookings,
+    void fetchBookings();
 
-        pagination: isLoading
-            ? null
-            : requestState.pagination,
-
-        errorMessage: isLoading
-            ? null
-            : requestState.errorMessage,
-
-        isLoading,
-
-        refresh,
+    return () => {
+      isActive = false;
     };
+  }, [page, limit, status, requestKey]);
+
+  // ============================================
+  // REFRESH
+  // ============================================
+
+  const refresh = (): void => {
+    setRefreshKey((previous) => previous + 1);
+  };
+
+  return {
+    bookings: isLoading ? [] : requestState.bookings,
+
+    pagination: isLoading ? null : requestState.pagination,
+
+    errorMessage: isLoading ? null : requestState.errorMessage,
+
+    isLoading,
+
+    refresh,
+  };
 }

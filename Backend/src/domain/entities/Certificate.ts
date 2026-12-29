@@ -1,37 +1,37 @@
 export interface Certificate {
-    // Internal database identity.
+  // Internal database identity.
 
-    certificateId?: string;
+  certificateId?: string;
 
-    // Public certificate verification identity.
+  // Public certificate verification identity.
 
-    verificationId: string;
+  verificationId: string;
 
-    // Certificate recipient and course references.
+  // Certificate recipient and course references.
 
-    userId: string;
+  userId: string;
 
-    courseId: string;
+  courseId: string;
 
-    // Snapshot of the details at the time of issuance.
+  // Snapshot of the details at the time of issuance.
 
-    learnerName: string;
+  learnerName: string;
 
-    courseTitle: string;
+  courseTitle: string;
 
-    // Issuance information.
+  // Issuance information.
 
-    issuedAt: Date;
+  issuedAt: Date;
 
-    // Revocation information.
+  // Revocation information.
 
-    revokedAt?: Date;
+  revokedAt?: Date;
 
-    revokedBy?: string;
+  revokedBy?: string;
 
-    revocationReason?: string;
+  revocationReason?: string;
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }

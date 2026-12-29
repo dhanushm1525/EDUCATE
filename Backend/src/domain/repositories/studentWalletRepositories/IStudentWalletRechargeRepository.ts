@@ -49,17 +49,13 @@ export interface IStudentWalletRechargeRepository {
   // CREATE OR REUSE RECHARGE REQUEST
   // ============================================
 
-  createOrGet(
-    input: CreateStudentWalletRechargeInput,
-  ): Promise<StudentWalletRecharge>;
+  createOrGet(input: CreateStudentWalletRechargeInput): Promise<StudentWalletRecharge>;
 
   // ============================================
   // FIND RECHARGE BY ID
   // ============================================
 
-  findById(
-    rechargeId: string,
-  ): Promise<StudentWalletRecharge | null>;
+  findById(rechargeId: string): Promise<StudentWalletRecharge | null>;
 
   // ============================================
   // FIND RECHARGE BY USER AND REQUEST ID
@@ -75,17 +71,13 @@ export interface IStudentWalletRechargeRepository {
   // FIND RECHARGE BY RAZORPAY ORDER ID
   // ============================================
 
-  findByRazorpayOrderId(
-    razorpayOrderId: string,
-  ): Promise<StudentWalletRecharge | null>;
+  findByRazorpayOrderId(razorpayOrderId: string): Promise<StudentWalletRecharge | null>;
 
   // ============================================
   // FIND RECHARGE BY RAZORPAY PAYMENT ID
   // ============================================
 
-  findByRazorpayPaymentId(
-    razorpayPaymentId: string,
-  ): Promise<StudentWalletRecharge | null>;
+  findByRazorpayPaymentId(razorpayPaymentId: string): Promise<StudentWalletRecharge | null>;
 
   // ============================================
   // CLAIM GATEWAY REQUEST
@@ -153,7 +145,5 @@ export interface IStudentWalletRechargeRepository {
   // SCHEDULE NEXT RECOVERY ATTEMPT
   // ============================================
 
-  scheduleNextRecoveryAttempt(
-    input: ScheduleStudentWalletRechargeRecoveryInput,
-  ): Promise<boolean>;
+  scheduleNextRecoveryAttempt(input: ScheduleStudentWalletRechargeRecoveryInput): Promise<boolean>;
 }

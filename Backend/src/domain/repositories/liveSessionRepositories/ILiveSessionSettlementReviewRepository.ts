@@ -17,9 +17,9 @@ import { Refund } from "../../entities/Refund";
 // ============================================
 
 export interface LiveSessionSettlementReviewQuery {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 }
 
 // ============================================
@@ -27,13 +27,13 @@ export interface LiveSessionSettlementReviewQuery {
 // ============================================
 
 export interface LiveSessionSettlementReviewHostAttendance {
-    attendance: LiveSessionAttendance;
+  attendance: LiveSessionAttendance;
 
-    intervals: AttendanceInterval[];
+  intervals: AttendanceInterval[];
 
-    totalIntervals: number;
+  totalIntervals: number;
 
-    openIntervals: number;
+  openIntervals: number;
 }
 
 // ============================================
@@ -41,17 +41,17 @@ export interface LiveSessionSettlementReviewHostAttendance {
 // ============================================
 
 export interface LiveSessionSettlementReviewBooking {
-    booking: LiveSessionBooking;
+  booking: LiveSessionBooking;
 
-    learnerName: string | null;
+  learnerName: string | null;
 
-    attendance: LiveSessionAttendance | null;
+  attendance: LiveSessionAttendance | null;
 
-    payment: LiveSessionPayment | null;
+  payment: LiveSessionPayment | null;
 
-    earning: TeacherEarning | null;
+  earning: TeacherEarning | null;
 
-    refunds: Refund[];
+  refunds: Refund[];
 }
 
 // ============================================
@@ -59,15 +59,15 @@ export interface LiveSessionSettlementReviewBooking {
 // ============================================
 
 export interface LiveSessionSettlementReviewDetails {
-    liveSession: LiveSession;
+  liveSession: LiveSession;
 
-    teacherName: string | null;
+  teacherName: string | null;
 
-    hostAttendance: LiveSessionSettlementReviewHostAttendance | null;
+  hostAttendance: LiveSessionSettlementReviewHostAttendance | null;
 
-    bookings: LiveSessionSettlementReviewBooking[];
+  bookings: LiveSessionSettlementReviewBooking[];
 
-    totalBookings: number;
+  totalBookings: number;
 }
 
 // ============================================
@@ -75,9 +75,9 @@ export interface LiveSessionSettlementReviewDetails {
 // ============================================
 
 export interface ILiveSessionSettlementReviewRepository {
-    findDetails(
-        liveSessionId: string,
+  findDetails(
+    liveSessionId: string,
 
-        query: LiveSessionSettlementReviewQuery,
-    ): Promise<LiveSessionSettlementReviewDetails | null>;
+    query: LiveSessionSettlementReviewQuery,
+  ): Promise<LiveSessionSettlementReviewDetails | null>;
 }

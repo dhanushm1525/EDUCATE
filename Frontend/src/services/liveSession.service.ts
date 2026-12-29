@@ -2,10 +2,7 @@ import { apiClient } from "./apiClient";
 
 import { API_ROUTES } from "../constants/apiRoutes";
 
-import type {
-  LiveSessionApiResponse,
-  LiveSessionPagination,
-} from "../types/liveSession";
+import type { LiveSessionApiResponse, LiveSessionPagination } from "../types/liveSession";
 
 import type {
   PublicLiveSession,
@@ -28,9 +25,7 @@ export const liveSessionService = {
   // GET PUBLISHED LIVE SESSIONS
   // ============================================
 
-  async getPublished(
-    filters: PublicLiveSessionFilters = {},
-  ): Promise<{
+  async getPublished(filters: PublicLiveSessionFilters = {}): Promise<{
     sessions: PublicLiveSession[];
 
     pagination: LiveSessionPagination;
@@ -52,12 +47,8 @@ export const liveSessionService = {
   // GET PUBLISHED LIVE SESSION DETAILS
   // ============================================
 
-  async getPublishedById(
-    liveSessionId: string,
-  ): Promise<PublicLiveSession> {
-    const response = await apiClient.get<
-      LiveSessionApiResponse<PublicLiveSession>
-    >(
+  async getPublishedById(liveSessionId: string): Promise<PublicLiveSession> {
+    const response = await apiClient.get<LiveSessionApiResponse<PublicLiveSession>>(
       API_ROUTES.liveSessions.byId(liveSessionId),
     );
 
@@ -68,12 +59,8 @@ export const liveSessionService = {
   // RESERVE LIVE SESSION
   // ============================================
 
-  async reserve(
-    liveSessionId: string,
-  ): Promise<LiveSessionReservation> {
-    const response = await apiClient.post<
-      LiveSessionApiResponse<LiveSessionReservation>
-    >(
+  async reserve(liveSessionId: string): Promise<LiveSessionReservation> {
+    const response = await apiClient.post<LiveSessionApiResponse<LiveSessionReservation>>(
       API_ROUTES.liveSessions.reserve(liveSessionId),
     );
 
@@ -84,9 +71,7 @@ export const liveSessionService = {
   // GET MY LIVE SESSION BOOKINGS
   // ============================================
 
-  async getMyBookings(
-    filters: MyLiveSessionBookingFilters = {},
-  ): Promise<{
+  async getMyBookings(filters: MyLiveSessionBookingFilters = {}): Promise<{
     bookings: MyLiveSessionBooking[];
 
     pagination: LiveSessionPagination;
@@ -112,12 +97,8 @@ export const liveSessionService = {
   // GET MY BOOKING DETAILS
   // ============================================
 
-  async getBookingById(
-    bookingId: string,
-  ): Promise<MyLiveSessionBooking> {
-    const response = await apiClient.get<
-      LiveSessionApiResponse<MyLiveSessionBooking>
-    >(
+  async getBookingById(bookingId: string): Promise<MyLiveSessionBooking> {
+    const response = await apiClient.get<LiveSessionApiResponse<MyLiveSessionBooking>>(
       API_ROUTES.liveSessions.bookingById(bookingId),
     );
 
@@ -133,9 +114,7 @@ export const liveSessionService = {
 
     payload: CreateLiveSessionCheckoutRequest,
   ): Promise<LiveSessionCheckoutOrder> {
-    const response = await apiClient.post<
-      LiveSessionApiResponse<LiveSessionCheckoutOrder>
-    >(
+    const response = await apiClient.post<LiveSessionApiResponse<LiveSessionCheckoutOrder>>(
       API_ROUTES.liveSessions.checkout(bookingId),
 
       payload,
@@ -153,9 +132,7 @@ export const liveSessionService = {
 
     payload: VerifyLiveSessionPaymentRequest,
   ): Promise<VerifyLiveSessionPaymentResult> {
-    const response = await apiClient.post<
-      LiveSessionApiResponse<VerifyLiveSessionPaymentResult>
-    >(
+    const response = await apiClient.post<LiveSessionApiResponse<VerifyLiveSessionPaymentResult>>(
       API_ROUTES.liveSessions.verifyPayment(bookingId),
 
       payload,
@@ -197,9 +174,7 @@ export const liveSessionService = {
 
     payload: CancelLiveSessionBookingRequest,
   ): Promise<CancelLiveSessionBookingResult> {
-    const response = await apiClient.post<
-      LiveSessionApiResponse<CancelLiveSessionBookingResult>
-    >(
+    const response = await apiClient.post<LiveSessionApiResponse<CancelLiveSessionBookingResult>>(
       API_ROUTES.liveSessions.cancelBooking(bookingId),
 
       payload,
@@ -212,12 +187,8 @@ export const liveSessionService = {
   // GET CLASSROOM ACCESS
   // ============================================
 
-  async getClassroomAccess(
-    liveSessionId: string,
-  ): Promise<LiveSessionClassroomAccess> {
-    const response = await apiClient.get<
-      LiveSessionApiResponse<LiveSessionClassroomAccess>
-    >(
+  async getClassroomAccess(liveSessionId: string): Promise<LiveSessionClassroomAccess> {
+    const response = await apiClient.get<LiveSessionApiResponse<LiveSessionClassroomAccess>>(
       API_ROUTES.liveSessions.classroomAccess(liveSessionId),
     );
 

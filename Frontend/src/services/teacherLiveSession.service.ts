@@ -135,12 +135,9 @@ export const teacherLiveSessionService = {
     payload: RequestLiveSessionEarningsRelease,
   ): Promise<LiveSessionEarningsReleaseRequestResult> => {
     const response = await apiClient.post<
-      LiveSessionApiResponse<
-        LiveSessionEarningsReleaseRequestResult
-      >
+      LiveSessionApiResponse<LiveSessionEarningsReleaseRequestResult>
     >(
-      API_ROUTES.teacherLiveSessions
-        .requestEarningsRelease(liveSessionId),
+      API_ROUTES.teacherLiveSessions.requestEarningsRelease(liveSessionId),
 
       payload,
     );

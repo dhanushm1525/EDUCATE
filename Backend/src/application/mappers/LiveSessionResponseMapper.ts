@@ -65,17 +65,13 @@ export class LiveSessionResponseMapper {
 
       completionValidatedAt: session.completionValidatedAt?.toISOString(),
 
-      earningsReleaseRequestReason:
-        session.earningsReleaseRequestReason,
+      earningsReleaseRequestReason: session.earningsReleaseRequestReason,
 
-      earningsReleaseRequestedAt:
-        session.earningsReleaseRequestedAt?.toISOString(),
+      earningsReleaseRequestedAt: session.earningsReleaseRequestedAt?.toISOString(),
 
-      completionReviewedAt:
-        session.completionReviewedAt?.toISOString(),
+      completionReviewedAt: session.completionReviewedAt?.toISOString(),
 
-      completionReviewReason:
-        session.completionReviewReason,
+      completionReviewReason: session.completionReviewReason,
 
       earningsReleasedAt: session.earningsReleasedAt?.toISOString(),
 

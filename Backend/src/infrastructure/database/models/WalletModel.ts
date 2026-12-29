@@ -1,9 +1,4 @@
-import {
-  Document,
-  Schema,
-  model,
-  Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 // ============================================
 // WALLET DOCUMENT
@@ -132,7 +127,4 @@ const walletSchema = new Schema<WalletDocument>(
 // WALLET MODEL
 // ============================================
 
-export const WalletModel = model<WalletDocument>(
-  "Wallet",
-  walletSchema,
-);
+export const WalletModel = model<WalletDocument>("Wallet", walletSchema);

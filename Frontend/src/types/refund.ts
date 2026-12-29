@@ -2,48 +2,42 @@
 // REFUND STATUS
 // ============================================
 
-export type RefundStatus =
-    | "requested"
-    | "processing"
-    | "processed"
-    | "failed";
+export type RefundStatus = "requested" | "processing" | "processed" | "failed";
 
 // ============================================
 // REFUND DESTINATION
 // ============================================
 
-export type RefundDestination =
-    | "razorpay"
-    | "student_wallet";
+export type RefundDestination = "razorpay" | "student_wallet";
 
 // ============================================
 // REFUND RECORD
 // ============================================
 
 export interface Refund {
-    refundId: string;
+  refundId: string;
 
-    paymentId: string;
+  paymentId: string;
 
-    destination: RefundDestination;
+  destination: RefundDestination;
 
-    walletTransactionId: string | null;
+  walletTransactionId: string | null;
 
-    // Monetary values are stored in paise.
+  // Monetary values are stored in paise.
 
-    amount: number;
+  amount: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    reason: string;
+  reason: string;
 
-    status: RefundStatus;
+  status: RefundStatus;
 
-    requestedAt: string;
+  requestedAt: string;
 
-    processedAt: string | null;
+  processedAt: string | null;
 
-    updatedAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -51,11 +45,11 @@ export interface Refund {
 // ============================================
 
 export interface RefundFilters {
-    page?: number;
+  page?: number;
 
-    limit?: number;
+  limit?: number;
 
-    status?: RefundStatus;
+  status?: RefundStatus;
 }
 
 // ============================================
@@ -63,13 +57,13 @@ export interface RefundFilters {
 // ============================================
 
 export interface RefundPagination {
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 
-    total: number;
+  total: number;
 
-    totalPages: number;
+  totalPages: number;
 }
 
 // ============================================
@@ -77,9 +71,9 @@ export interface RefundPagination {
 // ============================================
 
 export interface MyRefundsResult {
-    refunds: Refund[];
+  refunds: Refund[];
 
-    pagination: RefundPagination;
+  pagination: RefundPagination;
 }
 
 // ============================================
@@ -87,9 +81,9 @@ export interface MyRefundsResult {
 // ============================================
 
 export interface RefundApiResponse<T> {
-    success: boolean;
+  success: boolean;
 
-    message: string;
+  message: string;
 
-    data: T;
+  data: T;
 }

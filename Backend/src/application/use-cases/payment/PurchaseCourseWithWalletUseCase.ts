@@ -1,10 +1,10 @@
 import { IPurchaseCourseWithWalletUseCase } from "../../interfaces/payment/IPurchaseCourseWithWalletUseCase";
 
 import {
-    IWalletCourseEnrollmentTransaction,
-    WalletCourseEnrollmentInput,
-    WalletCourseEnrollmentResult,
-    ExistingCoursePaymentError,
+  IWalletCourseEnrollmentTransaction,
+  WalletCourseEnrollmentInput,
+  WalletCourseEnrollmentResult,
+  ExistingCoursePaymentError,
 } from "../../interfaces/services/IWalletCourseEnrollmentTransaction";
 
 import { IAbandonCoursePaymentUseCase } from "../../interfaces/payment/IAbandonCoursePaymentUseCase";
@@ -21,155 +21,127 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class PurchaseCourseWithWalletUseCase
-    implements IPurchaseCourseWithWalletUseCase {
-    constructor(
-        private readonly _walletCourseEnrollmentTransaction:
-            IWalletCourseEnrollmentTransaction,
+export class PurchaseCourseWithWalletUseCase implements IPurchaseCourseWithWalletUseCase {
+  constructor(
+    private readonly _walletCourseEnrollmentTransaction: IWalletCourseEnrollmentTransaction,
 
-        private readonly _paymentRepository:
-            IPaymentRepository,
+    private readonly _paymentRepository: IPaymentRepository,
 
-        private readonly _abandonCoursePaymentUseCase:
-            IAbandonCoursePaymentUseCase,
-    ) { }
+    private readonly _abandonCoursePaymentUseCase: IAbandonCoursePaymentUseCase,
+  ) {}
 
-    // ============================================
-    // PURCHASE COURSE WITH WALLET
-    // ============================================
+  // ============================================
+  // PURCHASE COURSE WITH WALLET
+  // ============================================
 
-    async execute(
-        input: WalletCourseEnrollmentInput,
-    ): Promise<WalletCourseEnrollmentResult> {
-        try {
-            return await this._walletCourseEnrollmentTransaction.execute(
-                input,
-            );
-        } catch (error: unknown) {
-            // Resolve only existing payment conflicts.
-            // Preserve all other purchase errors.
+  async execute(input: WalletCourseEnrollmentInput): Promise<WalletCourseEnrollmentResult> {
+    try {
+      return await this._walletCourseEnrollmentTransaction.execute(input);
+    } catch (error: unknown) {
+      // Resolve only existing payment conflicts.
+      // Preserve all other purchase errors.
 
-            if (!(error instanceof ExistingCoursePaymentError)) {
-                throw error;
-            }
-        }
-
-        // ============================================
-        // RESOLVE EXISTING RAZORPAY CHECKOUTS
-        // ============================================
-
-        await this.resolveExistingPayments(
-            input.userId.toLowerCase(),
-
-            input.courseId.toLowerCase(),
-        );
-
-        // ============================================
-        // RETRY WALLET PURCHASE ONCE
-        // ============================================
-
-        return this._walletCourseEnrollmentTransaction.execute(
-            input,
-        );
+      if (!(error instanceof ExistingCoursePaymentError)) {
+        throw error;
+      }
     }
 
     // ============================================
-    // RESOLVE EXISTING PAYMENTS
+    // RESOLVE EXISTING RAZORPAY CHECKOUTS
     // ============================================
 
-    private async resolveExistingPayments(
-        userId: string,
+    await this.resolveExistingPayments(
+      input.userId.toLowerCase(),
 
-        courseId: string,
-    ): Promise<void> {
-        const payments =
-            await this._paymentRepository.findByUserId(
-                userId,
-            );
+      input.courseId.toLowerCase(),
+    );
 
-        // ============================================
-        // FIND PAYMENTS FOR THE REQUESTED COURSE
-        // ============================================
+    // ============================================
+    // RETRY WALLET PURCHASE ONCE
+    // ============================================
 
-        const coursePayments = payments.filter(
-            (payment) =>
-                payment.sourceType ===
-                RevenueSourceType.COURSE &&
+    return this._walletCourseEnrollmentTransaction.execute(input);
+  }
 
-                payment.courseId === courseId,
-        );
+  // ============================================
+  // RESOLVE EXISTING PAYMENTS
+  // ============================================
 
-        // Do not abandon other checkouts when a
-        // completed purchase already exists.
+  private async resolveExistingPayments(
+    userId: string,
 
-        if (
-            coursePayments.some(
-                (payment) =>
-                    payment.status === PaymentStatus.PAID,
-            )
-        ) {
-            throw new AppError(
-                "A completed payment already exists for this course. Please refresh the page.",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    courseId: string,
+  ): Promise<void> {
+    const payments = await this._paymentRepository.findByUserId(userId);
 
-        // ============================================
-        // FIND UNRESOLVED RAZORPAY COURSE PAYMENTS
-        // ============================================
+    // ============================================
+    // FIND PAYMENTS FOR THE REQUESTED COURSE
+    // ============================================
 
-        const existingPayments = coursePayments.filter(
-            (payment) =>
-                payment.paymentMethod !==
-                PaymentMethod.WALLET &&
+    const coursePayments = payments.filter(
+      (payment) => payment.sourceType === RevenueSourceType.COURSE && payment.courseId === courseId,
+    );
 
-                (
-                    payment.status === PaymentStatus.CREATED ||
-                    payment.status === PaymentStatus.PROCESSING
-                ),
-        );
+    // Do not abandon other checkouts when a
+    // completed purchase already exists.
 
-        if (existingPayments.length === 0) {
-            throw new ExistingCoursePaymentError();
-        }
-
-        // ============================================
-        // RESOLVE EACH EXISTING PAYMENT
-        // ============================================
-
-        for (const payment of existingPayments) {
-            if (!payment.razorpayOrderId) {
-                throw new ExistingCoursePaymentError();
-            }
-
-            const result =
-                await this._abandonCoursePaymentUseCase.execute(
-                    userId,
-
-                    payment.razorpayOrderId,
-                );
-
-            // ============================================
-            // PAYMENT WAS ALREADY SUCCESSFUL
-            // ============================================
-
-            if (result.status === "paid") {
-                throw new AppError(
-                    "Your course purchase has already been completed through Razorpay. Please refresh the page.",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-
-            // ============================================
-            // PAYMENT COULD NOT BE RESOLVED
-            // ============================================
-
-            if (result.status === "unresolved") {
-                throw new AppError(
-                    "Your existing Razorpay payment could not be resolved. Please try again later.",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-        }
+    if (coursePayments.some((payment) => payment.status === PaymentStatus.PAID)) {
+      throw new AppError(
+        "A completed payment already exists for this course. Please refresh the page.",
+        HttpStatusCode.CONFLICT,
+      );
     }
+
+    // ============================================
+    // FIND UNRESOLVED RAZORPAY COURSE PAYMENTS
+    // ============================================
+
+    const existingPayments = coursePayments.filter(
+      (payment) =>
+        payment.paymentMethod !== PaymentMethod.WALLET &&
+        (payment.status === PaymentStatus.CREATED || payment.status === PaymentStatus.PROCESSING),
+    );
+
+    if (existingPayments.length === 0) {
+      throw new ExistingCoursePaymentError();
+    }
+
+    // ============================================
+    // RESOLVE EACH EXISTING PAYMENT
+    // ============================================
+
+    for (const payment of existingPayments) {
+      if (!payment.razorpayOrderId) {
+        throw new ExistingCoursePaymentError();
+      }
+
+      const result = await this._abandonCoursePaymentUseCase.execute(
+        userId,
+
+        payment.razorpayOrderId,
+      );
+
+      // ============================================
+      // PAYMENT WAS ALREADY SUCCESSFUL
+      // ============================================
+
+      if (result.status === "paid") {
+        throw new AppError(
+          "Your course purchase has already been completed through Razorpay. Please refresh the page.",
+          HttpStatusCode.CONFLICT,
+        );
+      }
+
+      // ============================================
+      // PAYMENT COULD NOT BE RESOLVED
+      // ============================================
+
+      if (result.status === "unresolved") {
+        throw new AppError(
+          "Your existing Razorpay payment could not be resolved. Please try again later.",
+          HttpStatusCode.CONFLICT,
+        );
+      }
+    }
+  }
 }

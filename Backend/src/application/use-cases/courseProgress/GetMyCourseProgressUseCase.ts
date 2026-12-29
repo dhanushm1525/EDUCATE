@@ -30,7 +30,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     private readonly _assignmentRepository: IAssignmentRepository,
     private readonly _writtenAssignmentRepository: IWrittenAssignmentRepository,
     private readonly _assignmentSubmissionRepository: IAssignmentSubmissionRepository,
-  ) { }
+  ) {}
 
   // ============================================
   // GET ALL ENROLLED COURSE PROGRESS
@@ -41,12 +41,9 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
       throw new AppError("Invalid user ID", HttpStatusCode.BAD_REQUEST);
     }
 
-    const enrollments =
-      await this._enrollmentRepository.findByUserId(userId);
+    const enrollments = await this._enrollmentRepository.findByUserId(userId);
 
-    const activeEnrollments = enrollments.filter(
-      (item) => item.status === EnrollmentStatus.ACTIVE,
-    );
+    const activeEnrollments = enrollments.filter((item) => item.status === EnrollmentStatus.ACTIVE);
 
     if (activeEnrollments.length === 0) {
       return [];
@@ -55,85 +52,52 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // Fetch passed assignments once instead of
     // fetching them separately for every course.
 
-    const passedAssignmentIds =
-      await this.getPassedAssignmentIds(userId);
+    const passedAssignmentIds = await this.getPassedAssignmentIds(userId);
 
     const results = await Promise.all(
-      activeEnrollments.map(
-        async (enrollment): Promise<CourseProgressDTO | null> => {
-          if (!enrollment.enrollmentId) {
-            return null;
-          }
+      activeEnrollments.map(async (enrollment): Promise<CourseProgressDTO | null> => {
+        if (!enrollment.enrollmentId) {
+          return null;
+        }
 
-          return this.calculateProgress(
-            userId,
-            enrollment.courseId,
-            enrollment.enrollmentId,
-            passedAssignmentIds,
-          );
-        },
-      ),
+        return this.calculateProgress(
+          userId,
+          enrollment.courseId,
+          enrollment.enrollmentId,
+          passedAssignmentIds,
+        );
+      }),
     );
 
-    return results.filter(
-      (item): item is CourseProgressDTO => item !== null,
-    );
+    return results.filter((item): item is CourseProgressDTO => item !== null);
   }
 
   // ============================================
   // GET PROGRESS FOR A SPECIFIC COURSE
   // ============================================
 
-  async getForCourse(
-    userId: string,
-    courseId: string,
-  ): Promise<CourseProgressDTO | null> {
-    if (
-      !OBJECT_ID_PATTERN.test(userId) ||
-      !OBJECT_ID_PATTERN.test(courseId)
-    ) {
-      throw new AppError(
-        "Invalid user or course ID",
-        HttpStatusCode.BAD_REQUEST,
-      );
+  async getForCourse(userId: string, courseId: string): Promise<CourseProgressDTO | null> {
+    if (!OBJECT_ID_PATTERN.test(userId) || !OBJECT_ID_PATTERN.test(courseId)) {
+      throw new AppError("Invalid user or course ID", HttpStatusCode.BAD_REQUEST);
     }
 
-    const enrollment =
-      await this._enrollmentRepository.findByUserAndCourse(
-        userId,
-        courseId,
-      );
+    const enrollment = await this._enrollmentRepository.findByUserAndCourse(userId, courseId);
 
-    if (
-      !enrollment ||
-      enrollment.status !== EnrollmentStatus.ACTIVE ||
-      !enrollment.enrollmentId
-    ) {
+    if (!enrollment || enrollment.status !== EnrollmentStatus.ACTIVE || !enrollment.enrollmentId) {
       return null;
     }
 
-    const passedAssignmentIds =
-      await this.getPassedAssignmentIds(userId);
+    const passedAssignmentIds = await this.getPassedAssignmentIds(userId);
 
-    return this.calculateProgress(
-      userId,
-      courseId,
-      enrollment.enrollmentId,
-      passedAssignmentIds,
-    );
+    return this.calculateProgress(userId, courseId, enrollment.enrollmentId, passedAssignmentIds);
   }
 
   // ============================================
   // GET SUCCESSFULLY PASSED ASSIGNMENTS
   // ============================================
 
-  private async getPassedAssignmentIds(
-    userId: string,
-  ): Promise<Set<string>> {
-    const submissions =
-      await this._assignmentSubmissionRepository.findByUserId(
-        userId,
-      );
+  private async getPassedAssignmentIds(userId: string): Promise<Set<string>> {
+    const submissions = await this._assignmentSubmissionRepository.findByUserId(userId);
 
     return new Set(
       submissions
@@ -161,8 +125,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // FIND COURSE
     // ============================================
 
-    const course =
-      await this._courseRepository.findById(courseId);
+    const course = await this._courseRepository.findById(courseId);
 
     if (!course) {
       return null;
@@ -172,8 +135,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // FIND COURSE CHAPTERS AND LESSONS
     // ============================================
 
-    const chapters =
-      await this._chapterRepository.findByCourseId(courseId);
+    const chapters = await this._chapterRepository.findByCourseId(courseId);
 
     const lessonsByChapter = await Promise.all(
       chapters.map((chapter) => {
@@ -181,9 +143,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
           return Promise.resolve([]);
         }
 
-        return this._lessonRepository.findByChapterId(
-          chapter.chapterId,
-        );
+        return this._lessonRepository.findByChapterId(chapter.chapterId);
       }),
     );
 
@@ -197,23 +157,12 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // GET PROGRESS AND ASSIGNMENTS
     // ============================================
 
-    const [
-      progress,
-      assignments,
-      writtenAssignments,
-    ] = await Promise.all([
-      this._progressRepository.findByUserAndCourse(
-        userId,
-        courseId,
-      ),
+    const [progress, assignments, writtenAssignments] = await Promise.all([
+      this._progressRepository.findByUserAndCourse(userId, courseId),
 
-      this._assignmentRepository.findByLessonIds(
-        lessonIds,
-      ),
+      this._assignmentRepository.findByLessonIds(lessonIds),
 
-      this._writtenAssignmentRepository.findByLessonIds(
-        lessonIds,
-      ),
+      this._writtenAssignmentRepository.findByLessonIds(lessonIds),
     ]);
 
     // ============================================
@@ -222,21 +171,15 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
 
     const validLessonIds = new Set(lessonIds);
 
-    const completedLessons =
-      (progress?.completedLessons ?? []).filter(
-        (item) => validLessonIds.has(item.lessonId),
-      );
+    const completedLessons = (progress?.completedLessons ?? []).filter((item) =>
+      validLessonIds.has(item.lessonId),
+    );
 
-    const completedLessonIds = [
-      ...new Set(
-        completedLessons.map((item) => item.lessonId),
-      ),
-    ];
+    const completedLessonIds = [...new Set(completedLessons.map((item) => item.lessonId))];
 
     const totalLessons = lessonIds.length;
 
-    const completedLessonCount =
-      completedLessonIds.length;
+    const completedLessonCount = completedLessonIds.length;
 
     // ============================================
     // MCQ ASSIGNMENT PROGRESS
@@ -245,9 +188,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // Older assignments without isRequired
     // are treated as required.
 
-    const requiredAssignments = assignments.filter(
-      (assignment) => assignment.isRequired !== false,
-    );
+    const requiredAssignments = assignments.filter((assignment) => assignment.isRequired !== false);
 
     const requiredAssignmentIds = new Set(
       requiredAssignments
@@ -261,99 +202,64 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
     // This also handles historical progress records
     // containing failed assignment submissions.
 
-    const completedAssignmentIds = [
-      ...requiredAssignmentIds,
-    ].filter(
-      (assignmentId) =>
-        passedAssignmentIds.has(assignmentId),
+    const completedAssignmentIds = [...requiredAssignmentIds].filter((assignmentId) =>
+      passedAssignmentIds.has(assignmentId),
     );
 
-    const totalRequiredAssignments =
-      requiredAssignments.length;
+    const totalRequiredAssignments = requiredAssignments.length;
 
-    const completedRequiredAssignments =
-      completedAssignmentIds.length;
+    const completedRequiredAssignments = completedAssignmentIds.length;
 
     // ============================================
     // WRITTEN ASSIGNMENT PROGRESS
     // ============================================
 
-    const requiredWrittenAssignments =
-      writtenAssignments.filter(
-        (assignment) =>
-          assignment.isRequired !== false,
-      );
+    const requiredWrittenAssignments = writtenAssignments.filter(
+      (assignment) => assignment.isRequired !== false,
+    );
 
     const requiredWrittenAssignmentIds = new Set(
       requiredWrittenAssignments
-        .map(
-          (assignment) =>
-            assignment.writtenAssignmentId,
-        )
+        .map((assignment) => assignment.writtenAssignmentId)
         .filter((id): id is string => Boolean(id)),
     );
 
     const completedWrittenAssignmentIds = [
       ...new Set(
         (progress?.completedWrittenAssignments ?? [])
-          .filter((item) =>
-            requiredWrittenAssignmentIds.has(
-              item.writtenAssignmentId,
-            ),
-          )
-          .map(
-            (item) => item.writtenAssignmentId,
-          ),
+          .filter((item) => requiredWrittenAssignmentIds.has(item.writtenAssignmentId))
+          .map((item) => item.writtenAssignmentId),
       ),
     ];
 
-    const totalRequiredWrittenAssignments =
-      requiredWrittenAssignments.length;
+    const totalRequiredWrittenAssignments = requiredWrittenAssignments.length;
 
-    const completedRequiredWrittenAssignments =
-      completedWrittenAssignmentIds.length;
+    const completedRequiredWrittenAssignments = completedWrittenAssignmentIds.length;
 
     // ============================================
     // OVERALL COURSE PROGRESS
     // ============================================
 
-    const remainingLessons = Math.max(
-      totalLessons - completedLessonCount,
-      0,
-    );
+    const remainingLessons = Math.max(totalLessons - completedLessonCount, 0);
 
     const remainingRequiredAssignments = Math.max(
-      totalRequiredAssignments -
-      completedRequiredAssignments,
+      totalRequiredAssignments - completedRequiredAssignments,
       0,
     );
 
     const remainingRequiredWrittenAssignments = Math.max(
-      totalRequiredWrittenAssignments -
-      completedRequiredWrittenAssignments,
+      totalRequiredWrittenAssignments - completedRequiredWrittenAssignments,
       0,
     );
 
-    const totalItems =
-      totalLessons +
-      totalRequiredAssignments +
-      totalRequiredWrittenAssignments;
+    const totalItems = totalLessons + totalRequiredAssignments + totalRequiredWrittenAssignments;
 
     const completedItems =
-      completedLessonCount +
-      completedRequiredAssignments +
-      completedRequiredWrittenAssignments;
+      completedLessonCount + completedRequiredAssignments + completedRequiredWrittenAssignments;
 
-    const isCompleted =
-      totalItems > 0 &&
-      completedItems === totalItems;
+    const isCompleted = totalItems > 0 && completedItems === totalItems;
 
-    const progressPercentage =
-      totalItems > 0
-        ? Math.round(
-          (completedItems / totalItems) * 100,
-        )
-        : 0;
+    const progressPercentage = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
     // ============================================
     // RETURN COURSE PROGRESS
@@ -366,8 +272,7 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
 
       totalLessons,
 
-      completedLessons:
-        completedLessonCount,
+      completedLessons: completedLessonCount,
 
       remainingLessons,
 
@@ -387,18 +292,16 @@ export class GetMyCourseProgressUseCase implements IGetMyCourseProgressUseCase {
 
       ...(progress?.lastAccessedLessonId
         ? {
-          lastAccessedLessonId:
-            progress.lastAccessedLessonId,
-        }
+            lastAccessedLessonId: progress.lastAccessedLessonId,
+          }
         : {}),
 
       isCompleted,
 
       ...(isCompleted && progress?.completedAt
         ? {
-          completedAt:
-            progress.completedAt,
-        }
+            completedAt: progress.completedAt,
+          }
         : {}),
 
       completedLessonIds,

@@ -32,28 +32,19 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 // LIVE SESSION REFUND FINALIZATION TRANSACTION
 // ============================================
 
-export class MongoLiveSessionRefundFinalizationTransaction
-  implements ILiveSessionRefundFinalizationTransaction {
+export class MongoLiveSessionRefundFinalizationTransaction implements ILiveSessionRefundFinalizationTransaction {
   constructor(
-    private readonly _teacherEarningTransaction:
-      IMongoTeacherEarningTransaction,
+    private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
 
-    private readonly _studentWalletMutationTransaction:
-      IStudentWalletMutationTransaction<ClientSession>,
-  ) { }
+    private readonly _studentWalletMutationTransaction: IStudentWalletMutationTransaction<ClientSession>,
+  ) {}
 
   // ============================================
   // EXECUTE REFUND FINALIZATION
   // ============================================
 
-  async execute(
-    input: FinalizeLiveSessionRefundInput,
-  ): Promise<FinalizeLiveSessionRefundResult> {
-    if (
-      !/^[a-fA-F0-9]{24}$/.test(
-        input.refundId,
-      )
-    ) {
+  async execute(input: FinalizeLiveSessionRefundInput): Promise<FinalizeLiveSessionRefundResult> {
+    if (!/^[a-fA-F0-9]{24}$/.test(input.refundId)) {
       throw new AppError(
         "Invalid refund identity",
 
@@ -64,15 +55,8 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // Gateway refunds require a successfully
     // processed external refund.
 
-    if (
-      input.destination !==
-      RefundDestination.STUDENT_WALLET
-    ) {
-      if (
-        !input.gatewayRefund ||
-        input.gatewayRefund.status !==
-        "processed"
-      ) {
+    if (input.destination !== RefundDestination.STUDENT_WALLET) {
+      if (!input.gatewayRefund || input.gatewayRefund.status !== "processed") {
         throw new AppError(
           "Gateway refund has not been processed",
 
@@ -81,8 +65,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
       }
     }
 
-    const session =
-      await mongoose.startSession();
+    const session = await mongoose.startSession();
 
     try {
       return await session.withTransaction(
@@ -122,10 +105,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // FIND INTERNAL REFUND REQUEST
     // ============================================
 
-    const refund =
-      await RefundModel.findById(
-        input.refundId,
-      ).session(session);
+    const refund = await RefundModel.findById(input.refundId).session(session);
 
     if (!refund) {
       throw new AppError(
@@ -135,24 +115,17 @@ export class MongoLiveSessionRefundFinalizationTransaction
       );
     }
 
-    const refundId =
-      refund._id.toString();
+    const refundId = refund._id.toString();
 
     // ============================================
     // VALIDATE REFUND DESTINATION
     // ============================================
 
-    const destination =
-      refund.destination ??
-      RefundDestination.RAZORPAY;
+    const destination = refund.destination ?? RefundDestination.RAZORPAY;
 
-    const requestedDestination =
-      input.destination ??
-      RefundDestination.RAZORPAY;
+    const requestedDestination = input.destination ?? RefundDestination.RAZORPAY;
 
-    if (
-      destination !== requestedDestination
-    ) {
+    if (destination !== requestedDestination) {
       throw new AppError(
         "Refund destination does not match the original refund request",
 
@@ -160,18 +133,13 @@ export class MongoLiveSessionRefundFinalizationTransaction
       );
     }
 
-    const isWalletRefund =
-      destination ===
-      RefundDestination.STUDENT_WALLET;
+    const isWalletRefund = destination === RefundDestination.STUDENT_WALLET;
 
     // ============================================
     // PREVENT CROSS-DESTINATION REFUNDS
     // ============================================
 
-    if (
-      isWalletRefund &&
-      refund.razorpayRefundId != null
-    ) {
+    if (isWalletRefund && refund.razorpayRefundId != null) {
       throw new AppError(
         "Refund already contains a gateway refund reference",
 
@@ -179,10 +147,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
       );
     }
 
-    if (
-      !isWalletRefund &&
-      refund.walletTransactionId != null
-    ) {
+    if (!isWalletRefund && refund.walletTransactionId != null) {
       throw new AppError(
         "Refund already contains a wallet transaction reference",
 
@@ -194,15 +159,13 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // FIND ASSOCIATED LIVE SESSION PAYMENT
     // ============================================
 
-    const payment =
-      await PaymentModel.findOne({
-        _id: refund.paymentId,
+    const payment = await PaymentModel.findOne({
+      _id: refund.paymentId,
 
-        userId: refund.userId,
+      userId: refund.userId,
 
-        sourceType:
-          RevenueSourceType.LIVE_CLASS,
-      }).session(session);
+      sourceType: RevenueSourceType.LIVE_CLASS,
+    }).session(session);
 
     if (
       !payment ||
@@ -219,17 +182,13 @@ export class MongoLiveSessionRefundFinalizationTransaction
       );
     }
 
-    const paymentId =
-      payment._id.toString();
+    const paymentId = payment._id.toString();
 
-    const bookingId =
-      payment.bookingId.toString();
+    const bookingId = payment.bookingId.toString();
 
-    const liveSessionId =
-      payment.liveSessionId.toString();
+    const liveSessionId = payment.liveSessionId.toString();
 
-    const userId =
-      payment.userId.toString();
+    const userId = payment.userId.toString();
 
     // ============================================
     // VALIDATE FULL REFUND AMOUNT
@@ -241,8 +200,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
       refund.amount !== payment.amount ||
       refund.currency !== "INR" ||
       payment.currency !== refund.currency ||
-      payment.sourceId?.toString() !==
-      liveSessionId
+      payment.sourceId?.toString() !== liveSessionId
     ) {
       throw new AppError(
         "Invalid full refund details",
@@ -255,37 +213,20 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // VALIDATE GATEWAY REFUND DETAILS
     // ============================================
 
-    if (
-      input.destination !==
-      RefundDestination.STUDENT_WALLET
-    ) {
-      const gatewayRefund =
-        input.gatewayRefund;
+    if (input.destination !== RefundDestination.STUDENT_WALLET) {
+      const gatewayRefund = input.gatewayRefund;
 
-      const expectedReceipt =
-        `ls_refund_${refundId.toLowerCase()}`;
+      const expectedReceipt = `ls_refund_${refundId.toLowerCase()}`;
 
       if (
         !gatewayRefund ||
-        !/^rfnd_[a-zA-Z0-9]+$/.test(
-          gatewayRefund.id,
-        ) ||
-        gatewayRefund.status !==
-        "processed" ||
-        gatewayRefund.paymentId !==
-        payment.razorpayPaymentId ||
-        gatewayRefund.amount !==
-        refund.amount ||
-        gatewayRefund.currency !==
-        refund.currency ||
-        gatewayRefund.receipt !==
-        expectedReceipt ||
-        (
-          refund.razorpayRefundId !==
-          undefined &&
-          refund.razorpayRefundId !==
-          gatewayRefund.id
-        )
+        !/^rfnd_[a-zA-Z0-9]+$/.test(gatewayRefund.id) ||
+        gatewayRefund.status !== "processed" ||
+        gatewayRefund.paymentId !== payment.razorpayPaymentId ||
+        gatewayRefund.amount !== refund.amount ||
+        gatewayRefund.currency !== refund.currency ||
+        gatewayRefund.receipt !== expectedReceipt ||
+        (refund.razorpayRefundId !== undefined && refund.razorpayRefundId !== gatewayRefund.id)
       ) {
         throw new AppError(
           "Gateway refund details do not match",
@@ -299,32 +240,22 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // IDENTIFY UNFULFILLED PAYMENT REFUND
     // ============================================
 
-    const isUnfulfilledPaymentRefund =
-      refund.requestId ===
-      `live-session-unfulfilled:${paymentId}`;
+    const isUnfulfilledPaymentRefund = refund.requestId === `live-session-unfulfilled:${paymentId}`;
 
     // ============================================
     // FIND ASSOCIATED BOOKING ATTEMPT
     // ============================================
 
-    const currentBooking =
-      await LiveSessionBookingModel.findById(
-        bookingId,
-      ).session(session);
+    const currentBooking = await LiveSessionBookingModel.findById(bookingId).session(session);
 
     const booking =
-      currentBooking &&
-        currentBooking.reservationAttemptId ===
-        payment.reservationAttemptId
+      currentBooking && currentBooking.reservationAttemptId === payment.reservationAttemptId
         ? currentBooking
         : null;
 
     // Never update a newer booking attempt.
 
-    if (
-      !booking &&
-      !isUnfulfilledPaymentRefund
-    ) {
+    if (!booking && !isUnfulfilledPaymentRefund) {
       throw new AppError(
         "Associated booking attempt not found",
 
@@ -338,12 +269,9 @@ export class MongoLiveSessionRefundFinalizationTransaction
 
     if (booking) {
       if (
-        booking.userId.toString() !==
-        userId ||
-        booking.liveSessionId.toString() !==
-        liveSessionId ||
-        booking.paymentId?.toString() !==
-        paymentId ||
+        booking.userId.toString() !== userId ||
+        booking.liveSessionId.toString() !== liveSessionId ||
+        booking.paymentId?.toString() !== paymentId ||
         booking.amount !== payment.amount ||
         booking.currency !== payment.currency
       ) {
@@ -354,11 +282,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
         );
       }
 
-      if (
-        isUnfulfilledPaymentRefund
-          ? Boolean(booking.bookedAt)
-          : !booking.bookedAt
-      ) {
+      if (isUnfulfilledPaymentRefund ? Boolean(booking.bookedAt) : !booking.bookedAt) {
         throw new AppError(
           "Booking confirmation history is inconsistent",
 
@@ -371,15 +295,11 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // FIND ASSOCIATED TEACHER EARNING
     // ============================================
 
-    const earning =
-      await TeacherEarningModel.findOne({
-        paymentId: refund.paymentId,
-      }).session(session);
+    const earning = await TeacherEarningModel.findOne({
+      paymentId: refund.paymentId,
+    }).session(session);
 
-    if (
-      isUnfulfilledPaymentRefund &&
-      earning
-    ) {
+    if (isUnfulfilledPaymentRefund && earning) {
       throw new AppError(
         "Unfulfilled payment has an unexpected teacher earning",
 
@@ -387,10 +307,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
       );
     }
 
-    if (
-      !isUnfulfilledPaymentRefund &&
-      !earning
-    ) {
+    if (!isUnfulfilledPaymentRefund && !earning) {
       throw new AppError(
         "Associated teacher earning not found",
 
@@ -404,16 +321,11 @@ export class MongoLiveSessionRefundFinalizationTransaction
 
     if (earning) {
       if (
-        earning.sourceType !==
-        RevenueSourceType.LIVE_CLASS ||
-        earning.sourceId.toString() !==
-        liveSessionId ||
-        earning.learnerId.toString() !==
-        userId ||
-        earning.grossAmount !==
-        payment.amount ||
-        earning.currency !==
-        payment.currency
+        earning.sourceType !== RevenueSourceType.LIVE_CLASS ||
+        earning.sourceId.toString() !== liveSessionId ||
+        earning.learnerId.toString() !== userId ||
+        earning.grossAmount !== payment.amount ||
+        earning.currency !== payment.currency
       ) {
         throw new AppError(
           "Associated teacher earning details are inconsistent",
@@ -427,27 +339,13 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // HANDLE ALREADY PROCESSED REFUND
     // ============================================
 
-    if (
-      refund.status ===
-      RefundStatus.PROCESSED
-    ) {
+    if (refund.status === RefundStatus.PROCESSED) {
       if (
         !refund.processedAt ||
-        payment.status !==
-        PaymentStatus.REFUNDED ||
-        (
-          booking &&
-          (
-            booking.status !==
-            LiveSessionBookingStatus.REFUNDED ||
-            !booking.refundedAt
-          )
-        ) ||
-        (
-          earning &&
-          earning.status !==
-          EarningStatus.REVERSED
-        )
+        payment.status !== PaymentStatus.REFUNDED ||
+        (booking &&
+          (booking.status !== LiveSessionBookingStatus.REFUNDED || !booking.refundedAt)) ||
+        (earning && earning.status !== EarningStatus.REVERSED)
       ) {
         throw new AppError(
           "Existing refund state is inconsistent",
@@ -469,26 +367,23 @@ export class MongoLiveSessionRefundFinalizationTransaction
           );
         }
 
-        const existingWalletTransaction =
-          await StudentWalletTransactionModel.findOne({
-            _id: refund.walletTransactionId,
+        const existingWalletTransaction = await StudentWalletTransactionModel.findOne({
+          _id: refund.walletTransactionId,
 
-            userId,
+          userId,
 
-            type:
-              StudentWalletTransactionType.LIVE_SESSION_REFUND,
+          type: StudentWalletTransactionType.LIVE_SESSION_REFUND,
 
-            referenceId: refundId,
+          referenceId: refundId,
 
-            idempotencyKey:
-              `${StudentWalletTransactionType.LIVE_SESSION_REFUND}:${refundId.toLowerCase()}`,
+          idempotencyKey: `${StudentWalletTransactionType.LIVE_SESSION_REFUND}:${refundId.toLowerCase()}`,
 
-            amount: refund.amount,
+          amount: refund.amount,
 
-            balanceChange: refund.amount,
+          balanceChange: refund.amount,
 
-            currency: refund.currency,
-          }).session(session);
+          currency: refund.currency,
+        }).session(session);
 
         if (!existingWalletTransaction) {
           throw new AppError(
@@ -502,10 +397,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
         // VALIDATE EXISTING GATEWAY REFUND
         // ============================================
 
-        if (
-          refund.razorpayRefundId !==
-          input.gatewayRefund?.id
-        ) {
+        if (refund.razorpayRefundId !== input.gatewayRefund?.id) {
           throw new AppError(
             "Existing gateway refund reference is inconsistent",
 
@@ -525,8 +417,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
 
         alreadyProcessed: true,
 
-        walletTransactionId:
-          refund.walletTransactionId?.toString(),
+        walletTransactionId: refund.walletTransactionId?.toString(),
       };
     }
 
@@ -534,12 +425,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // VALIDATE REFUND STATUS
     // ============================================
 
-    if (
-      refund.status !==
-      RefundStatus.REQUESTED &&
-      refund.status !==
-      RefundStatus.PROCESSING
-    ) {
+    if (refund.status !== RefundStatus.REQUESTED && refund.status !== RefundStatus.PROCESSING) {
       throw new AppError(
         "Refund is not eligible for finalization",
 
@@ -551,10 +437,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // VALIDATE PAYMENT STATUS
     // ============================================
 
-    if (
-      payment.status !==
-      PaymentStatus.PAID
-    ) {
+    if (payment.status !== PaymentStatus.PAID) {
       throw new AppError(
         "Only paid payments can be refunded",
 
@@ -566,14 +449,13 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // PREVENT MULTIPLE FULL REFUNDS
     // ============================================
 
-    const anotherRefund =
-      await RefundModel.exists({
-        paymentId: payment._id,
+    const anotherRefund = await RefundModel.exists({
+      paymentId: payment._id,
 
-        _id: {
-          $ne: refund._id,
-        },
-      }).session(session);
+      _id: {
+        $ne: refund._id,
+      },
+    }).session(session);
 
     if (anotherRefund) {
       throw new AppError(
@@ -587,11 +469,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // VALIDATE BOOKING STATUS
     // ============================================
 
-    if (
-      booking &&
-      booking.status !==
-      LiveSessionBookingStatus.REFUND_PENDING
-    ) {
+    if (booking && booking.status !== LiveSessionBookingStatus.REFUND_PENDING) {
       throw new AppError(
         "Booking is not awaiting a refund",
 
@@ -608,13 +486,11 @@ export class MongoLiveSessionRefundFinalizationTransaction
         {
           paymentId,
 
-          sourceType:
-            RevenueSourceType.LIVE_CLASS,
+          sourceType: RevenueSourceType.LIVE_CLASS,
 
           sourceId: liveSessionId,
 
-          teacherId:
-            earning.teacherId.toString(),
+          teacherId: earning.teacherId.toString(),
 
           learnerId: userId,
 
@@ -631,8 +507,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // CREDIT LEARNER WALLET
     // ============================================
 
-    let walletTransactionId:
-      string | undefined;
+    let walletTransactionId: string | undefined;
 
     if (isWalletRefund) {
       if (refund.walletTransactionId != null) {
@@ -643,24 +518,21 @@ export class MongoLiveSessionRefundFinalizationTransaction
         );
       }
 
-      const walletMutation =
-        await this._studentWalletMutationTransaction.execute(
-          {
-            userId,
+      const walletMutation = await this._studentWalletMutationTransaction.execute(
+        {
+          userId,
 
-            type:
-              StudentWalletTransactionType.LIVE_SESSION_REFUND,
+          type: StudentWalletTransactionType.LIVE_SESSION_REFUND,
 
-            amount: refund.amount,
+          amount: refund.amount,
 
-            referenceId: refundId,
+          referenceId: refundId,
 
-            description:
-              "Live session refund credited to wallet",
-          },
+          description: "Live session refund credited to wallet",
+        },
 
-          session,
-        );
+        session,
+      );
 
       // Wallet credit and refund finalization
       // must always commit together.
@@ -673,36 +545,22 @@ export class MongoLiveSessionRefundFinalizationTransaction
         );
       }
 
-      walletTransactionId =
-        walletMutation.transaction.transactionId;
+      walletTransactionId = walletMutation.transaction.transactionId;
 
-      if (
-        !walletTransactionId ||
-        !/^[a-fA-F0-9]{24}$/.test(
-          walletTransactionId,
-        )
-      ) {
-        throw new Error(
-          "Wallet refund transaction reference is missing or invalid",
-        );
+      if (!walletTransactionId || !/^[a-fA-F0-9]{24}$/.test(walletTransactionId)) {
+        throw new Error("Wallet refund transaction reference is missing or invalid");
       }
 
-      refund.walletTransactionId =
-        new mongoose.Types.ObjectId(
-          walletTransactionId,
-        );
+      refund.walletTransactionId = new mongoose.Types.ObjectId(walletTransactionId);
     } else {
       // Preserve the original Razorpay
       // refund reference.
 
       if (!input.gatewayRefund) {
-        throw new Error(
-          "Gateway refund reference is missing",
-        );
+        throw new Error("Gateway refund reference is missing");
       }
 
-      refund.razorpayRefundId =
-        input.gatewayRefund.id;
+      refund.razorpayRefundId = input.gatewayRefund.id;
     }
 
     const now = new Date();
@@ -711,8 +569,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // MARK PAYMENT AS REFUNDED
     // ============================================
 
-    payment.status =
-      PaymentStatus.REFUNDED;
+    payment.status = PaymentStatus.REFUNDED;
 
     await payment.save({ session });
 
@@ -721,8 +578,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // ============================================
 
     if (booking) {
-      booking.status =
-        LiveSessionBookingStatus.REFUNDED;
+      booking.status = LiveSessionBookingStatus.REFUNDED;
 
       booking.refundedAt = now;
 
@@ -733,8 +589,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
     // MARK REFUND AS PROCESSED
     // ============================================
 
-    refund.status =
-      RefundStatus.PROCESSED;
+    refund.status = RefundStatus.PROCESSED;
 
     refund.processedAt = now;
 
@@ -753,8 +608,7 @@ export class MongoLiveSessionRefundFinalizationTransaction
 
       bookingId,
 
-      bookingUpdated:
-        Boolean(booking),
+      bookingUpdated: Boolean(booking),
 
       alreadyProcessed: false,
 

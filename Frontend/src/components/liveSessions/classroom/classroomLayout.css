@@ -80,8 +80,7 @@
   align-content: stretch;
 }
 
-.edu-classroom-grid[data-layout="solo"]
-  .edu-classroom-slot {
+.edu-classroom-grid[data-layout="solo"] .edu-classroom-slot {
   height: 100%;
   aspect-ratio: auto;
   position: relative;
@@ -92,10 +91,7 @@
    LECTURE LAYOUT
 ============================================ */
 
-.edu-classroom-grid[data-layout="lecture"]
-  .edu-classroom-slot:not(
-    .edu-classroom-slot--pinned
-  ) {
+.edu-classroom-grid[data-layout="lecture"] .edu-classroom-slot:not(.edu-classroom-slot--pinned) {
   aspect-ratio: 3 / 2;
 }
 
@@ -141,22 +137,17 @@
       minmax(0, 2.5fr)
       minmax(0, 1fr);
 
-    grid-template-rows: repeat(
-      var(--learner-rows, 1),
-      minmax(0, 1fr)
-    );
+    grid-template-rows: repeat(var(--learner-rows, 1), minmax(0, 1fr));
 
     align-content: stretch;
   }
 
-  .edu-classroom-grid[data-layout="spotlight"]
-    .edu-classroom-slot {
+  .edu-classroom-grid[data-layout="spotlight"] .edu-classroom-slot {
     height: 100%;
     aspect-ratio: auto;
   }
 
-  .edu-classroom-grid[data-layout="spotlight"]
-    .edu-classroom-slot--pinned {
+  .edu-classroom-grid[data-layout="spotlight"] .edu-classroom-slot--pinned {
     grid-column: 1;
     grid-row: 1 / -1;
     position: relative;
@@ -164,16 +155,12 @@
   }
 
   .edu-classroom-grid[data-layout="spotlight"]
-    .edu-classroom-slot:not(
-      .edu-classroom-slot--pinned
-    ) {
+    .edu-classroom-slot:not(.edu-classroom-slot--pinned) {
     grid-column: 2;
   }
 
   .edu-classroom-grid[data-layout="spotlight"]
-    .edu-classroom-slot:not(
-      .edu-classroom-slot--pinned
-    )
+    .edu-classroom-slot:not(.edu-classroom-slot--pinned)
     .edu-classroom-avatar {
     width: clamp(2rem, 9cqh, 3.5rem);
     height: clamp(2rem, 9cqh, 3.5rem);
@@ -187,9 +174,7 @@
 @container (min-width: 850px) {
   .edu-classroom-grid[data-layout="filmstrip"],
   .edu-classroom-grid[data-layout="lecture"],
-  .edu-classroom-grid[data-layout="gallery"]:not(
-    [data-small="true"]
-  ) {
+  .edu-classroom-grid[data-layout="gallery"]:not([data-small="true"]) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -209,17 +194,11 @@
    RESPONSIVE PARTICIPANT AVATARS
 ============================================ */
 
-.edu-classroom-slot:not(
-    .edu-classroom-slot--pinned
-  )
-  .edu-classroom-tile {
+.edu-classroom-slot:not(.edu-classroom-slot--pinned) .edu-classroom-tile {
   container-type: size;
 }
 
-.edu-classroom-slot:not(
-    .edu-classroom-slot--pinned
-  )
-  .edu-classroom-avatar {
+.edu-classroom-slot:not(.edu-classroom-slot--pinned) .edu-classroom-avatar {
   width: clamp(1.75rem, 36cqh, 4.5rem);
   height: clamp(1.75rem, 36cqh, 4.5rem);
   font-size: clamp(0.8rem, 14cqh, 1.5rem);

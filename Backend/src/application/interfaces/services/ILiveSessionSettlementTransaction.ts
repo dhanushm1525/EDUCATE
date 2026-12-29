@@ -5,7 +5,7 @@ import { LiveSession } from "../../../domain/entities/LiveSession";
 // ============================================
 
 export interface LiveSessionSettlementInput {
-    liveSessionId: string;
+  liveSessionId: string;
 }
 
 // ============================================
@@ -13,25 +13,21 @@ export interface LiveSessionSettlementInput {
 // ============================================
 
 export type LiveSessionSettlementOutcome =
-    | "settled"
-    | "already_settled"
-    | "review_required"
-    | "attendance_pending"
-    | "not_completed";
+  "settled" | "already_settled" | "review_required" | "attendance_pending" | "not_completed";
 
 // ============================================
 // LIVE SESSION SETTLEMENT RESULT
 // ============================================
 
 export interface LiveSessionSettlementResult {
-    liveSession: LiveSession;
+  liveSession: LiveSession;
 
-    outcome: LiveSessionSettlementOutcome;
+  outcome: LiveSessionSettlementOutcome;
 
-    releasedBookingCount: number;
+  releasedBookingCount: number;
 
-    // Monetary value in paise.
-    releasedAmount: number;
+  // Monetary value in paise.
+  releasedAmount: number;
 }
 
 // ============================================
@@ -39,7 +35,5 @@ export interface LiveSessionSettlementResult {
 // ============================================
 
 export interface ILiveSessionSettlementTransaction {
-    execute(
-        input: LiveSessionSettlementInput,
-    ): Promise<LiveSessionSettlementResult>;
+  execute(input: LiveSessionSettlementInput): Promise<LiveSessionSettlementResult>;
 }

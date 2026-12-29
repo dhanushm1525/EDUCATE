@@ -38,11 +38,9 @@ interface DatabaseIndex {
 // INDEX NAMES
 // ============================================
 
-const LEGACY_RAZORPAY_ORDER_INDEX =
-  "razorpayOrderId_1";
+const LEGACY_RAZORPAY_ORDER_INDEX = "razorpayOrderId_1";
 
-const RAZORPAY_ORDER_INDEX =
-  "payment_razorpay_order_unique";
+const RAZORPAY_ORDER_INDEX = "payment_razorpay_order_unique";
 
 // ============================================
 // NORMALIZE INDEX CONFIGURATION
@@ -53,15 +51,10 @@ function normalizeValue(value: unknown): unknown {
     return value.map(normalizeValue);
   }
 
-  if (
-    value !== null &&
-    typeof value === "object"
-  ) {
+  if (value !== null && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([first], [second]) =>
-          first.localeCompare(second),
-        )
+        .sort(([first], [second]) => first.localeCompare(second))
         .map(([key, entryValue]) => {
           if (key === "$type") {
             if (entryValue === 2) {
@@ -73,10 +66,7 @@ function normalizeValue(value: unknown): unknown {
             }
           }
 
-          return [
-            key,
-            normalizeValue(entryValue),
-          ];
+          return [key, normalizeValue(entryValue)];
         }),
     );
   }
@@ -93,10 +83,7 @@ function hasSameIndexKey(
 
   expected: Record<string, number>,
 ): boolean {
-  return (
-    JSON.stringify(Object.entries(actual)) ===
-    JSON.stringify(Object.entries(expected))
-  );
+  return JSON.stringify(Object.entries(actual)) === JSON.stringify(Object.entries(expected));
 }
 
 // ============================================
@@ -109,9 +96,7 @@ function verifyUniqueIndex(
   required: RequiredUniqueIndex,
 ): void {
   const matchingIndex = indexes.find((index) => {
-    const sameName =
-      required.name === undefined ||
-      index.name === required.name;
+    const sameName = required.name === undefined || index.name === required.name;
 
     const sameKey = hasSameIndexKey(
       index.key,
@@ -119,37 +104,19 @@ function verifyUniqueIndex(
       required.key,
     );
 
-    const sameSparseConfiguration =
-      Boolean(index.sparse) ===
-      Boolean(required.sparse);
+    const sameSparseConfiguration = Boolean(index.sparse) === Boolean(required.sparse);
 
     const samePartialFilter =
-      JSON.stringify(
-        normalizeValue(
-          index.partialFilterExpression,
-        ),
-      ) ===
-      JSON.stringify(
-        normalizeValue(
-          required.partialFilterExpression,
-        ),
-      );
+      JSON.stringify(normalizeValue(index.partialFilterExpression)) ===
+      JSON.stringify(normalizeValue(required.partialFilterExpression));
 
     return (
-      sameName &&
-      sameKey &&
-      index.unique === true &&
-      sameSparseConfiguration &&
-      samePartialFilter
+      sameName && sameKey && index.unique === true && sameSparseConfiguration && samePartialFilter
     );
   });
 
   if (!matchingIndex) {
-    throw new Error(
-      `Required payment index missing or invalid: ${JSON.stringify(
-        required.key,
-      )}`,
-    );
+    throw new Error(`Required payment index missing or invalid: ${JSON.stringify(required.key)}`);
   }
 }
 
@@ -261,9 +228,7 @@ const requiredIndexes: RequiredUniqueIndex[] = [
 // VERIFY ALL REQUIRED PAYMENT INDEXES
 // ============================================
 
-function verifyRequiredIndexes(
-  indexes: DatabaseIndex[],
-): void {
+function verifyRequiredIndexes(indexes: DatabaseIndex[]): void {
   for (const requiredIndex of requiredIndexes) {
     verifyUniqueIndex(
       indexes,
@@ -277,13 +242,8 @@ function verifyRequiredIndexes(
 // MIGRATE LEGACY RAZORPAY ORDER INDEX
 // ============================================
 
-async function migrateLegacyRazorpayOrderIndex(
-  indexes: DatabaseIndex[],
-): Promise<void> {
-  const legacyIndex = indexes.find(
-    (index) =>
-      index.name === LEGACY_RAZORPAY_ORDER_INDEX,
-  );
+async function migrateLegacyRazorpayOrderIndex(indexes: DatabaseIndex[]): Promise<void> {
+  const legacyIndex = indexes.find((index) => index.name === LEGACY_RAZORPAY_ORDER_INDEX);
 
   if (!legacyIndex) {
     return;
@@ -294,12 +254,9 @@ async function migrateLegacyRazorpayOrderIndex(
   // ============================================
 
   if (
-    !hasSameIndexKey(
-      legacyIndex.key,
-      {
-        razorpayOrderId: 1,
-      },
-    ) ||
+    !hasSameIndexKey(legacyIndex.key, {
+      razorpayOrderId: 1,
+    }) ||
     legacyIndex.unique !== true ||
     Boolean(legacyIndex.sparse) ||
     legacyIndex.partialFilterExpression !== undefined
@@ -331,37 +288,25 @@ async function migrateLegacyRazorpayOrderIndex(
   // REMOVE ONLY THE RECOGNIZED LEGACY INDEX
   // ============================================
 
-  await PaymentModel.collection.dropIndex(
-    LEGACY_RAZORPAY_ORDER_INDEX,
-  );
+  await PaymentModel.collection.dropIndex(LEGACY_RAZORPAY_ORDER_INDEX);
 
-  logger.info(
-    "Legacy Razorpay order index migrated successfully",
-    {
-      removedIndex:
-        LEGACY_RAZORPAY_ORDER_INDEX,
+  logger.info("Legacy Razorpay order index migrated successfully", {
+    removedIndex: LEGACY_RAZORPAY_ORDER_INDEX,
 
-      replacementIndex:
-        RAZORPAY_ORDER_INDEX,
-    },
-  );
+    replacementIndex: RAZORPAY_ORDER_INDEX,
+  });
 }
 
 // ============================================
 // VERIFY NO INCOMPATIBLE ORDER INDEX REMAINS
 // ============================================
 
-function verifyRazorpayOrderIndexCompatibility(
-  indexes: DatabaseIndex[],
-): void {
+function verifyRazorpayOrderIndexCompatibility(indexes: DatabaseIndex[]): void {
   const incompatibleIndex = indexes.find(
     (index) =>
-      hasSameIndexKey(
-        index.key,
-        {
-          razorpayOrderId: 1,
-        },
-      ) &&
+      hasSameIndexKey(index.key, {
+        razorpayOrderId: 1,
+      }) &&
       index.unique === true &&
       !index.sparse &&
       index.partialFilterExpression === undefined,
@@ -378,42 +323,30 @@ function verifyRazorpayOrderIndexCompatibility(
 // INITIALIZE COURSE CHECKOUT GUARD INDEXES
 // ============================================
 
-async function initializeCourseCheckoutGuardIndexes():
-  Promise<void> {
-  logger.info(
-    "Initializing course checkout guard indexes",
-  );
+async function initializeCourseCheckoutGuardIndexes(): Promise<void> {
+  logger.info("Initializing course checkout guard indexes");
 
   await CourseCheckoutGuardModel.createIndexes();
 
-  const indexes =
-    await CourseCheckoutGuardModel.listIndexes();
+  const indexes = await CourseCheckoutGuardModel.listIndexes();
 
-  verifyUniqueIndex(
-    indexes,
-    {
-      key: {
-        userId: 1,
+  verifyUniqueIndex(indexes, {
+    key: {
+      userId: 1,
 
-        courseId: 1,
-      },
+      courseId: 1,
     },
-  );
+  });
 
-  logger.info(
-    "Course checkout guard indexes verified successfully",
-  );
+  logger.info("Course checkout guard indexes verified successfully");
 }
 
 // ============================================
 // INITIALIZE PAYMENT DATABASE INDEXES
 // ============================================
 
-export async function initializePaymentIndexes():
-  Promise<void> {
-  logger.info(
-    "Initializing payment database indexes",
-  );
+export async function initializePaymentIndexes(): Promise<void> {
+  logger.info("Initializing payment database indexes");
 
   // ============================================
   // CREATE REQUIRED PAYMENT INDEXES
@@ -425,35 +358,25 @@ export async function initializePaymentIndexes():
   // VERIFY INDEXES BEFORE MIGRATION
   // ============================================
 
-  const initialIndexes =
-    await PaymentModel.listIndexes();
+  const initialIndexes = await PaymentModel.listIndexes();
 
-  verifyRequiredIndexes(
-    initialIndexes,
-  );
+  verifyRequiredIndexes(initialIndexes);
 
   // ============================================
   // MIGRATE LEGACY RAZORPAY ORDER INDEX
   // ============================================
 
-  await migrateLegacyRazorpayOrderIndex(
-    initialIndexes,
-  );
+  await migrateLegacyRazorpayOrderIndex(initialIndexes);
 
   // ============================================
   // VERIFY FINAL PAYMENT INDEX CONFIGURATION
   // ============================================
 
-  const finalIndexes =
-    await PaymentModel.listIndexes();
+  const finalIndexes = await PaymentModel.listIndexes();
 
-  verifyRequiredIndexes(
-    finalIndexes,
-  );
+  verifyRequiredIndexes(finalIndexes);
 
-  verifyRazorpayOrderIndexCompatibility(
-    finalIndexes,
-  );
+  verifyRazorpayOrderIndexCompatibility(finalIndexes);
 
   // ============================================
   // VERIFY COURSE CHECKOUT GUARD INDEXES
@@ -461,7 +384,5 @@ export async function initializePaymentIndexes():
 
   await initializeCourseCheckoutGuardIndexes();
 
-  logger.info(
-    "Payment database indexes verified successfully",
-  );
+  logger.info("Payment database indexes verified successfully");
 }

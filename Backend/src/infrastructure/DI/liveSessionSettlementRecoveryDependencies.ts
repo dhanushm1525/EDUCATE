@@ -13,34 +13,32 @@ import { logger } from "../services/logger";
 // ======================================================
 
 export const liveSessionSettlementRecoveryRepository =
-    new MongoLiveSessionSettlementRecoveryRepository();
+  new MongoLiveSessionSettlementRecoveryRepository();
 
 // ======================================================
 // SETTLEMENT RECOVERY SERVICE
 // ======================================================
 
-export const liveSessionSettlementRecoveryService =
-    new LiveSessionSettlementRecoveryService(
-        liveSessionSettlementRecoveryRepository,
+export const liveSessionSettlementRecoveryService = new LiveSessionSettlementRecoveryService(
+  liveSessionSettlementRecoveryRepository,
 
-        liveSessionSettlementService,
+  liveSessionSettlementService,
 
-        logger,
-    );
+  logger,
+);
 
 // ======================================================
 // SETTLEMENT RECOVERY WORKER
 // ======================================================
 
-export const liveSessionSettlementRecoveryWorker =
-    new LiveSessionSettlementRecoveryWorker(
-        liveSessionSettlementRecoveryService,
+export const liveSessionSettlementRecoveryWorker = new LiveSessionSettlementRecoveryWorker(
+  liveSessionSettlementRecoveryService,
 
-        logger,
+  logger,
 
-        {
-            intervalMs: 30_000,
+  {
+    intervalMs: 30_000,
 
-            batchSize: 10,
-        },
-    );
+    batchSize: 10,
+  },
+);

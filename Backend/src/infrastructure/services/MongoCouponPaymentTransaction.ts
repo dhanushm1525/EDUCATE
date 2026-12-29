@@ -5,10 +5,7 @@ import {
   CreateCouponPaymentInput,
 } from "../../application/interfaces/services/ICouponPaymentTransaction";
 
-import {
-  Payment,
-  PaymentStatus,
-} from "../../domain/entities/Payment";
+import { Payment, PaymentStatus } from "../../domain/entities/Payment";
 
 import { PaymentAmountPolicy } from "../../domain/policies/PaymentAmountPolicy";
 
@@ -30,29 +27,19 @@ import { AppError } from "../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 
-export class MongoCouponPaymentTransaction
-  implements ICouponPaymentTransaction
-{
-  async execute(
-    input: CreateCouponPaymentInput,
-  ): Promise<Payment> {
+export class MongoCouponPaymentTransaction implements ICouponPaymentTransaction {
+  async execute(input: CreateCouponPaymentInput): Promise<Payment> {
     // ============================================
     // VALIDATE PAYMENT AMOUNT AND CURRENCY
     // ============================================
 
-    PaymentAmountPolicy.validatePayableAmount(
-      input.amount,
-    );
+    PaymentAmountPolicy.validatePayableAmount(input.amount);
 
     if (input.currency !== "INR") {
-      throw new AppError(
-        "Invalid payment currency",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid payment currency", HttpStatusCode.BAD_REQUEST);
     }
 
-    const session =
-      await mongoose.startSession();
+    const session = await mongoose.startSession();
 
     let result: Payment | null = null;
 
@@ -62,16 +49,12 @@ export class MongoCouponPaymentTransaction
         // FIND COUPON RESERVATION
         // ============================================
 
-        const redemption =
-          await CouponRedemptionModel.findById(
-            input.redemptionId,
-          ).session(session);
+        const redemption = await CouponRedemptionModel.findById(input.redemptionId).session(
+          session,
+        );
 
         if (!redemption) {
-          throw new AppError(
-            "Coupon reservation not found",
-            HttpStatusCode.NOT_FOUND,
-          );
+          throw new AppError("Coupon reservation not found", HttpStatusCode.NOT_FOUND);
         }
 
         // ============================================
@@ -79,15 +62,10 @@ export class MongoCouponPaymentTransaction
         // ============================================
 
         if (
-          redemption.userId.toString() !==
-            input.userId.toLowerCase() ||
-          redemption.courseId.toString() !==
-            input.courseId.toLowerCase()
+          redemption.userId.toString() !== input.userId.toLowerCase() ||
+          redemption.courseId.toString() !== input.courseId.toLowerCase()
         ) {
-          throw new AppError(
-            "Coupon reservation ownership mismatch",
-            HttpStatusCode.FORBIDDEN,
-          );
+          throw new AppError("Coupon reservation ownership mismatch", HttpStatusCode.FORBIDDEN);
         }
 
         // ============================================
@@ -102,10 +80,7 @@ export class MongoCouponPaymentTransaction
           redemption.finalAmount,
         );
 
-        if (
-          redemption.finalAmount !== input.amount ||
-          redemption.discountAmount <= 0
-        ) {
+        if (redemption.finalAmount !== input.amount || redemption.discountAmount <= 0) {
           throw new AppError(
             "Payment amount does not match coupon pricing",
             HttpStatusCode.BAD_REQUEST,
@@ -117,36 +92,23 @@ export class MongoCouponPaymentTransaction
         // ============================================
 
         if (redemption.paymentId) {
-          const existingPayment =
-            await PaymentModel.findById(
-              redemption.paymentId,
-            ).session(session);
+          const existingPayment = await PaymentModel.findById(redemption.paymentId).session(
+            session,
+          );
 
           if (
             !existingPayment ||
-            existingPayment.paymentMethod ===
-              PaymentMethod.WALLET ||
-            (
-              existingPayment.sourceType !== undefined &&
-              existingPayment.sourceType !==
-                RevenueSourceType.COURSE
-            ) ||
-            existingPayment.razorpayOrderId !==
-              input.razorpayOrderId ||
-            existingPayment.userId.toString() !==
-              redemption.userId.toString() ||
-            existingPayment.courseId?.toString() !==
-              redemption.courseId.toString() ||
-            existingPayment.couponId?.toString() !==
-              redemption.couponId.toString() ||
-            existingPayment.couponRedemptionId?.toString() !==
-              redemption._id.toString() ||
-            existingPayment.couponCode !==
-              redemption.couponCode ||
-            existingPayment.originalAmount !==
-              redemption.originalAmount ||
-            existingPayment.discountAmount !==
-              redemption.discountAmount ||
+            existingPayment.paymentMethod === PaymentMethod.WALLET ||
+            (existingPayment.sourceType !== undefined &&
+              existingPayment.sourceType !== RevenueSourceType.COURSE) ||
+            existingPayment.razorpayOrderId !== input.razorpayOrderId ||
+            existingPayment.userId.toString() !== redemption.userId.toString() ||
+            existingPayment.courseId?.toString() !== redemption.courseId.toString() ||
+            existingPayment.couponId?.toString() !== redemption.couponId.toString() ||
+            existingPayment.couponRedemptionId?.toString() !== redemption._id.toString() ||
+            existingPayment.couponCode !== redemption.couponCode ||
+            existingPayment.originalAmount !== redemption.originalAmount ||
+            existingPayment.discountAmount !== redemption.discountAmount ||
             existingPayment.amount !== input.amount ||
             existingPayment.currency !== input.currency
           ) {
@@ -156,10 +118,7 @@ export class MongoCouponPaymentTransaction
             );
           }
 
-          result =
-            PaymentPersistenceMapper.toDomain(
-              existingPayment,
-            );
+          result = PaymentPersistenceMapper.toDomain(existingPayment);
 
           return;
         }
@@ -168,133 +127,100 @@ export class MongoCouponPaymentTransaction
         // VALIDATE RESERVATION STATUS
         // ============================================
 
-        if (
-          redemption.status !==
-          CouponRedemptionStatus.RESERVED
-        ) {
-          throw new AppError(
-            "Coupon reservation is no longer available",
-            HttpStatusCode.CONFLICT,
-          );
+        if (redemption.status !== CouponRedemptionStatus.RESERVED) {
+          throw new AppError("Coupon reservation is no longer available", HttpStatusCode.CONFLICT);
         }
 
         // ============================================
         // ACQUIRE COURSE CHECKOUT GUARD
         // ============================================
 
-        await MongoCourseCheckoutGuard
-          .assertRazorpayCheckoutAllowed(
-            redemption.userId.toString(),
+        await MongoCourseCheckoutGuard.assertRazorpayCheckoutAllowed(
+          redemption.userId.toString(),
 
-            redemption.courseId.toString(),
+          redemption.courseId.toString(),
 
-            session,
-          );
+          session,
+        );
 
         // ============================================
         // PREPARE COURSE PAYMENT ENTITY
         // ============================================
 
-        const now =
-          new Date();
+        const now = new Date();
 
         const payment: Payment = {
-          userId:
-            redemption.userId.toString(),
+          userId: redemption.userId.toString(),
 
-          sourceType:
-            RevenueSourceType.COURSE,
+          sourceType: RevenueSourceType.COURSE,
 
-          sourceId:
-            redemption.courseId.toString(),
+          sourceId: redemption.courseId.toString(),
 
-          courseId:
-            redemption.courseId.toString(),
+          courseId: redemption.courseId.toString(),
 
-          paymentMethod:
-            PaymentMethod.RAZORPAY,
+          paymentMethod: PaymentMethod.RAZORPAY,
 
-          razorpayOrderId:
-            input.razorpayOrderId,
+          razorpayOrderId: input.razorpayOrderId,
 
-          originalAmount:
-            redemption.originalAmount,
+          originalAmount: redemption.originalAmount,
 
-          discountAmount:
-            redemption.discountAmount,
+          discountAmount: redemption.discountAmount,
 
-          amount:
-            redemption.finalAmount,
+          amount: redemption.finalAmount,
 
-          currency:
-            input.currency,
+          currency: input.currency,
 
-          couponId:
-            redemption.couponId.toString(),
+          couponId: redemption.couponId.toString(),
 
-          couponCode:
-            redemption.couponCode,
+          couponCode: redemption.couponCode,
 
-          couponRedemptionId:
-            redemption._id.toString(),
+          couponRedemptionId: redemption._id.toString(),
 
-          status:
-            PaymentStatus.CREATED,
+          status: PaymentStatus.CREATED,
 
-          createdAt:
-            now,
+          createdAt: now,
 
-          updatedAt:
-            now,
+          updatedAt: now,
         };
 
         // ============================================
         // CREATE PAYMENT RECORD
         // ============================================
 
-        const [createdPayment] =
-          await PaymentModel.create(
-            [
-              PaymentPersistenceMapper.toPersistence(
-                payment,
-              ),
-            ],
-            {
-              session,
-            },
-          );
+        const [createdPayment] = await PaymentModel.create(
+          [PaymentPersistenceMapper.toPersistence(payment)],
+          {
+            session,
+          },
+        );
 
         // ============================================
         // LINK RESERVATION TO PAYMENT
         // ============================================
 
-        const linkedRedemption =
-          await CouponRedemptionModel.findOneAndUpdate(
-            {
-              _id:
-                redemption._id,
+        const linkedRedemption = await CouponRedemptionModel.findOneAndUpdate(
+          {
+            _id: redemption._id,
 
-              status:
-                CouponRedemptionStatus.RESERVED,
+            status: CouponRedemptionStatus.RESERVED,
 
-              paymentId: {
-                $exists: false,
-              },
+            paymentId: {
+              $exists: false,
             },
-            {
-              $set: {
-                paymentId:
-                  createdPayment._id,
-              },
+          },
+          {
+            $set: {
+              paymentId: createdPayment._id,
             },
-            {
-              returnDocument: "after",
+          },
+          {
+            returnDocument: "after",
 
-              runValidators: true,
+            runValidators: true,
 
-              session,
-            },
-          );
+            session,
+          },
+        );
 
         if (!linkedRedemption) {
           throw new AppError(
@@ -307,10 +233,7 @@ export class MongoCouponPaymentTransaction
         // PREPARE TRANSACTION RESULT
         // ============================================
 
-        result =
-          PaymentPersistenceMapper.toDomain(
-            createdPayment,
-          );
+        result = PaymentPersistenceMapper.toDomain(createdPayment);
       });
 
       // ============================================
@@ -318,9 +241,7 @@ export class MongoCouponPaymentTransaction
       // ============================================
 
       if (!result) {
-        throw new Error(
-          "Coupon payment transaction did not complete",
-        );
+        throw new Error("Coupon payment transaction did not complete");
       }
 
       return result;

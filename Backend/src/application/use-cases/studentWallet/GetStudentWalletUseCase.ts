@@ -10,49 +10,34 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class GetStudentWalletUseCase
-    implements IGetStudentWalletUseCase {
-    constructor(
-        private readonly _studentWalletRepository:
-            IStudentWalletRepository,
-    ) { }
+export class GetStudentWalletUseCase implements IGetStudentWalletUseCase {
+  constructor(private readonly _studentWalletRepository: IStudentWalletRepository) {}
 
+  // ============================================
+  // EXECUTE GET STUDENT WALLET
+  // ============================================
+
+  async execute(userId: string): Promise<StudentWalletResponseDTO> {
     // ============================================
-    // EXECUTE GET STUDENT WALLET
+    // VALIDATE USER ID
     // ============================================
 
-    async execute(
-        userId: string,
-    ): Promise<StudentWalletResponseDTO> {
-        // ============================================
-        // VALIDATE USER ID
-        // ============================================
+    const objectIdPattern = /^[a-f\d]{24}$/i;
 
-        const objectIdPattern =
-            /^[a-f\d]{24}$/i;
-
-        if (!objectIdPattern.test(userId)) {
-            throw new AppError(
-                "Invalid user ID",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
-
-        // ============================================
-        // GET OR CREATE STUDENT WALLET
-        // ============================================
-
-        const wallet =
-            await this._studentWalletRepository.getOrCreate(
-                userId,
-            );
-
-        // ============================================
-        // MAP WALLET RESPONSE
-        // ============================================
-
-        return StudentWalletResponseMapper.toWalletDTO(
-            wallet,
-        );
+    if (!objectIdPattern.test(userId)) {
+      throw new AppError("Invalid user ID", HttpStatusCode.BAD_REQUEST);
     }
+
+    // ============================================
+    // GET OR CREATE STUDENT WALLET
+    // ============================================
+
+    const wallet = await this._studentWalletRepository.getOrCreate(userId);
+
+    // ============================================
+    // MAP WALLET RESPONSE
+    // ============================================
+
+    return StudentWalletResponseMapper.toWalletDTO(wallet);
+  }
 }

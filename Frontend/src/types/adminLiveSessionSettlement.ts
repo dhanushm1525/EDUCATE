@@ -5,9 +5,7 @@ import type {
   LiveSessionPaginationQuery,
 } from "./liveSession";
 
-import type {
-  LiveSessionBookingStatus,
-} from "./learnerLiveSession";
+import type { LiveSessionBookingStatus } from "./learnerLiveSession";
 
 import type { PaymentStatus } from "./payment";
 
@@ -21,8 +19,7 @@ import type { LiveSessionRefundSummary } from "./liveSession";
 // ADMIN REVIEW LIST FILTERS
 // ============================================
 
-export interface AdminLiveSessionSettlementReviewFilters
-  extends LiveSessionPaginationQuery {
+export interface AdminLiveSessionSettlementReviewFilters extends LiveSessionPaginationQuery {
   search?: string;
 
   teacherId?: string;
@@ -38,8 +35,7 @@ export interface AdminLiveSessionSettlementReviewFilters
 // ADMIN REVIEW LIST RESULT
 // ============================================
 
-export type AdminLiveSessionSettlementReviewListResult =
-  LiveSessionListResult;
+export type AdminLiveSessionSettlementReviewListResult = LiveSessionListResult;
 
 // ============================================
 // TEACHER ATTENDANCE INTERVAL
@@ -235,7 +231,6 @@ export interface AdminLiveSessionSettlementApprovalResult {
   releasedAmount: number;
 }
 
-
 // ============================================
 // ADMIN SETTLEMENT REJECTION REQUEST
 // ============================================
@@ -250,9 +245,7 @@ export interface RejectAdminLiveSessionSettlementRequest {
 // ADMIN SETTLEMENT REJECTION OUTCOME
 // ============================================
 
-export type AdminLiveSessionSettlementRejectionOutcome =
-  | "rejected"
-  | "already_rejected";
+export type AdminLiveSessionSettlementRejectionOutcome = "rejected" | "already_rejected";
 
 // ============================================
 // ADMIN SETTLEMENT REJECTION RESULT

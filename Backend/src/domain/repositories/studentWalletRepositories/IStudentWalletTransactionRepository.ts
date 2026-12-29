@@ -45,25 +45,19 @@ export interface IStudentWalletTransactionRepository {
   // FIND TRANSACTION BY ID
   // ============================================
 
-  findById(
-    transactionId: string,
-  ): Promise<StudentWalletTransaction | null>;
+  findById(transactionId: string): Promise<StudentWalletTransaction | null>;
 
   // ============================================
   // FIND TRANSACTION BY IDEMPOTENCY KEY
   // ============================================
 
-  findByIdempotencyKey(
-    idempotencyKey: string,
-  ): Promise<StudentWalletTransaction | null>;
+  findByIdempotencyKey(idempotencyKey: string): Promise<StudentWalletTransaction | null>;
 
   // ============================================
   // GET PAGINATED TRANSACTION HISTORY
   // ============================================
 
-  findByUserId(
-    criteria: StudentWalletTransactionCriteria,
-  ): Promise<StudentWalletTransactionResult>;
+  findByUserId(criteria: StudentWalletTransactionCriteria): Promise<StudentWalletTransactionResult>;
 
   // ============================================
   // FIND TRANSACTIONS BY REFERENCE

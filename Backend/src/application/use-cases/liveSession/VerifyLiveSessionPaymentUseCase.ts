@@ -25,18 +25,14 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     private readonly _paymentInvestigationService: ILiveSessionPaymentInvestigationService,
     private readonly _confirmationTransaction: ILiveSessionPaymentConfirmationTransaction,
     private readonly _refundProcessingService: ILiveSessionRefundProcessingService,
-  ) { }
+  ) {}
 
-  async execute(
-    input: VerifyLiveSessionPaymentInput,
-  ): Promise<ConfirmLiveSessionPaymentResult> {
+  async execute(input: VerifyLiveSessionPaymentInput): Promise<ConfirmLiveSessionPaymentResult> {
     // ============================================
     // FIND PAYMENT
     // ============================================
 
-    const payment = await this._paymentRepository.findByRazorpayOrderId(
-      input.razorpayOrderId,
-    );
+    const payment = await this._paymentRepository.findByRazorpayOrderId(input.razorpayOrderId);
 
     if (!payment || !payment.paymentId) {
       throw new AppError("Payment not found", HttpStatusCode.NOT_FOUND);
@@ -50,10 +46,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     const bookingId = input.bookingId.toLowerCase();
 
     if (payment.userId !== userId) {
-      throw new AppError(
-        "You are not authorized to verify this payment",
-        HttpStatusCode.FORBIDDEN,
-      );
+      throw new AppError("You are not authorized to verify this payment", HttpStatusCode.FORBIDDEN);
     }
 
     // ============================================
@@ -61,17 +54,11 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     // ============================================
 
     if (payment.sourceType !== RevenueSourceType.LIVE_CLASS) {
-      throw new AppError(
-        "Invalid live session payment source",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid live session payment source", HttpStatusCode.CONFLICT);
     }
 
     if (payment.bookingId !== bookingId) {
-      throw new AppError(
-        "Payment does not belong to this booking",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Payment does not belong to this booking", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -86,10 +73,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     }
 
     if (!payment.razorpayOrderId) {
-      throw new AppError(
-        "Razorpay order ID is missing",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Razorpay order ID is missing", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -103,24 +87,15 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     );
 
     if (!signatureValid) {
-      throw new AppError(
-        "Invalid payment signature",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid payment signature", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
     // VALIDATE PAYMENT DETAILS
     // ============================================
 
-    if (
-      payment.razorpayPaymentId &&
-      payment.razorpayPaymentId !== input.razorpayPaymentId
-    ) {
-      throw new AppError(
-        "Payment is linked to another gateway payment",
-        HttpStatusCode.CONFLICT,
-      );
+    if (payment.razorpayPaymentId && payment.razorpayPaymentId !== input.razorpayPaymentId) {
+      throw new AppError("Payment is linked to another gateway payment", HttpStatusCode.CONFLICT);
     }
 
     if (
@@ -128,10 +103,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
       !Number.isSafeInteger(payment.amount) ||
       payment.amount <= 0
     ) {
-      throw new AppError(
-        "Invalid payment amount or currency",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid payment amount or currency", HttpStatusCode.CONFLICT);
     }
 
     const confirmationInput: ConfirmLiveSessionPaymentInput = {
@@ -147,18 +119,9 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     // HANDLE ALREADY PROCESSED PAYMENTS
     // ============================================
 
-    if (
-      payment.status === PaymentStatus.PAID ||
-      payment.status === PaymentStatus.REFUNDED
-    ) {
-      if (
-        payment.razorpayPaymentId !== input.razorpayPaymentId ||
-        !payment.paidAt
-      ) {
-        throw new AppError(
-          "Inconsistent completed payment",
-          HttpStatusCode.CONFLICT,
-        );
+    if (payment.status === PaymentStatus.PAID || payment.status === PaymentStatus.REFUNDED) {
+      if (payment.razorpayPaymentId !== input.razorpayPaymentId || !payment.paidAt) {
+        throw new AppError("Inconsistent completed payment", HttpStatusCode.CONFLICT);
       }
 
       return this.confirmAndProcessRefund(confirmationInput);
@@ -168,14 +131,8 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     // VALIDATE PAYMENT ELIGIBILITY
     // ============================================
 
-    if (
-      payment.status !== PaymentStatus.CREATED &&
-      payment.status !== PaymentStatus.PROCESSING
-    ) {
-      throw new AppError(
-        "Payment is not eligible for verification",
-        HttpStatusCode.CONFLICT,
-      );
+    if (payment.status !== PaymentStatus.CREATED && payment.status !== PaymentStatus.PROCESSING) {
+      throw new AppError("Payment is not eligible for verification", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -191,10 +148,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
       investigation.paymentId !== payment.paymentId ||
       investigation.razorpayOrderId !== payment.razorpayOrderId
     ) {
-      throw new AppError(
-        "Unable to verify live session payment",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Unable to verify live session payment", HttpStatusCode.CONFLICT);
     }
 
     const { outcome } = investigation;
@@ -204,20 +158,11 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     // ============================================
 
     if (outcome.status !== "captured") {
-      if (
-        outcome.status === "pending" ||
-        outcome.status === "no_payment_observed"
-      ) {
-        throw new AppError(
-          "Payment has not been captured yet",
-          HttpStatusCode.CONFLICT,
-        );
+      if (outcome.status === "pending" || outcome.status === "no_payment_observed") {
+        throw new AppError("Payment has not been captured yet", HttpStatusCode.CONFLICT);
       }
 
-      throw new AppError(
-        "Payment requires further investigation",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Payment requires further investigation", HttpStatusCode.CONFLICT);
     }
 
     if (
@@ -225,10 +170,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
       outcome.amount !== payment.amount ||
       outcome.currency !== payment.currency
     ) {
-      throw new AppError(
-        "Verified payment details do not match",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Verified payment details do not match", HttpStatusCode.BAD_REQUEST);
     }
 
     // ============================================
@@ -253,10 +195,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
     }
 
     // Avoid processing terminal refunds again.
-    if (
-      result.outcome === "refunded" ||
-      result.refundStatus === RefundStatus.FAILED
-    ) {
+    if (result.outcome === "refunded" || result.refundStatus === RefundStatus.FAILED) {
       return result;
     }
 
@@ -266,8 +205,7 @@ export class VerifyLiveSessionPaymentUseCase implements IVerifyLiveSessionPaymen
 
     return {
       ...result,
-      outcome:
-        refund.status === RefundStatus.PROCESSED ? "refunded" : "refund_pending",
+      outcome: refund.status === RefundStatus.PROCESSED ? "refunded" : "refund_pending",
       refundStatus: refund.status,
     };
   }

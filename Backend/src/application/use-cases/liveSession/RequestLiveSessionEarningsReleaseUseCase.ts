@@ -17,41 +17,29 @@ import { AppError } from "../../../shared/errors/AppError";
 
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
-export class RequestLiveSessionEarningsReleaseUseCase
-  implements IRequestLiveSessionEarningsReleaseUseCase {
+export class RequestLiveSessionEarningsReleaseUseCase implements IRequestLiveSessionEarningsReleaseUseCase {
   constructor(
-    private readonly _liveSessionRepository:
-      ILiveSessionRepository,
+    private readonly _liveSessionRepository: ILiveSessionRepository,
 
-    private readonly _validationService:
-      LiveSessionValidationService,
+    private readonly _validationService: LiveSessionValidationService,
   ) {}
 
   async execute(
     input: RequestLiveSessionEarningsReleaseInput,
   ): Promise<LiveSessionEarningsReleaseRequestResponseDTO> {
-    const {
-      liveSessionId,
-      teacherId,
-    } = input;
+    const { liveSessionId, teacherId } = input;
 
     // ============================================
     // VALIDATE REQUEST REASON
     // ============================================
 
     if (typeof input.reason !== "string") {
-      throw new AppError(
-        "A valid release request reason is required",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("A valid release request reason is required", HttpStatusCode.BAD_REQUEST);
     }
 
     const reason = input.reason.trim();
 
-    if (
-      reason.length < 10 ||
-      reason.length > 1000
-    ) {
+    if (reason.length < 10 || reason.length > 1000) {
       throw new AppError(
         "Reason must contain between 10 and 1000 characters",
         HttpStatusCode.BAD_REQUEST,
@@ -62,20 +50,13 @@ export class RequestLiveSessionEarningsReleaseUseCase
     // VALIDATE SESSION OWNERSHIP
     // ============================================
 
-    const session =
-      await this._validationService.getOwnedSession(
-        liveSessionId,
-        teacherId,
-      );
+    const session = await this._validationService.getOwnedSession(liveSessionId, teacherId);
 
     // ============================================
     // VALIDATE SESSION COMPLETION
     // ============================================
 
-    if (
-      session.status !==
-      LiveSessionStatus.COMPLETED
-    ) {
+    if (session.status !== LiveSessionStatus.COMPLETED) {
       throw new AppError(
         "Only completed live sessions are eligible for earnings release requests",
         HttpStatusCode.CONFLICT,
@@ -97,10 +78,7 @@ export class RequestLiveSessionEarningsReleaseUseCase
     // VALIDATE COMPLETION REVIEW STATUS
     // ============================================
 
-    if (
-      session.completionStatus !==
-      LiveSessionCompletionStatus.REVIEW_REQUIRED
-    ) {
+    if (session.completionStatus !== LiveSessionCompletionStatus.REVIEW_REQUIRED) {
       throw new AppError(
         "This live session is not awaiting administrative review",
         HttpStatusCode.CONFLICT,
@@ -111,12 +89,7 @@ export class RequestLiveSessionEarningsReleaseUseCase
     // CHECK CONFIRMED BOOKINGS
     // ============================================
 
-    if (
-      !Number.isSafeInteger(
-        session.confirmedSeats,
-      ) ||
-      session.confirmedSeats <= 0
-    ) {
+    if (!Number.isSafeInteger(session.confirmedSeats) || session.confirmedSeats <= 0) {
       throw new AppError(
         "This live session has no confirmed bookings eligible for earnings release",
         HttpStatusCode.CONFLICT,
@@ -147,10 +120,7 @@ export class RequestLiveSessionEarningsReleaseUseCase
       session.completionReviewReason != null ||
       session.completionValidatedAt != null
     ) {
-      throw new AppError(
-        "This live session has already been reviewed",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("This live session has already been reviewed", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -160,31 +130,24 @@ export class RequestLiveSessionEarningsReleaseUseCase
     if (
       !session.liveSessionId ||
       !(session.updatedAt instanceof Date) ||
-      !Number.isFinite(
-        session.updatedAt.getTime(),
-      )
+      !Number.isFinite(session.updatedAt.getTime())
     ) {
-      throw new AppError(
-        "Invalid live session information",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid live session information", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // SUBMIT RELEASE REQUEST ATOMICALLY
     // ============================================
 
-    const updatedSession =
-      await this._liveSessionRepository
-        .requestEarningsRelease(
-          session.liveSessionId,
+    const updatedSession = await this._liveSessionRepository.requestEarningsRelease(
+      session.liveSessionId,
 
-          session.teacherId,
+      session.teacherId,
 
-          reason,
+      reason,
 
-          session.updatedAt,
-        );
+      session.updatedAt,
+    );
 
     if (!updatedSession) {
       throw new AppError(
@@ -201,9 +164,7 @@ export class RequestLiveSessionEarningsReleaseUseCase
       !updatedSession.liveSessionId ||
       !updatedSession.earningsReleaseRequestReason ||
       !(updatedSession.earningsReleaseRequestedAt instanceof Date) ||
-      !Number.isFinite(
-        updatedSession.earningsReleaseRequestedAt.getTime(),
-      )
+      !Number.isFinite(updatedSession.earningsReleaseRequestedAt.getTime())
     ) {
       throw new AppError(
         "Failed to retrieve the submitted earnings release request",
@@ -216,18 +177,13 @@ export class RequestLiveSessionEarningsReleaseUseCase
     // ============================================
 
     return {
-      liveSessionId:
-        updatedSession.liveSessionId,
+      liveSessionId: updatedSession.liveSessionId,
 
-      completionStatus:
-        updatedSession.completionStatus,
+      completionStatus: updatedSession.completionStatus,
 
-      earningsReleaseRequestReason:
-        updatedSession.earningsReleaseRequestReason,
+      earningsReleaseRequestReason: updatedSession.earningsReleaseRequestReason,
 
-      earningsReleaseRequestedAt:
-        updatedSession.earningsReleaseRequestedAt
-          .toISOString(),
+      earningsReleaseRequestedAt: updatedSession.earningsReleaseRequestedAt.toISOString(),
     };
   }
 }

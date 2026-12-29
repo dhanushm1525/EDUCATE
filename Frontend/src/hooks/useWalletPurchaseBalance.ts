@@ -28,10 +28,7 @@ export interface WalletPurchaseBalance {
 // ============================================
 
 function validateBalance(balance: number): void {
-  if (
-    !Number.isSafeInteger(balance) ||
-    balance < 0
-  ) {
+  if (!Number.isSafeInteger(balance) || balance < 0) {
     throw new Error("Invalid wallet balance");
   }
 }
@@ -40,30 +37,19 @@ function validateBalance(balance: number): void {
 // WALLET PURCHASE BALANCE HOOK
 // ============================================
 
-export function useWalletPurchaseBalance(
-  enabled = true,
-) {
-  const userId = useAuthStore(
-    (state) => state.user?.id,
-  );
+export function useWalletPurchaseBalance(enabled = true) {
+  const userId = useAuthStore((state) => state.user?.id);
 
-  const role = useAuthStore(
-    (state) => state.user?.role,
-  );
+  const role = useAuthStore((state) => state.user?.role);
 
-  const isAuthenticated = useAuthStore(
-    (state) => state.isAuthenticated,
-  );
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   // ============================================
   // WALLET ACCESS ELIGIBILITY
   // ============================================
 
   const canAccessWallet = Boolean(
-    enabled &&
-      isAuthenticated &&
-      userId &&
-      (role === "student" || role === "teacher"),
+    enabled && isAuthenticated && userId && (role === "student" || role === "teacher"),
   );
 
   // ============================================
@@ -71,34 +57,22 @@ export function useWalletPurchaseBalance(
   // ============================================
 
   const fetchBalance = useCallback(
-    async (
-      signal: AbortSignal,
-    ): Promise<WalletPurchaseBalance> => {
-      if (
-        !userId ||
-        (role !== "student" && role !== "teacher")
-      ) {
+    async (signal: AbortSignal): Promise<WalletPurchaseBalance> => {
+      if (!userId || (role !== "student" && role !== "teacher")) {
         throw new Error("Wallet access is unavailable");
       }
 
-      const [studentWallet, teacherWallet] =
-        await Promise.all([
-          studentWalletService.getWallet(signal),
+      const [studentWallet, teacherWallet] = await Promise.all([
+        studentWalletService.getWallet(signal),
 
-          role === "teacher"
-            ? teacherFinanceService.getWallet(signal)
-            : Promise.resolve(null),
-        ]);
+        role === "teacher" ? teacherFinanceService.getWallet(signal) : Promise.resolve(null),
+      ]);
 
       // ========================================
       // CHECK WALLET CURRENCY
       // ========================================
 
-      if (
-        studentWallet.currency !== "INR" ||
-        (teacherWallet &&
-          teacherWallet.currency !== "INR")
-      ) {
+      if (studentWallet.currency !== "INR" || (teacherWallet && teacherWallet.currency !== "INR")) {
         throw new Error("Unsupported wallet currency");
       }
 
@@ -106,11 +80,9 @@ export function useWalletPurchaseBalance(
       // PURCHASE ELIGIBLE BALANCES
       // ========================================
 
-      const studentWalletBalance =
-        studentWallet.availableBalance;
+      const studentWalletBalance = studentWallet.availableBalance;
 
-      const teacherAvailableBalance =
-        teacherWallet?.availableBalance ?? 0;
+      const teacherAvailableBalance = teacherWallet?.availableBalance ?? 0;
 
       validateBalance(studentWalletBalance);
 
@@ -120,9 +92,7 @@ export function useWalletPurchaseBalance(
       // TOTAL PURCHASE BALANCE
       // ========================================
 
-      const totalAvailableBalance =
-        studentWalletBalance +
-        teacherAvailableBalance;
+      const totalAvailableBalance = studentWalletBalance + teacherAvailableBalance;
 
       validateBalance(totalAvailableBalance);
 
@@ -166,9 +136,7 @@ export function useWalletPurchaseBalance(
       return false;
     }
 
-    return (
-      balance.data.totalAvailableBalance >= amount
-    );
+    return balance.data.totalAvailableBalance >= amount;
   };
 
   // ============================================

@@ -1,5 +1,5 @@
 export enum RefundDestination {
-    RAZORPAY = "razorpay",
+  RAZORPAY = "razorpay",
 
-    STUDENT_WALLET = "student_wallet",
+  STUDENT_WALLET = "student_wallet",
 }

@@ -1,21 +1,19 @@
 import type { Socket } from "socket.io-client";
 
-import type {
-    LiveSessionClassroomRole,
-} from "./learnerLiveSession";
+import type { LiveSessionClassroomRole } from "./learnerLiveSession";
 
 // ============================================
 // CLASSROOM PARTICIPANT
 // ============================================
 
 export interface ClassroomParticipant {
-    socketId: string;
+  socketId: string;
 
-    userId: string;
+  userId: string;
 
-    displayName: string;
+  displayName: string;
 
-    classroomRole: LiveSessionClassroomRole;
+  classroomRole: LiveSessionClassroomRole;
 }
 
 // ============================================
@@ -23,7 +21,7 @@ export interface ClassroomParticipant {
 // ============================================
 
 export interface ClassroomRoomInput {
-    liveSessionId: string;
+  liveSessionId: string;
 }
 
 // ============================================
@@ -31,17 +29,17 @@ export interface ClassroomRoomInput {
 // ============================================
 
 export interface ClassroomJoinResult {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    roomId: string;
+  roomId: string;
 
-    title: string;
+  title: string;
 
-    startedAt: string;
+  startedAt: string;
 
-    participant: ClassroomParticipant;
+  participant: ClassroomParticipant;
 
-    participants: ClassroomParticipant[];
+  participants: ClassroomParticipant[];
 }
 
 // ============================================
@@ -49,9 +47,9 @@ export interface ClassroomJoinResult {
 // ============================================
 
 export interface ClassroomLeaveResult {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    left: boolean;
+  left: boolean;
 }
 
 // ============================================
@@ -59,23 +57,21 @@ export interface ClassroomLeaveResult {
 // ============================================
 
 export interface ClassroomParticipantEvent {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    participant: ClassroomParticipant;
+  participant: ClassroomParticipant;
 }
 
 // ============================================
 // CLASSROOM CLOSED EVENT
 // ============================================
 
-export type ClassroomClosedStatus =
-    | "completed"
-    | "cancelled";
+export type ClassroomClosedStatus = "completed" | "cancelled";
 
 export interface ClassroomClosedEvent {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    status: ClassroomClosedStatus;
+  status: ClassroomClosedStatus;
 }
 
 // ============================================
@@ -83,35 +79,33 @@ export interface ClassroomClosedEvent {
 // ============================================
 
 export type SocketResult<T> =
-    | {
-        success: true;
+  | {
+      success: true;
 
-        data: T;
+      data: T;
     }
-    | {
-        success: false;
+  | {
+      success: false;
 
-        message: string;
+      message: string;
 
-        statusCode: number;
+      statusCode: number;
     };
 
 // ============================================
 // SOCKET ACKNOWLEDGEMENT
 // ============================================
 
-export type SocketAcknowledgement<T> = (
-    result: SocketResult<T>,
-) => void;
+export type SocketAcknowledgement<T> = (result: SocketResult<T>) => void;
 
 // ============================================
 // WEBRTC OFFER
 // ============================================
 
 export interface WebRTCOfferSignal {
-    type: "offer";
+  type: "offer";
 
-    sdp: string;
+  sdp: string;
 }
 
 // ============================================
@@ -119,9 +113,9 @@ export interface WebRTCOfferSignal {
 // ============================================
 
 export interface WebRTCAnswerSignal {
-    type: "answer";
+  type: "answer";
 
-    sdp: string;
+  sdp: string;
 }
 
 // ============================================
@@ -129,40 +123,37 @@ export interface WebRTCAnswerSignal {
 // ============================================
 
 export interface WebRTCIceCandidate {
-    candidate: string;
+  candidate: string;
 
-    sdpMid?: string | null;
+  sdpMid?: string | null;
 
-    sdpMLineIndex?: number | null;
+  sdpMLineIndex?: number | null;
 
-    usernameFragment?: string | null;
+  usernameFragment?: string | null;
 }
 
 export interface WebRTCIceCandidateSignal {
-    type: "ice-candidate";
+  type: "ice-candidate";
 
-    candidate: WebRTCIceCandidate;
+  candidate: WebRTCIceCandidate;
 }
 
 // ============================================
 // WEBRTC SIGNAL PAYLOAD
 // ============================================
 
-export type WebRTCSignalPayload =
-    | WebRTCOfferSignal
-    | WebRTCAnswerSignal
-    | WebRTCIceCandidateSignal;
+export type WebRTCSignalPayload = WebRTCOfferSignal | WebRTCAnswerSignal | WebRTCIceCandidateSignal;
 
 // ============================================
 // WEBRTC SIGNAL INPUT
 // ============================================
 
 export interface WebRTCSignalInput {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    targetSocketId: string;
+  targetSocketId: string;
 
-    signal: WebRTCSignalPayload;
+  signal: WebRTCSignalPayload;
 }
 
 // ============================================
@@ -170,11 +161,11 @@ export interface WebRTCSignalInput {
 // ============================================
 
 export interface WebRTCSignalEvent {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    senderSocketId: string;
+  senderSocketId: string;
 
-    signal: WebRTCSignalPayload;
+  signal: WebRTCSignalPayload;
 }
 
 // ============================================
@@ -182,7 +173,7 @@ export interface WebRTCSignalEvent {
 // ============================================
 
 export interface WebRTCSignalResult {
-    relayed: boolean;
+  relayed: boolean;
 }
 
 // ============================================
@@ -190,9 +181,9 @@ export interface WebRTCSignalResult {
 // ============================================
 
 export interface ClassroomChatInput {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    message: string;
+  message: string;
 }
 
 // ============================================
@@ -200,15 +191,15 @@ export interface ClassroomChatInput {
 // ============================================
 
 export interface ClassroomChatMessage {
-    messageId: string;
+  messageId: string;
 
-    liveSessionId: string;
+  liveSessionId: string;
 
-    sender: ClassroomParticipant;
+  sender: ClassroomParticipant;
 
-    message: string;
+  message: string;
 
-    sentAt: string;
+  sentAt: string;
 }
 
 // ============================================
@@ -216,7 +207,7 @@ export interface ClassroomChatMessage {
 // ============================================
 
 export interface ClassroomChatResult {
-    messageId: string;
+  messageId: string;
 }
 
 // ============================================
@@ -224,33 +215,29 @@ export interface ClassroomChatResult {
 // ============================================
 
 export interface ClientToServerEvents {
-    "classroom:join": (
-        input: ClassroomRoomInput,
+  "classroom:join": (
+    input: ClassroomRoomInput,
 
-        acknowledgement:
-            SocketAcknowledgement<ClassroomJoinResult>,
-    ) => void;
+    acknowledgement: SocketAcknowledgement<ClassroomJoinResult>,
+  ) => void;
 
-    "classroom:leave": (
-        input: ClassroomRoomInput,
+  "classroom:leave": (
+    input: ClassroomRoomInput,
 
-        acknowledgement:
-            SocketAcknowledgement<ClassroomLeaveResult>,
-    ) => void;
+    acknowledgement: SocketAcknowledgement<ClassroomLeaveResult>,
+  ) => void;
 
-    "webrtc:signal": (
-        input: WebRTCSignalInput,
+  "webrtc:signal": (
+    input: WebRTCSignalInput,
 
-        acknowledgement:
-            SocketAcknowledgement<WebRTCSignalResult>,
-    ) => void;
+    acknowledgement: SocketAcknowledgement<WebRTCSignalResult>,
+  ) => void;
 
-    "classroom:chat:send": (
-        input: ClassroomChatInput,
+  "classroom:chat:send": (
+    input: ClassroomChatInput,
 
-        acknowledgement:
-            SocketAcknowledgement<ClassroomChatResult>,
-    ) => void;
+    acknowledgement: SocketAcknowledgement<ClassroomChatResult>,
+  ) => void;
 }
 
 // ============================================
@@ -258,33 +245,19 @@ export interface ClientToServerEvents {
 // ============================================
 
 export interface ServerToClientEvents {
-    "classroom:participant-joined": (
-        event: ClassroomParticipantEvent,
-    ) => void;
+  "classroom:participant-joined": (event: ClassroomParticipantEvent) => void;
 
-    "classroom:participant-left": (
-        event: ClassroomParticipantEvent,
-    ) => void;
+  "classroom:participant-left": (event: ClassroomParticipantEvent) => void;
 
-    "classroom:closed": (
-        event: ClassroomClosedEvent,
-    ) => void;
+  "classroom:closed": (event: ClassroomClosedEvent) => void;
 
-    "webrtc:signal": (
-        event: WebRTCSignalEvent,
-    ) => void;
+  "webrtc:signal": (event: WebRTCSignalEvent) => void;
 
-    "classroom:chat:message": (
-        event: ClassroomChatMessage,
-    ) => void;
+  "classroom:chat:message": (event: ClassroomChatMessage) => void;
 }
 
 // ============================================
 // CLASSROOM SOCKET
 // ============================================
 
-export type ClassroomSocket = Socket<
-    ServerToClientEvents,
-
-    ClientToServerEvents
->;
+export type ClassroomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

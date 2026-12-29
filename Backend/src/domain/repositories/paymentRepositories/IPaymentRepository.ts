@@ -21,8 +21,5 @@ export interface IPaymentRepository {
     payment: Partial<Payment>,
   ): Promise<Payment | null>;
 
-  recordAbandonedCapture(
-    paymentId: string,
-    razorpayPaymentId: string,
-): Promise<boolean>;
+  recordAbandonedCapture(paymentId: string, razorpayPaymentId: string): Promise<boolean>;
 }

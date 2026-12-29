@@ -1,164 +1,157 @@
-import {
-    Document,
-    Schema,
-    model,
-    Types,
-} from "mongoose";
+import { Document, Schema, model, Types } from "mongoose";
 
 // ============================================
 // STUDENT WALLET DOCUMENT
 // ============================================
 
 export interface StudentWalletDocument extends Document {
-    userId: Types.ObjectId;
+  userId: Types.ObjectId;
 
-    availableBalance: number;
+  availableBalance: number;
 
-    totalRecharged: number;
+  totalRecharged: number;
 
-    totalRefunded: number;
+  totalRefunded: number;
 
-    totalSpent: number;
+  totalSpent: number;
 
-    totalRechargeReversed: number;
+  totalRechargeReversed: number;
 
-    currency: "INR";
+  currency: "INR";
 
-    createdAt: Date;
+  createdAt: Date;
 
-    updatedAt: Date;
+  updatedAt: Date;
 }
 
 // ============================================
 // STUDENT WALLET SCHEMA
 // ============================================
 
-const studentWalletSchema =
-    new Schema<StudentWalletDocument>(
-        {
-            // ============================================
-            // WALLET OWNER
-            // ============================================
+const studentWalletSchema = new Schema<StudentWalletDocument>(
+  {
+    // ============================================
+    // WALLET OWNER
+    // ============================================
 
-            userId: {
-                type: Schema.Types.ObjectId,
+    userId: {
+      type: Schema.Types.ObjectId,
 
-                ref: "User",
+      ref: "User",
 
-                required: true,
+      required: true,
 
-                unique: true,
+      unique: true,
 
-                immutable: true,
-            },
+      immutable: true,
+    },
 
-            // ============================================
-            // AVAILABLE BALANCE
-            // ============================================
+    // ============================================
+    // AVAILABLE BALANCE
+    // ============================================
 
-            availableBalance: {
-                type: Number,
+    availableBalance: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
-            },
+      validate: Number.isSafeInteger,
+    },
 
-            // ============================================
-            // LIFETIME RECHARGES
-            // ============================================
+    // ============================================
+    // LIFETIME RECHARGES
+    // ============================================
 
-            totalRecharged: {
-                type: Number,
+    totalRecharged: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
-            },
+      validate: Number.isSafeInteger,
+    },
 
-            // ============================================
-            // LIFETIME REFUNDS
-            // ============================================
+    // ============================================
+    // LIFETIME REFUNDS
+    // ============================================
 
-            totalRefunded: {
-                type: Number,
+    totalRefunded: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
-            },
+      validate: Number.isSafeInteger,
+    },
 
-            // ============================================
-            // LIFETIME PURCHASES
-            // ============================================
+    // ============================================
+    // LIFETIME PURCHASES
+    // ============================================
 
-            totalSpent: {
-                type: Number,
+    totalSpent: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
-            },
+      validate: Number.isSafeInteger,
+    },
 
-            // ============================================
-            // RECHARGE REVERSALS
-            // ============================================
+    // ============================================
+    // RECHARGE REVERSALS
+    // ============================================
 
-            totalRechargeReversed: {
-                type: Number,
+    totalRechargeReversed: {
+      type: Number,
 
-                required: true,
+      required: true,
 
-                default: 0,
+      default: 0,
 
-                min: 0,
+      min: 0,
 
-                validate: Number.isSafeInteger,
-            },
+      validate: Number.isSafeInteger,
+    },
 
-            // ============================================
-            // CURRENCY
-            // ============================================
+    // ============================================
+    // CURRENCY
+    // ============================================
 
-            currency: {
-                type: String,
+    currency: {
+      type: String,
 
-                enum: ["INR"],
+      enum: ["INR"],
 
-                required: true,
+      required: true,
 
-                default: "INR",
+      default: "INR",
 
-                immutable: true,
-            },
-        },
-        {
-            timestamps: true,
-        },
-    );
+      immutable: true,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
 
 // ============================================
 // EXPORT MODEL
 // ============================================
 
-export const StudentWalletModel =
-    model<StudentWalletDocument>(
-        "StudentWallet",
-        studentWalletSchema,
-    );
+export const StudentWalletModel = model<StudentWalletDocument>(
+  "StudentWallet",
+  studentWalletSchema,
+);

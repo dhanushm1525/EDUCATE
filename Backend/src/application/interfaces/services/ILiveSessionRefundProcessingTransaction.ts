@@ -9,9 +9,7 @@ import { GatewayRefund } from "./IPaymentRefundGateway";
 // ============================================
 
 export interface TerminalLiveSessionRefundResult {
-  status:
-  | RefundStatus.PROCESSED
-  | RefundStatus.FAILED;
+  status: RefundStatus.PROCESSED | RefundStatus.FAILED;
 }
 
 // ============================================
@@ -60,9 +58,7 @@ export type PrepareLiveSessionRefundResult =
 // ============================================
 
 export interface ILiveSessionRefundProcessingTransaction {
-  prepare(
-    refundId: string,
-  ): Promise<PrepareLiveSessionRefundResult>;
+  prepare(refundId: string): Promise<PrepareLiveSessionRefundResult>;
 
   recordGatewayResult(
     refundId: string,

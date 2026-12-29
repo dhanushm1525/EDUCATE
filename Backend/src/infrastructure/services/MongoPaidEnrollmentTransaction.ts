@@ -25,17 +25,13 @@ import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransacti
 import { MongoCourseCheckoutGuard } from "./MongoCourseCheckoutGuard";
 
 export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransaction {
-  constructor(
-    private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-  ) { }
+  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
 
   // ============================================
   // EXECUTE PAID COURSE ENROLLMENT
   // ============================================
 
-  async execute(
-    input: CompletePaidEnrollmentInput,
-  ): Promise<CompletePaidEnrollmentResult> {
+  async execute(input: CompletePaidEnrollmentInput): Promise<CompletePaidEnrollmentResult> {
     const session = await mongoose.startSession();
     let result: CompletePaidEnrollmentResult | null = null;
 
@@ -45,19 +41,13 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         // ACQUIRE COURSE CHECKOUT GUARD
         // ============================================
 
-        await MongoCourseCheckoutGuard.acquire(
-          input.userId,
-          input.courseId,
-          session,
-        );
+        await MongoCourseCheckoutGuard.acquire(input.userId, input.courseId, session);
 
         // ============================================
         // FIND PAYMENT RECORD
         // ============================================
 
-        const paymentDocument = await PaymentModel.findById(
-          input.paymentRecordId,
-        ).session(session);
+        const paymentDocument = await PaymentModel.findById(input.paymentRecordId).session(session);
 
         if (!paymentDocument) {
           throw new Error("Payment record not found");
@@ -82,9 +72,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         // ============================================
 
         if (domainPayment.paymentMethod === PaymentMethod.WALLET) {
-          throw new Error(
-            "Wallet payments require a dedicated wallet enrollment transaction",
-          );
+          throw new Error("Wallet payments require a dedicated wallet enrollment transaction");
         }
 
         if (!domainPayment.razorpayOrderId) {
@@ -95,10 +83,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
         // VALIDATE PAYMENT OWNERSHIP
         // ============================================
 
-        if (
-          domainPayment.userId !== input.userId ||
-          domainPayment.courseId !== input.courseId
-        ) {
+        if (domainPayment.userId !== input.userId || domainPayment.courseId !== input.courseId) {
           throw new Error("Payment ownership or course mismatch");
         }
 
@@ -108,9 +93,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
 
         if (paymentDocument.status === PaymentStatus.PAID) {
           if (paymentDocument.razorpayPaymentId !== input.razorpayPaymentId) {
-            throw new Error(
-              "Payment was completed with another payment ID",
-            );
+            throw new Error("Payment was completed with another payment ID");
           }
 
           // Validate coupon consistency without updating usage counters again.
@@ -121,10 +104,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
             courseId: input.courseId,
           }).session(session);
 
-          if (
-            !existingEnrollment ||
-            existingEnrollment.status !== EnrollmentStatus.ACTIVE
-          ) {
+          if (!existingEnrollment || existingEnrollment.status !== EnrollmentStatus.ACTIVE) {
             throw new Error("Paid payment exists without an active enrollment");
           }
 
@@ -255,10 +235,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
               $in: [PaymentStatus.CREATED, PaymentStatus.PROCESSING],
             },
             // Accept Razorpay and legacy Razorpay records.
-            $or: [
-              { paymentMethod: PaymentMethod.RAZORPAY },
-              { paymentMethod: { $exists: false } },
-            ],
+            $or: [{ paymentMethod: PaymentMethod.RAZORPAY }, { paymentMethod: { $exists: false } }],
           },
           {
             $set: {
@@ -378,9 +355,9 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
     // FIND COUPON RESERVATION
     // ============================================
 
-    const redemption = await CouponRedemptionModel.findById(
-      payment.couponRedemptionId,
-    ).session(session);
+    const redemption = await CouponRedemptionModel.findById(payment.couponRedemptionId).session(
+      session,
+    );
 
     if (!redemption) {
       throw new Error("Coupon reservation not found");
@@ -412,9 +389,7 @@ export class MongoPaidEnrollmentTransaction implements IPaidEnrollmentTransactio
       : CouponRedemptionStatus.RESERVED;
 
     if (redemption.status !== expectedStatus) {
-      throw new Error(
-        "Coupon reservation status does not match payment status",
-      );
+      throw new Error("Coupon reservation status does not match payment status");
     }
 
     // ============================================

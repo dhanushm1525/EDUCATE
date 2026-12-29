@@ -1,173 +1,149 @@
-import {
-    useCallback,
-    useState,
-} from "react";
+import { useCallback, useState } from "react";
 
 import { useFinanceQuery } from "./useFinanceQuery";
 
 import { studentWalletService } from "../services/studentWallet.service";
 
-import {
-    STUDENT_WALLET_DEFAULT_PAGE,
-    STUDENT_WALLET_PAGE_SIZE,
-} from "../constants/studentWallet";
+import { STUDENT_WALLET_DEFAULT_PAGE, STUDENT_WALLET_PAGE_SIZE } from "../constants/studentWallet";
 
 import type {
-    StudentWalletTransactionsQuery,
-    StudentWalletTransactionType,
+  StudentWalletTransactionsQuery,
+  StudentWalletTransactionType,
 } from "../types/studentWallet";
 
 export function useStudentWallet() {
-    // ============================================
-    // TRANSACTION HISTORY FILTERS
-    // ============================================
+  // ============================================
+  // TRANSACTION HISTORY FILTERS
+  // ============================================
 
-    const [
+  const [transactionsQuery, setTransactionsQuery] = useState<StudentWalletTransactionsQuery>({
+    page: STUDENT_WALLET_DEFAULT_PAGE,
+
+    limit: STUDENT_WALLET_PAGE_SIZE,
+  });
+
+  // ============================================
+  // FETCH STUDENT WALLET
+  // ============================================
+
+  const wallet = useFinanceQuery(studentWalletService.getWallet);
+
+  // ============================================
+  // TRANSACTION HISTORY FETCHER
+  // ============================================
+
+  const fetchTransactions = useCallback(
+    (signal: AbortSignal) =>
+      studentWalletService.getTransactions(
         transactionsQuery,
-        setTransactionsQuery,
-    ] = useState<StudentWalletTransactionsQuery>({
-        page: STUDENT_WALLET_DEFAULT_PAGE,
 
-        limit: STUDENT_WALLET_PAGE_SIZE,
+        signal,
+      ),
+
+    [transactionsQuery],
+  );
+
+  // ============================================
+  // FETCH TRANSACTION HISTORY
+  // ============================================
+
+  const transactions = useFinanceQuery(fetchTransactions);
+
+  // ============================================
+  // UPDATE TRANSACTION PAGE
+  // ============================================
+
+  const setTransactionsPage = (page: number): void => {
+    if (!Number.isSafeInteger(page) || page < 1) {
+      return;
+    }
+
+    setTransactionsQuery((previous) => ({
+      ...previous,
+
+      page,
+    }));
+  };
+
+  // ============================================
+  // UPDATE TRANSACTION TYPE FILTER
+  // ============================================
+
+  const setTransactionsType = (type?: StudentWalletTransactionType): void => {
+    setTransactionsQuery((previous) => ({
+      ...previous,
+
+      type,
+
+      page: STUDENT_WALLET_DEFAULT_PAGE,
+    }));
+  };
+
+  // ============================================
+  // UPDATE TRANSACTION DATE RANGE
+  // ============================================
+
+  const setTransactionsDateRange = (
+    fromDate?: string,
+
+    toDate?: string,
+  ): void => {
+    setTransactionsQuery((previous) => ({
+      ...previous,
+
+      fromDate,
+
+      toDate,
+
+      page: STUDENT_WALLET_DEFAULT_PAGE,
+    }));
+  };
+
+  // ============================================
+  // RESET TRANSACTION FILTERS
+  // ============================================
+
+  const resetTransactionsFilters = (): void => {
+    setTransactionsQuery({
+      page: STUDENT_WALLET_DEFAULT_PAGE,
+
+      limit: STUDENT_WALLET_PAGE_SIZE,
     });
+  };
 
-    // ============================================
-    // FETCH STUDENT WALLET
-    // ============================================
+  // ============================================
+  // REFRESH WALLET AND TRANSACTION HISTORY
+  // ============================================
 
-    const wallet = useFinanceQuery(
-        studentWalletService.getWallet,
-    );
+  const refreshWallet = wallet.refresh;
 
-    // ============================================
-    // TRANSACTION HISTORY FETCHER
-    // ============================================
+  const refreshTransactions = transactions.refresh;
 
-    const fetchTransactions = useCallback(
-        (signal: AbortSignal) =>
-            studentWalletService.getTransactions(
-                transactionsQuery,
+  const refreshAll = useCallback(() => {
+    refreshWallet();
 
-                signal,
-            ),
+    refreshTransactions();
+  }, [refreshWallet, refreshTransactions]);
 
-        [transactionsQuery],
-    );
+  // ============================================
+  // RETURN WALLET STATE AND ACTIONS
+  // ============================================
 
-    // ============================================
-    // FETCH TRANSACTION HISTORY
-    // ============================================
+  return {
+    wallet,
 
-    const transactions = useFinanceQuery(
-        fetchTransactions,
-    );
+    transactions,
 
-    // ============================================
-    // UPDATE TRANSACTION PAGE
-    // ============================================
+    transactionsQuery,
 
-    const setTransactionsPage = (
-        page: number,
-    ): void => {
-        if (
-            !Number.isSafeInteger(page) ||
-            page < 1
-        ) {
-            return;
-        }
+    setTransactionsPage,
 
-        setTransactionsQuery((previous) => ({
-            ...previous,
+    setTransactionsType,
 
-            page,
-        }));
-    };
+    setTransactionsDateRange,
 
-    // ============================================
-    // UPDATE TRANSACTION TYPE FILTER
-    // ============================================
+    resetTransactionsFilters,
 
-    const setTransactionsType = (
-        type?: StudentWalletTransactionType,
-    ): void => {
-        setTransactionsQuery((previous) => ({
-            ...previous,
-
-            type,
-
-            page: STUDENT_WALLET_DEFAULT_PAGE,
-        }));
-    };
-
-    // ============================================
-    // UPDATE TRANSACTION DATE RANGE
-    // ============================================
-
-    const setTransactionsDateRange = (
-        fromDate?: string,
-
-        toDate?: string,
-    ): void => {
-        setTransactionsQuery((previous) => ({
-            ...previous,
-
-            fromDate,
-
-            toDate,
-
-            page: STUDENT_WALLET_DEFAULT_PAGE,
-        }));
-    };
-
-    // ============================================
-    // RESET TRANSACTION FILTERS
-    // ============================================
-
-    const resetTransactionsFilters = (): void => {
-        setTransactionsQuery({
-            page: STUDENT_WALLET_DEFAULT_PAGE,
-
-            limit: STUDENT_WALLET_PAGE_SIZE,
-        });
-    };
-
-    // ============================================
-    // REFRESH WALLET AND TRANSACTION HISTORY
-    // ============================================
-
-    const refreshWallet = wallet.refresh;
-
-    const refreshTransactions = transactions.refresh;
-
-    const refreshAll = useCallback(() => {
-        refreshWallet();
-
-        refreshTransactions();
-    }, [
-        refreshWallet,
-
-        refreshTransactions,
-    ]);
-
-    // ============================================
-    // RETURN WALLET STATE AND ACTIONS
-    // ============================================
-
-    return {
-        wallet,
-
-        transactions,
-
-        transactionsQuery,
-
-        setTransactionsPage,
-
-        setTransactionsType,
-
-        setTransactionsDateRange,
-
-        resetTransactionsFilters,
-
-        refreshAll,
-    };
+    refreshAll,
+  };
 }

@@ -7,10 +7,7 @@ export interface IMongoTeacherEarningTransaction {
   // RECORD TEACHER EARNING
   // ============================================
 
-  execute(
-    input: RecordTeacherEarningInput,
-    session: ClientSession,
-  ): Promise<void>;
+  execute(input: RecordTeacherEarningInput, session: ClientSession): Promise<void>;
 
   // ============================================
   // RELEASE PENDING TEACHER EARNING

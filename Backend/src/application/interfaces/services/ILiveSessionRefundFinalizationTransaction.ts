@@ -31,8 +31,7 @@ export interface FinalizeWalletLiveSessionRefundInput {
 // ============================================
 
 export type FinalizeLiveSessionRefundInput =
-  | FinalizeRazorpayLiveSessionRefundInput
-  | FinalizeWalletLiveSessionRefundInput;
+  FinalizeRazorpayLiveSessionRefundInput | FinalizeWalletLiveSessionRefundInput;
 
 // ============================================
 // REFUND FINALIZATION RESULT
@@ -57,7 +56,5 @@ export interface FinalizeLiveSessionRefundResult {
 // ============================================
 
 export interface ILiveSessionRefundFinalizationTransaction {
-  execute(
-    input: FinalizeLiveSessionRefundInput,
-  ): Promise<FinalizeLiveSessionRefundResult>;
+  execute(input: FinalizeLiveSessionRefundInput): Promise<FinalizeLiveSessionRefundResult>;
 }

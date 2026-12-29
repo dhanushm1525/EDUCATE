@@ -3,65 +3,53 @@ import { StudentWallet } from "../../domain/entities/StudentWallet";
 import { StudentWalletDocument } from "../database/models/StudentWalletModel";
 
 export class StudentWalletPersistenceMapper {
-    // ============================================
-    // MONGODB DOCUMENT TO DOMAIN ENTITY
-    // ============================================
+  // ============================================
+  // MONGODB DOCUMENT TO DOMAIN ENTITY
+  // ============================================
 
-    static toDomain(
-        document: StudentWalletDocument,
-    ): StudentWallet {
-        return {
-            walletId: document._id.toString(),
+  static toDomain(document: StudentWalletDocument): StudentWallet {
+    return {
+      walletId: document._id.toString(),
 
-            userId: document.userId.toString(),
+      userId: document.userId.toString(),
 
-            availableBalance:
-                document.availableBalance,
+      availableBalance: document.availableBalance,
 
-            totalRecharged:
-                document.totalRecharged,
+      totalRecharged: document.totalRecharged,
 
-            totalRefunded:
-                document.totalRefunded,
+      totalRefunded: document.totalRefunded,
 
-            totalSpent:
-                document.totalSpent,
+      totalSpent: document.totalSpent,
 
-            totalRechargeReversed:
-                document.totalRechargeReversed,
+      totalRechargeReversed: document.totalRechargeReversed,
 
-            currency: document.currency,
+      currency: document.currency,
 
-            createdAt: document.createdAt,
+      createdAt: document.createdAt,
 
-            updatedAt: document.updatedAt,
-        };
-    }
+      updatedAt: document.updatedAt,
+    };
+  }
 
-    // ============================================
-    // DOMAIN ENTITY TO PERSISTENCE DATA
-    // ============================================
+  // ============================================
+  // DOMAIN ENTITY TO PERSISTENCE DATA
+  // ============================================
 
-    static toPersistence(wallet: StudentWallet) {
-        return {
-            userId: wallet.userId,
+  static toPersistence(wallet: StudentWallet) {
+    return {
+      userId: wallet.userId,
 
-            availableBalance:
-                wallet.availableBalance,
+      availableBalance: wallet.availableBalance,
 
-            totalRecharged:
-                wallet.totalRecharged,
+      totalRecharged: wallet.totalRecharged,
 
-            totalRefunded:
-                wallet.totalRefunded,
+      totalRefunded: wallet.totalRefunded,
 
-            totalSpent:
-                wallet.totalSpent,
+      totalSpent: wallet.totalSpent,
 
-            totalRechargeReversed:
-                wallet.totalRechargeReversed,
+      totalRechargeReversed: wallet.totalRechargeReversed,
 
-            currency: wallet.currency,
-        };
-    }
+      currency: wallet.currency,
+    };
+  }
 }

@@ -17,7 +17,5 @@ export interface RevokeCertificateResult {
 }
 
 export interface IRevokeCertificateUseCase {
-  execute(
-    input: RevokeCertificateInput,
-  ): Promise<RevokeCertificateResult>;
+  execute(input: RevokeCertificateInput): Promise<RevokeCertificateResult>;
 }

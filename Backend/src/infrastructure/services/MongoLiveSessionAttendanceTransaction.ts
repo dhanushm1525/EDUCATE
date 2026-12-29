@@ -8,10 +8,7 @@ import {
 
 import { LiveSessionAttendancePolicy } from "../../domain/policies/LiveSessionAttendancePolicy";
 
-import {
-  LiveSessionModel,
-  LiveSessionDocument,
-} from "../database/models/LiveSessionModel";
+import { LiveSessionModel, LiveSessionDocument } from "../database/models/LiveSessionModel";
 
 import { LiveSessionAttendanceModel } from "../database/models/LiveSessionAttendanceModel";
 
@@ -22,41 +19,31 @@ import { LiveSessionStatus } from "../../shared/enums/LiveSessionStatus";
 import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 import { AppError } from "../../shared/errors/AppError";
 
-export class MongoLiveSessionAttendanceTransaction
-  implements ILiveSessionAttendanceTransaction {
+export class MongoLiveSessionAttendanceTransaction implements ILiveSessionAttendanceTransaction {
   private static readonly MAX_JOIN_ATTEMPTS = 3;
 
   // ============================================
   // RECORD CLASSROOM JOIN
   // ============================================
 
-  async recordJoin(
-    input: RecordLiveSessionJoinInput,
-  ): Promise<void> {
+  async recordJoin(input: RecordLiveSessionJoinInput): Promise<void> {
     this.validateJoinInput(input);
 
     for (
       let attempt = 1;
-      attempt <=
-      MongoLiveSessionAttendanceTransaction.MAX_JOIN_ATTEMPTS;
+      attempt <= MongoLiveSessionAttendanceTransaction.MAX_JOIN_ATTEMPTS;
       attempt++
     ) {
       try {
-        await this.executeTransaction(
-          async (session) => {
-            await this.recordJoinWithinTransaction(
-              input,
-              session,
-            );
-          },
-        );
+        await this.executeTransaction(async (session) => {
+          await this.recordJoinWithinTransaction(input, session);
+        });
 
         return;
       } catch (error: unknown) {
         if (
           !this.isDuplicateKeyError(error) ||
-          attempt ===
-          MongoLiveSessionAttendanceTransaction.MAX_JOIN_ATTEMPTS
+          attempt === MongoLiveSessionAttendanceTransaction.MAX_JOIN_ATTEMPTS
         ) {
           throw error;
         }
@@ -72,88 +59,50 @@ export class MongoLiveSessionAttendanceTransaction
     input: RecordLiveSessionJoinInput,
     session: ClientSession,
   ): Promise<void> {
-    const liveSession =
-      await LiveSessionModel.findById(
-        input.liveSessionId,
-      ).session(session);
+    const liveSession = await LiveSessionModel.findById(input.liveSessionId).session(session);
 
     if (!liveSession) {
-      throw new AppError(
-        "Live session not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
     }
 
-    if (
-      liveSession.status !==
-      LiveSessionStatus.LIVE ||
-      !liveSession.startedAt
-    ) {
-      throw new AppError(
-        "Live session is not active",
-        HttpStatusCode.CONFLICT,
-      );
+    if (liveSession.status !== LiveSessionStatus.LIVE || !liveSession.startedAt) {
+      throw new AppError("Live session is not active", HttpStatusCode.CONFLICT);
     }
 
-    if (
-      !this.isValidDate(liveSession.startedAt) ||
-      !this.isValidDate(liveSession.updatedAt)
-    ) {
-      throw new AppError(
-        "Live session lifecycle timestamps are invalid",
-        HttpStatusCode.CONFLICT,
-      );
+    if (!this.isValidDate(liveSession.startedAt) || !this.isValidDate(liveSession.updatedAt)) {
+      throw new AppError("Live session lifecycle timestamps are invalid", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // SYNCHRONIZE WITH SESSION LIFECYCLE
     // ============================================
 
-    await this.lockActiveSession(
-      liveSession,
-      session,
-    );
+    await this.lockActiveSession(liveSession, session);
 
-    const joinedAt = new Date(
-      Math.max(
-        input.joinedAt.getTime(),
-        liveSession.startedAt.getTime(),
-      ),
-    );
+    const joinedAt = new Date(Math.max(input.joinedAt.getTime(), liveSession.startedAt.getTime()));
 
-    const isHost =
-      liveSession.teacherId.toString() ===
-      input.userId;
+    const isHost = liveSession.teacherId.toString() === input.userId;
 
     // ============================================
     // FIND EXISTING ATTENDANCE SUMMARY
     // ============================================
 
-    let attendance =
-      await LiveSessionAttendanceModel.findOne({
-        liveSessionId: input.liveSessionId,
-        userId: input.userId,
-      }).session(session);
+    let attendance = await LiveSessionAttendanceModel.findOne({
+      liveSessionId: input.liveSessionId,
+      userId: input.userId,
+    }).session(session);
 
     // ============================================
     // CHECK DUPLICATE CONNECTION
     // ============================================
 
-    const existingInterval =
-      await AttendanceIntervalModel.findOne({
-        connectionId: input.connectionId,
-      }).session(session);
+    const existingInterval = await AttendanceIntervalModel.findOne({
+      connectionId: input.connectionId,
+    }).session(session);
 
     if (existingInterval) {
-      if (
-        !attendance ||
-        existingInterval.attendanceId.toString() !==
-        attendance._id.toString()
-      ) {
-        throw new AppError(
-          "Attendance connection identity conflict",
-          HttpStatusCode.CONFLICT,
-        );
+      if (!attendance || existingInterval.attendanceId.toString() !== attendance._id.toString()) {
+        throw new AppError("Attendance connection identity conflict", HttpStatusCode.CONFLICT);
       }
 
       if (existingInterval.leftAt) {
@@ -171,18 +120,17 @@ export class MongoLiveSessionAttendanceTransaction
     // ============================================
 
     if (!attendance) {
-      attendance =
-        new LiveSessionAttendanceModel({
-          liveSessionId: input.liveSessionId,
+      attendance = new LiveSessionAttendanceModel({
+        liveSessionId: input.liveSessionId,
 
-          userId: input.userId,
+        userId: input.userId,
 
-          isHost,
+        isHost,
 
-          firstJoinedAt: joinedAt,
+        firstJoinedAt: joinedAt,
 
-          totalDurationSeconds: 0,
-        });
+        totalDurationSeconds: 0,
+      });
 
       await attendance.save({ session });
     } else {
@@ -193,11 +141,7 @@ export class MongoLiveSessionAttendanceTransaction
         );
       }
 
-      if (
-        !attendance.firstJoinedAt ||
-        joinedAt.getTime() <
-        attendance.firstJoinedAt.getTime()
-      ) {
+      if (!attendance.firstJoinedAt || joinedAt.getTime() < attendance.firstJoinedAt.getTime()) {
         attendance.firstJoinedAt = joinedAt;
 
         await attendance.save({ session });
@@ -208,14 +152,13 @@ export class MongoLiveSessionAttendanceTransaction
     // CREATE ATTENDANCE INTERVAL
     // ============================================
 
-    const interval =
-      new AttendanceIntervalModel({
-        attendanceId: attendance._id,
+    const interval = new AttendanceIntervalModel({
+      attendanceId: attendance._id,
 
-        connectionId: input.connectionId,
+      connectionId: input.connectionId,
 
-        joinedAt,
-      });
+      joinedAt,
+    });
 
     await interval.save({ session });
   }
@@ -224,19 +167,12 @@ export class MongoLiveSessionAttendanceTransaction
   // RECORD CLASSROOM LEAVE
   // ============================================
 
-  async recordLeave(
-    input: RecordLiveSessionLeaveInput,
-  ): Promise<void> {
+  async recordLeave(input: RecordLiveSessionLeaveInput): Promise<void> {
     this.validateLeaveInput(input);
 
-    await this.executeTransaction(
-      async (session) => {
-        await this.recordLeaveWithinTransaction(
-          input,
-          session,
-        );
-      },
-    );
+    await this.executeTransaction(async (session) => {
+      await this.recordLeaveWithinTransaction(input, session);
+    });
   }
 
   // ============================================
@@ -247,10 +183,9 @@ export class MongoLiveSessionAttendanceTransaction
     input: RecordLiveSessionLeaveInput,
     session: ClientSession,
   ): Promise<void> {
-    const interval =
-      await AttendanceIntervalModel.findOne({
-        connectionId: input.connectionId,
-      }).session(session);
+    const interval = await AttendanceIntervalModel.findOne({
+      connectionId: input.connectionId,
+    }).session(session);
 
     // Repeated leave requests must not change
     // existing attendance records.
@@ -259,42 +194,26 @@ export class MongoLiveSessionAttendanceTransaction
       return;
     }
 
-    const attendance =
-      await LiveSessionAttendanceModel.findById(
-        interval.attendanceId,
-      ).session(session);
+    const attendance = await LiveSessionAttendanceModel.findById(interval.attendanceId).session(
+      session,
+    );
 
     if (!attendance) {
-      throw new AppError(
-        "Attendance summary not found",
-        HttpStatusCode.INTERNAL_SERVER_ERROR,
-      );
+      throw new AppError("Attendance summary not found", HttpStatusCode.INTERNAL_SERVER_ERROR);
     }
 
-    const liveSession =
-      await LiveSessionModel.findById(
-        attendance.liveSessionId,
-      ).session(session);
+    const liveSession = await LiveSessionModel.findById(attendance.liveSessionId).session(session);
 
     if (!liveSession) {
-      throw new AppError(
-        "Attendance live session not found",
-        HttpStatusCode.INTERNAL_SERVER_ERROR,
-      );
+      throw new AppError("Attendance live session not found", HttpStatusCode.INTERNAL_SERVER_ERROR);
     }
 
     // ============================================
     // SYNCHRONIZE ACTIVE SESSION ATTENDANCE
     // ============================================
 
-    if (
-      liveSession.status ===
-      LiveSessionStatus.LIVE
-    ) {
-      await this.lockActiveSession(
-        liveSession,
-        session,
-      );
+    if (liveSession.status === LiveSessionStatus.LIVE) {
+      await this.lockActiveSession(liveSession, session);
     }
 
     // ============================================
@@ -303,25 +222,17 @@ export class MongoLiveSessionAttendanceTransaction
 
     if (
       !this.isValidDate(interval.joinedAt) ||
-      (liveSession.endedAt != null &&
-        !this.isValidDate(liveSession.endedAt)) ||
-      (liveSession.cancelledAt != null &&
-        !this.isValidDate(
-          liveSession.cancelledAt,
-        ))
+      (liveSession.endedAt != null && !this.isValidDate(liveSession.endedAt)) ||
+      (liveSession.cancelledAt != null && !this.isValidDate(liveSession.cancelledAt))
     ) {
-      throw new AppError(
-        "Invalid attendance lifecycle timestamps",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid attendance lifecycle timestamps", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // DETERMINE ACTUAL LEAVING TIME
     // ============================================
 
-    let leftAtMilliseconds =
-      input.leftAt.getTime();
+    let leftAtMilliseconds = input.leftAt.getTime();
 
     if (liveSession.endedAt) {
       leftAtMilliseconds = Math.min(
@@ -353,13 +264,11 @@ export class MongoLiveSessionAttendanceTransaction
 
     interval.leftAt = leftAt;
 
-    interval.durationSeconds =
-      LiveSessionAttendancePolicy
-        .calculateIntervalDuration(
-          interval.joinedAt,
+    interval.durationSeconds = LiveSessionAttendancePolicy.calculateIntervalDuration(
+      interval.joinedAt,
 
-          leftAt,
-        );
+      leftAt,
+    );
 
     await interval.save({ session });
 
@@ -367,33 +276,28 @@ export class MongoLiveSessionAttendanceTransaction
     // RETRIEVE ALL CLOSED INTERVALS
     // ============================================
 
-    const closedIntervals =
-      await AttendanceIntervalModel.find({
-        attendanceId: attendance._id,
+    const closedIntervals = await AttendanceIntervalModel.find({
+      attendanceId: attendance._id,
 
-        leftAt: {
-          $type: "date",
-        },
+      leftAt: {
+        $type: "date",
+      },
+    })
+      .sort({
+        joinedAt: 1,
       })
-        .sort({
-          joinedAt: 1,
-        })
-        .session(session);
+      .session(session);
 
     // ============================================
     // CALCULATE TOTAL ATTENDANCE
     // ============================================
 
     const totalDurationSeconds =
-      LiveSessionAttendancePolicy
-        .calculateTotalDuration(
-          closedIntervals,
-        );
+      LiveSessionAttendancePolicy.calculateTotalDuration(closedIntervals);
 
     const lastLeftAt = new Date(
       Math.max(
-        attendance.lastLeftAt?.getTime() ??
-        leftAt.getTime(),
+        attendance.lastLeftAt?.getTime() ?? leftAt.getTime(),
 
         leftAt.getTime(),
       ),
@@ -403,24 +307,23 @@ export class MongoLiveSessionAttendanceTransaction
     // UPDATE ATTENDANCE SUMMARY
     // ============================================
 
-    const result =
-      await LiveSessionAttendanceModel.updateOne(
-        {
-          _id: attendance._id,
-        },
-        {
-          $set: {
-            totalDurationSeconds,
+    const result = await LiveSessionAttendanceModel.updateOne(
+      {
+        _id: attendance._id,
+      },
+      {
+        $set: {
+          totalDurationSeconds,
 
-            lastLeftAt,
-          },
+          lastLeftAt,
         },
-        {
-          session,
+      },
+      {
+        session,
 
-          runValidators: true,
-        },
-      );
+        runValidators: true,
+      },
+    );
 
     if (result.matchedCount !== 1) {
       throw new AppError(
@@ -438,15 +341,8 @@ export class MongoLiveSessionAttendanceTransaction
     liveSession: LiveSessionDocument,
     session: ClientSession,
   ): Promise<void> {
-    if (
-      liveSession.status !==
-      LiveSessionStatus.LIVE ||
-      !this.isValidDate(liveSession.updatedAt)
-    ) {
-      throw new AppError(
-        "Live session cannot accept attendance updates",
-        HttpStatusCode.CONFLICT,
-      );
+    if (liveSession.status !== LiveSessionStatus.LIVE || !this.isValidDate(liveSession.updatedAt)) {
+      throw new AppError("Live session cannot accept attendance updates", HttpStatusCode.CONFLICT);
     }
 
     // Make attendance operations participate in
@@ -461,34 +357,33 @@ export class MongoLiveSessionAttendanceTransaction
       ),
     );
 
-    const updatedSession =
-      await LiveSessionModel.findOneAndUpdate(
-        {
-          _id: liveSession._id,
+    const updatedSession = await LiveSessionModel.findOneAndUpdate(
+      {
+        _id: liveSession._id,
 
-          status: LiveSessionStatus.LIVE,
+        status: LiveSessionStatus.LIVE,
 
-          updatedAt: liveSession.updatedAt,
+        updatedAt: liveSession.updatedAt,
 
-          endedAt: {
-            $exists: false,
-          },
+        endedAt: {
+          $exists: false,
         },
-        {
-          $set: {
-            updatedAt: nextUpdatedAt,
-          },
+      },
+      {
+        $set: {
+          updatedAt: nextUpdatedAt,
         },
-        {
-          new: true,
+      },
+      {
+        new: true,
 
-          session,
+        session,
 
-          runValidators: true,
+        runValidators: true,
 
-          timestamps: false,
-        },
-      );
+        timestamps: false,
+      },
+    );
 
     if (!updatedSession) {
       throw new AppError(
@@ -503,12 +398,9 @@ export class MongoLiveSessionAttendanceTransaction
   // ============================================
 
   private async executeTransaction(
-    operation: (
-      session: ClientSession,
-    ) => Promise<void>,
+    operation: (session: ClientSession) => Promise<void>,
   ): Promise<void> {
-    const session =
-      await mongoose.startSession();
+    const session = await mongoose.startSession();
 
     try {
       await session.withTransaction(
@@ -536,24 +428,15 @@ export class MongoLiveSessionAttendanceTransaction
   // VALIDATE JOIN INPUT
   // ============================================
 
-  private validateJoinInput(
-    input: RecordLiveSessionJoinInput,
-  ): void {
+  private validateJoinInput(input: RecordLiveSessionJoinInput): void {
     if (
-      !mongoose.isObjectIdOrHexString(
-        input.liveSessionId,
-      ) ||
-      !mongoose.isObjectIdOrHexString(
-        input.userId,
-      ) ||
+      !mongoose.isObjectIdOrHexString(input.liveSessionId) ||
+      !mongoose.isObjectIdOrHexString(input.userId) ||
       typeof input.connectionId !== "string" ||
       !input.connectionId.trim() ||
       !this.isValidDate(input.joinedAt)
     ) {
-      throw new AppError(
-        "Invalid attendance join information",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid attendance join information", HttpStatusCode.BAD_REQUEST);
     }
   }
 
@@ -561,18 +444,13 @@ export class MongoLiveSessionAttendanceTransaction
   // VALIDATE LEAVE INPUT
   // ============================================
 
-  private validateLeaveInput(
-    input: RecordLiveSessionLeaveInput,
-  ): void {
+  private validateLeaveInput(input: RecordLiveSessionLeaveInput): void {
     if (
       typeof input.connectionId !== "string" ||
       !input.connectionId.trim() ||
       !this.isValidDate(input.leftAt)
     ) {
-      throw new AppError(
-        "Invalid attendance leave information",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid attendance leave information", HttpStatusCode.BAD_REQUEST);
     }
   }
 
@@ -580,27 +458,15 @@ export class MongoLiveSessionAttendanceTransaction
   // VALIDATE DATE
   // ============================================
 
-  private isValidDate(
-    value: unknown,
-  ): value is Date {
-    return (
-      value instanceof Date &&
-      Number.isFinite(value.getTime())
-    );
+  private isValidDate(value: unknown): value is Date {
+    return value instanceof Date && Number.isFinite(value.getTime());
   }
 
   // ============================================
   // DUPLICATE KEY ERROR DETECTION
   // ============================================
 
-  private isDuplicateKeyError(
-    error: unknown,
-  ): boolean {
-    return (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === 11000
-    );
+  private isDuplicateKeyError(error: unknown): boolean {
+    return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
   }
 }

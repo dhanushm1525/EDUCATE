@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IVerifyStudentWalletRechargeUseCase } from "../../../application/interfaces/studentWallet/IVerifyStudentWalletRechargeUseCase";
 
@@ -15,91 +11,87 @@ import { AppError } from "../../../shared/errors/AppError";
 import { AUTH_MESSAGES } from "../../../shared/messages/authMessages";
 
 export class VerifyStudentWalletRechargeController {
-    constructor(
-        private readonly _verifyStudentWalletRechargeUseCase: IVerifyStudentWalletRechargeUseCase,
-    ) { }
+  constructor(
+    private readonly _verifyStudentWalletRechargeUseCase: IVerifyStudentWalletRechargeUseCase,
+  ) {}
 
-    // ============================================
-    // HANDLE RECHARGE PAYMENT VERIFICATION
-    // ============================================
+  // ============================================
+  // HANDLE RECHARGE PAYMENT VERIFICATION
+  // ============================================
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ============================================
-            // VERIFY AUTHENTICATED USER
-            // ============================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ============================================
+      // VERIFY AUTHENTICATED USER
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
+      if (!req.user) {
+        throw new AppError(
+          AUTH_MESSAGES.AUTHENTICATION_REQUIRED,
 
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+          HttpStatusCode.UNAUTHORIZED,
+        );
+      }
 
-            // ============================================
-            // PARSE AND VALIDATE REQUEST BODY
-            // ============================================
+      // ============================================
+      // PARSE AND VALIDATE REQUEST BODY
+      // ============================================
 
-            const body =
-                verifyStudentWalletRechargeBodySchema.parse(
-                    req.body,
-                );
+      const body = verifyStudentWalletRechargeBodySchema.parse(req.body);
 
-            // ============================================
-            // EXECUTE PAYMENT VERIFICATION USE CASE
-            // ============================================
+      // ============================================
+      // EXECUTE PAYMENT VERIFICATION USE CASE
+      // ============================================
 
-            const result =
-                await this._verifyStudentWalletRechargeUseCase.execute({
-                    userId: req.user.userId,
+      const result = await this._verifyStudentWalletRechargeUseCase.execute({
+        userId: req.user.userId,
 
-                    rechargeId: body.rechargeId,
+        rechargeId: body.rechargeId,
 
-                    razorpayOrderId: body.razorpayOrderId,
+        razorpayOrderId: body.razorpayOrderId,
 
-                    razorpayPaymentId: body.razorpayPaymentId,
+        razorpayPaymentId: body.razorpayPaymentId,
 
-                    razorpaySignature: body.razorpaySignature,
-                });
+        razorpaySignature: body.razorpaySignature,
+      });
 
-            // ============================================
-            // PREVENT CACHING FINANCIAL DATA
-            // ============================================
+      // ============================================
+      // PREVENT CACHING FINANCIAL DATA
+      // ============================================
 
-            res.setHeader(
-                "Cache-Control",
+      res.setHeader(
+        "Cache-Control",
 
-                "private, no-store",
-            );
+        "private, no-store",
+      );
 
-            // ============================================
-            // PREPARE SUCCESS MESSAGE
-            // ============================================
+      // ============================================
+      // PREPARE SUCCESS MESSAGE
+      // ============================================
 
-            const message = result.alreadyCredited
-                ? "Wallet recharge has already been completed"
-                : "Wallet recharged successfully";
+      const message = result.alreadyCredited
+        ? "Wallet recharge has already been completed"
+        : "Wallet recharged successfully";
 
-            // ============================================
-            // RETURN SUCCESS RESPONSE
-            // ============================================
+      // ============================================
+      // RETURN SUCCESS RESPONSE
+      // ============================================
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message,
+        message,
 
-                data: result,
-            });
-        } catch (error: unknown) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

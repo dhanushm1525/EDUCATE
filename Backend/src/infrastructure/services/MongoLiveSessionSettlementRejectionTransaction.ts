@@ -1,9 +1,9 @@
 import mongoose, { ClientSession } from "mongoose";
 
 import {
-    ILiveSessionSettlementRejectionTransaction,
-    LiveSessionSettlementRejectionInput,
-    LiveSessionSettlementRejectionResult,
+  ILiveSessionSettlementRejectionTransaction,
+  LiveSessionSettlementRejectionInput,
+  LiveSessionSettlementRejectionResult,
 } from "../../application/interfaces/services/ILiveSessionSettlementRejectionTransaction";
 import { IMongoTeacherEarningTransaction } from "./IMongoTeacherEarningTransaction";
 import { LiveSessionPolicy } from "../../domain/policies/LiveSessionPolicy";
@@ -17,10 +17,7 @@ import { RefundStatus } from "../../shared/enums/RefundStatus";
 import { RefundDestination } from "../../shared/enums/RefundDestination";
 import { UserRole } from "../../shared/enums/UserRole";
 import { UserStatus } from "../../shared/enums/UserStatus";
-import {
-    LiveSessionModel,
-    LiveSessionDocument,
-} from "../database/models/LiveSessionModel";
+import { LiveSessionModel, LiveSessionDocument } from "../database/models/LiveSessionModel";
 import { UserModel } from "../database/models/UserModel";
 import { LiveSessionBookingModel } from "../database/models/LiveSessionBookingModel";
 import { TeacherEarningModel } from "../database/models/TeacherEarningModel";
@@ -34,614 +31,576 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 // ADMIN SETTLEMENT REJECTION TRANSACTION
 // ============================================
 
-export class MongoLiveSessionSettlementRejectionTransaction
-    implements ILiveSessionSettlementRejectionTransaction {
-    constructor(
-        private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-    ) { }
+export class MongoLiveSessionSettlementRejectionTransaction implements ILiveSessionSettlementRejectionTransaction {
+  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
 
+  // ============================================
+  // EXECUTE ADMINISTRATIVE REJECTION
+  // ============================================
+
+  async reject(
+    input: LiveSessionSettlementRejectionInput,
+  ): Promise<LiveSessionSettlementRejectionResult> {
     // ============================================
-    // EXECUTE ADMINISTRATIVE REJECTION
+    // VALIDATE INPUT
     // ============================================
 
-    async reject(
-        input: LiveSessionSettlementRejectionInput,
-    ): Promise<LiveSessionSettlementRejectionResult> {
-        // ============================================
-        // VALIDATE INPUT
-        // ============================================
+    if (
+      !mongoose.isObjectIdOrHexString(input.liveSessionId) ||
+      !mongoose.isObjectIdOrHexString(input.adminId)
+    ) {
+      throw new AppError("Invalid settlement rejection identity", HttpStatusCode.BAD_REQUEST);
+    }
 
-        if (
-            !mongoose.isObjectIdOrHexString(input.liveSessionId) ||
-            !mongoose.isObjectIdOrHexString(input.adminId)
-        ) {
-            throw new AppError(
-                "Invalid settlement rejection identity",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+    if (
+      typeof input.reason !== "string" ||
+      input.reason.trim().length === 0 ||
+      input.reason.trim().length > 500
+    ) {
+      throw new AppError(
+        "Rejection reason must contain between 1 and 500 characters",
+        HttpStatusCode.BAD_REQUEST,
+      );
+    }
 
-        if (
-            typeof input.reason !== "string" ||
-            input.reason.trim().length === 0 ||
-            input.reason.trim().length > 500
-        ) {
-            throw new AppError(
-                "Rejection reason must contain between 1 and 500 characters",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+    if (!this.isValidDate(input.expectedUpdatedAt)) {
+      throw new AppError("Invalid settlement review version", HttpStatusCode.BAD_REQUEST);
+    }
 
-        if (!this.isValidDate(input.expectedUpdatedAt)) {
-            throw new AppError(
-                "Invalid settlement review version",
-                HttpStatusCode.BAD_REQUEST,
-            );
-        }
+    const normalizedInput: LiveSessionSettlementRejectionInput = {
+      liveSessionId: input.liveSessionId.toLowerCase(),
+      adminId: input.adminId.toLowerCase(),
+      reason: input.reason.trim(),
+      expectedUpdatedAt: new Date(input.expectedUpdatedAt.getTime()),
+    };
 
-        const normalizedInput: LiveSessionSettlementRejectionInput = {
-            liveSessionId: input.liveSessionId.toLowerCase(),
-            adminId: input.adminId.toLowerCase(),
-            reason: input.reason.trim(),
-            expectedUpdatedAt: new Date(input.expectedUpdatedAt.getTime()),
-        };
+    const session = await mongoose.startSession();
 
-        const session = await mongoose.startSession();
+    try {
+      return await session.withTransaction(
+        async () => this.rejectWithinTransaction(normalizedInput, session),
+        {
+          readConcern: { level: "snapshot" },
+          writeConcern: { w: "majority" },
+          readPreference: "primary",
+        },
+      );
+    } finally {
+      await session.endSession();
+    }
+  }
 
-        try {
-            return await session.withTransaction(
-                async () => this.rejectWithinTransaction(normalizedInput, session),
-                {
-                    readConcern: { level: "snapshot" },
-                    writeConcern: { w: "majority" },
-                    readPreference: "primary",
-                },
-            );
-        } finally {
-            await session.endSession();
-        }
+  // ============================================
+  // REJECT WITHIN DATABASE TRANSACTION
+  // ============================================
+
+  private async rejectWithinTransaction(
+    input: LiveSessionSettlementRejectionInput,
+    session: ClientSession,
+  ): Promise<LiveSessionSettlementRejectionResult> {
+    // ============================================
+    // VERIFY ACTIVE ADMINISTRATOR
+    // ============================================
+
+    const activeAdmin = await UserModel.exists({
+      _id: input.adminId,
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+    }).session(session);
+
+    if (!activeAdmin) {
+      throw new AppError(
+        "Only an active administrator can reject settlements",
+        HttpStatusCode.FORBIDDEN,
+      );
     }
 
     // ============================================
-    // REJECT WITHIN DATABASE TRANSACTION
+    // FIND LIVE SESSION
     // ============================================
 
-    private async rejectWithinTransaction(
-        input: LiveSessionSettlementRejectionInput,
-        session: ClientSession,
-    ): Promise<LiveSessionSettlementRejectionResult> {
-        // ============================================
-        // VERIFY ACTIVE ADMINISTRATOR
-        // ============================================
+    const liveSession = await LiveSessionModel.findById(input.liveSessionId).session(session);
 
-        const activeAdmin = await UserModel.exists({
-            _id: input.adminId,
-            role: UserRole.ADMIN,
-            status: UserStatus.ACTIVE,
-        }).session(session);
+    if (!liveSession) {
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
+    }
 
-        if (!activeAdmin) {
-            throw new AppError(
-                "Only an active administrator can reject settlements",
-                HttpStatusCode.FORBIDDEN,
-            );
-        }
+    // ============================================
+    // VALIDATE SESSION STATUS
+    // ============================================
 
-        // ============================================
-        // FIND LIVE SESSION
-        // ============================================
+    if (liveSession.status !== LiveSessionStatus.COMPLETED) {
+      throw new AppError("Only completed live sessions can be rejected", HttpStatusCode.CONFLICT);
+    }
 
-        const liveSession = await LiveSessionModel.findById(input.liveSessionId).session(session);
+    // ============================================
+    // PREVENT REJECTION AFTER EARNINGS RELEASE
+    // ============================================
 
-        if (!liveSession) {
-            throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
-        }
+    if (liveSession.earningsReleasedAt != null || liveSession.completionValidatedAt != null) {
+      throw new AppError(
+        "Live session earnings have already been released or validated",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        // ============================================
-        // VALIDATE SESSION STATUS
-        // ============================================
+    // ============================================
+    // HANDLE REPEATED REJECTION
+    // ============================================
 
-        if (liveSession.status !== LiveSessionStatus.COMPLETED) {
-            throw new AppError(
-                "Only completed live sessions can be rejected",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    if (liveSession.completionStatus === LiveSessionCompletionStatus.REJECTED) {
+      return this.getExistingRejectionResult(liveSession, input, session);
+    }
 
-        // ============================================
-        // PREVENT REJECTION AFTER EARNINGS RELEASE
-        // ============================================
+    // ============================================
+    // VALIDATE REVIEW ELIGIBILITY
+    // ============================================
 
-        if (liveSession.earningsReleasedAt != null || liveSession.completionValidatedAt != null) {
-            throw new AppError(
-                "Live session earnings have already been released or validated",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    if (liveSession.completionStatus !== LiveSessionCompletionStatus.REVIEW_REQUIRED) {
+      throw new AppError(
+        "Live session is not awaiting administrative review",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        // ============================================
-        // HANDLE REPEATED REJECTION
-        // ============================================
+    if (
+      liveSession.completionReviewedBy != null ||
+      liveSession.completionReviewedAt != null ||
+      liveSession.completionReviewReason != null
+    ) {
+      throw new AppError(
+        "An administrative decision has already been recorded",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        if (liveSession.completionStatus === LiveSessionCompletionStatus.REJECTED) {
-            return this.getExistingRejectionResult(liveSession, input, session);
-        }
+    // ============================================
+    // VALIDATE CONCURRENCY VERSION
+    // ============================================
 
-        // ============================================
-        // VALIDATE REVIEW ELIGIBILITY
-        // ============================================
+    if (
+      !this.isValidDate(liveSession.updatedAt) ||
+      liveSession.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
+    ) {
+      throw new AppError(
+        "Live session information has changed. Refresh and review the session again.",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        if (liveSession.completionStatus !== LiveSessionCompletionStatus.REVIEW_REQUIRED) {
-            throw new AppError(
-                "Live session is not awaiting administrative review",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    // ============================================
+    // VALIDATE SEAT COUNTERS
+    // ============================================
 
-        if (
-            liveSession.completionReviewedBy != null ||
-            liveSession.completionReviewedAt != null ||
-            liveSession.completionReviewReason != null
-        ) {
-            throw new AppError(
-                "An administrative decision has already been recorded",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    try {
+      LiveSessionPolicy.validateSeatCounters(
+        liveSession.maxParticipants,
+        liveSession.reservedSeats,
+        liveSession.confirmedSeats,
+      );
+    } catch (error: unknown) {
+      throw new AppError(
+        error instanceof Error ? error.message : "Invalid live session seat counters",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        // ============================================
-        // VALIDATE CONCURRENCY VERSION
-        // ============================================
+    // ============================================
+    // CHECK OUTSTANDING RESERVATIONS
+    // ============================================
 
-        if (
-            !this.isValidDate(liveSession.updatedAt) ||
-            liveSession.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
-        ) {
-            throw new AppError(
-                "Live session information has changed. Refresh and review the session again.",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    const outstandingReservation = await LiveSessionBookingModel.exists({
+      liveSessionId: liveSession._id,
+      status: LiveSessionBookingStatus.RESERVED,
+    }).session(session);
 
-        // ============================================
-        // VALIDATE SEAT COUNTERS
-        // ============================================
+    if (liveSession.reservedSeats !== 0 || outstandingReservation) {
+      throw new AppError(
+        "Outstanding reservations must be resolved before settlement rejection",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-        try {
-            LiveSessionPolicy.validateSeatCounters(
-                liveSession.maxParticipants,
-                liveSession.reservedSeats,
-                liveSession.confirmedSeats,
-            );
-        } catch (error: unknown) {
-            throw new AppError(
-                error instanceof Error ? error.message : "Invalid live session seat counters",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    // ============================================
+    // FIND CONFIRMED PAID BOOKINGS
+    // ============================================
 
-        // ============================================
-        // CHECK OUTSTANDING RESERVATIONS
-        // ============================================
+    const bookings = await LiveSessionBookingModel.find({
+      liveSessionId: liveSession._id,
+      status: LiveSessionBookingStatus.CONFIRMED,
+    })
+      .sort({ _id: 1 })
+      .session(session);
 
-        const outstandingReservation = await LiveSessionBookingModel.exists({
-            liveSessionId: liveSession._id,
-            status: LiveSessionBookingStatus.RESERVED,
-        }).session(session);
+    if (bookings.length !== liveSession.confirmedSeats) {
+      throw new AppError("Confirmed booking counters are inconsistent", HttpStatusCode.CONFLICT);
+    }
 
-        if (liveSession.reservedSeats !== 0 || outstandingReservation) {
-            throw new AppError(
-                "Outstanding reservations must be resolved before settlement rejection",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    // ============================================
+    // VALIDATE BOOKING IDENTITIES
+    // ============================================
 
-        // ============================================
-        // FIND CONFIRMED PAID BOOKINGS
-        // ============================================
+    const bookingPaymentIds = new Set<string>();
 
-        const bookings = await LiveSessionBookingModel.find({
-            liveSessionId: liveSession._id,
-            status: LiveSessionBookingStatus.CONFIRMED,
-        })
-            .sort({ _id: 1 })
-            .session(session);
+    for (const booking of bookings) {
+      if (
+        !booking.paymentId ||
+        !this.isValidDate(booking.bookedAt) ||
+        booking.cancelledAt != null ||
+        booking.refundedAt != null ||
+        booking.userId.toString() === liveSession.teacherId.toString() ||
+        !Number.isSafeInteger(booking.amount) ||
+        booking.amount <= 0 ||
+        booking.currency !== "INR"
+      ) {
+        throw new AppError("Invalid confirmed live session booking", HttpStatusCode.CONFLICT);
+      }
 
-        if (bookings.length !== liveSession.confirmedSeats) {
-            throw new AppError(
-                "Confirmed booking counters are inconsistent",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+      const paymentId = booking.paymentId.toString();
 
-        // ============================================
-        // VALIDATE BOOKING IDENTITIES
-        // ============================================
+      if (bookingPaymentIds.has(paymentId)) {
+        throw new AppError("Duplicate booking payment reference", HttpStatusCode.CONFLICT);
+      }
 
-        const bookingPaymentIds = new Set<string>();
+      bookingPaymentIds.add(paymentId);
+    }
 
-        for (const booking of bookings) {
-            if (
-                !booking.paymentId ||
-                !this.isValidDate(booking.bookedAt) ||
-                booking.cancelledAt != null ||
-                booking.refundedAt != null ||
-                booking.userId.toString() === liveSession.teacherId.toString() ||
-                !Number.isSafeInteger(booking.amount) ||
-                booking.amount <= 0 ||
-                booking.currency !== "INR"
-            ) {
-                throw new AppError(
-                    "Invalid confirmed live session booking",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
+    // ============================================
+    // VERIFY UNREVERSED SESSION EARNINGS
+    // ============================================
 
-            const paymentId = booking.paymentId.toString();
+    const earnings = await TeacherEarningModel.find({
+      sourceType: RevenueSourceType.LIVE_CLASS,
+      sourceId: liveSession._id,
+      status: {
+        $in: [EarningStatus.PENDING, EarningStatus.AVAILABLE],
+      },
+    }).session(session);
 
-            if (bookingPaymentIds.has(paymentId)) {
-                throw new AppError(
-                    "Duplicate booking payment reference",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
+    if (earnings.length !== bookings.length) {
+      throw new AppError(
+        "Session earnings do not match confirmed bookings",
+        HttpStatusCode.CONFLICT,
+      );
+    }
 
-            bookingPaymentIds.add(paymentId);
-        }
-
-        // ============================================
-        // VERIFY UNREVERSED SESSION EARNINGS
-        // ============================================
-
-        const earnings = await TeacherEarningModel.find({
-            sourceType: RevenueSourceType.LIVE_CLASS,
-            sourceId: liveSession._id,
-            status: {
-                $in: [EarningStatus.PENDING, EarningStatus.AVAILABLE],
-            },
-        }).session(session);
-
-        if (earnings.length !== bookings.length) {
-            throw new AppError(
-                "Session earnings do not match confirmed bookings",
-                HttpStatusCode.CONFLICT,
-            );
-        }
-
-        for (const earning of earnings) {
-            if (
-                !bookingPaymentIds.has(earning.paymentId.toString()) ||
-                earning.teacherId.toString() !== liveSession.teacherId.toString() ||
-                earning.status !== EarningStatus.PENDING
-            ) {
-                throw new AppError(
-                    "Invalid or previously released session earning",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-        }
-
-        const now = new Date();
-        const adminObjectId = new mongoose.Types.ObjectId(input.adminId);
-
-        // ============================================
-        // RECORD REJECTION ATOMICALLY
-        // ============================================
-
-        const updatedSession = await LiveSessionModel.findOneAndUpdate(
-            {
-                _id: liveSession._id,
-                status: LiveSessionStatus.COMPLETED,
-                completionStatus: LiveSessionCompletionStatus.REVIEW_REQUIRED,
-                updatedAt: input.expectedUpdatedAt,
-                reservedSeats: 0,
-                confirmedSeats: liveSession.confirmedSeats,
-                earningsReleasedAt: null,
-                completionValidatedAt: null,
-                completionReviewedBy: null,
-                completionReviewedAt: null,
-                completionReviewReason: null,
-            },
-            {
-                $set: {
-                    completionStatus: LiveSessionCompletionStatus.REJECTED,
-                    completionReviewedBy: adminObjectId,
-                    completionReviewedAt: now,
-                    completionReviewReason: input.reason,
-                    confirmedSeats: 0,
-                    updatedAt: new Date(
-                        Math.max(now.getTime(), liveSession.updatedAt.getTime() + 1),
-                    ),
-                },
-                $unset: {
-                    settlementRetryAfter: 1,
-                    settlementRetryClaimId: 1,
-                    settlementLastError: 1,
-                },
-            },
-            {
-                returnDocument: "after",
-                runValidators: true,
-                timestamps: false,
-                session,
-            },
+    for (const earning of earnings) {
+      if (
+        !bookingPaymentIds.has(earning.paymentId.toString()) ||
+        earning.teacherId.toString() !== liveSession.teacherId.toString() ||
+        earning.status !== EarningStatus.PENDING
+      ) {
+        throw new AppError(
+          "Invalid or previously released session earning",
+          HttpStatusCode.CONFLICT,
         );
+      }
+    }
 
-        if (!updatedSession) {
-            throw new AppError(
-                "Unable to reject settlement because its state has changed",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+    const now = new Date();
+    const adminObjectId = new mongoose.Types.ObjectId(input.adminId);
 
-        // ============================================
-        // CREATE WALLET REFUND REQUESTS
-        // ============================================
+    // ============================================
+    // RECORD REJECTION ATOMICALLY
+    // ============================================
 
-        const refundIds: string[] = [];
-        let refundAmount = 0;
+    const updatedSession = await LiveSessionModel.findOneAndUpdate(
+      {
+        _id: liveSession._id,
+        status: LiveSessionStatus.COMPLETED,
+        completionStatus: LiveSessionCompletionStatus.REVIEW_REQUIRED,
+        updatedAt: input.expectedUpdatedAt,
+        reservedSeats: 0,
+        confirmedSeats: liveSession.confirmedSeats,
+        earningsReleasedAt: null,
+        completionValidatedAt: null,
+        completionReviewedBy: null,
+        completionReviewedAt: null,
+        completionReviewReason: null,
+      },
+      {
+        $set: {
+          completionStatus: LiveSessionCompletionStatus.REJECTED,
+          completionReviewedBy: adminObjectId,
+          completionReviewedAt: now,
+          completionReviewReason: input.reason,
+          confirmedSeats: 0,
+          updatedAt: new Date(Math.max(now.getTime(), liveSession.updatedAt.getTime() + 1)),
+        },
+        $unset: {
+          settlementRetryAfter: 1,
+          settlementRetryClaimId: 1,
+          settlementLastError: 1,
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+        timestamps: false,
+        session,
+      },
+    );
 
-        for (const booking of bookings) {
-            // ============================================
-            // FIND ASSOCIATED PAYMENT
-            // ============================================
-
-            const payment = await PaymentModel.findOne({
-                _id: booking.paymentId,
-                userId: booking.userId,
-                sourceType: RevenueSourceType.LIVE_CLASS,
-                sourceId: liveSession._id,
-                liveSessionId: liveSession._id,
-                bookingId: booking._id,
-                reservationAttemptId: booking.reservationAttemptId,
-            }).session(session);
-
-            // ============================================
-            // VALIDATE ASSOCIATED PAYMENT
-            // ============================================
-
-            if (
-                !payment ||
-                payment.status !== PaymentStatus.PAID ||
-                !this.isValidDate(payment.paidAt) ||
-                !payment.razorpayPaymentId ||
-                payment.amount !== booking.amount ||
-                payment.currency !== booking.currency ||
-                payment.currency !== "INR" ||
-                !Number.isSafeInteger(payment.amount) ||
-                payment.amount <= 0
-            ) {
-                throw new AppError(
-                    "Invalid payment for confirmed booking",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-
-            const paymentId = payment._id.toString();
-
-            // ============================================
-            // PREVENT DUPLICATE REFUNDS
-            // ============================================
-
-            const existingRefund = await RefundModel.exists({
-                paymentId: payment._id,
-            }).session(session);
-
-            if (existingRefund) {
-                throw new AppError(
-                    "A refund already exists for this booking payment",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-
-            // ============================================
-            // REVERSE PENDING EARNINGS
-            // ============================================
-
-            await this._teacherEarningTransaction.reversePending(
-                {
-                    paymentId,
-                    sourceType: RevenueSourceType.LIVE_CLASS,
-                    sourceId: input.liveSessionId,
-                    teacherId: liveSession.teacherId.toString(),
-                    learnerId: booking.userId.toString(),
-                    grossAmount: payment.amount,
-                    currency: payment.currency,
-                },
-                session,
-            );
-
-            // ============================================
-            // MARK BOOKING AS REFUND PENDING
-            // ============================================
-
-            booking.status = LiveSessionBookingStatus.REFUND_PENDING;
-            booking.cancelledAt = now;
-            booking.cancelledBy = adminObjectId;
-            booking.cancellationReason = input.reason;
-
-            await booking.save({ session });
-
-            // ============================================
-            // CREATE FULL WALLET REFUND REQUEST
-            // ============================================
-
-            const [refund] = await RefundModel.create(
-                [
-                    {
-                        paymentId: payment._id,
-                        userId: booking.userId,
-                        requestId: `live-session-cancelled:${paymentId}`,
-                        destination: RefundDestination.STUDENT_WALLET,
-                        amount: payment.amount,
-                        currency: "INR",
-                        reason: input.reason,
-                        status: RefundStatus.REQUESTED,
-                        requestedBy: adminObjectId,
-                        requestedAt: now,
-                    },
-                ],
-                { session },
-            );
-
-            // ============================================
-            // COLLECT REFUND IDENTITIES
-            // ============================================
-
-            refundIds.push(refund._id.toString());
-
-            // ============================================
-            // TRACK TOTAL REFUND AMOUNT
-            // ============================================
-
-            refundAmount += payment.amount;
-
-            if (!Number.isSafeInteger(refundAmount)) {
-                throw new AppError(
-                    "Invalid total refund amount",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-        }
-
-        // ============================================
-        // RETURN REJECTION RESULT
-        // ============================================
-
-        return {
-            liveSession: LiveSessionPersistenceMapper.toDomain(updatedSession),
-            outcome: "rejected",
-            refundIds,
-            refundedBookingCount: refundIds.length,
-            refundAmount,
-        };
+    if (!updatedSession) {
+      throw new AppError(
+        "Unable to reject settlement because its state has changed",
+        HttpStatusCode.CONFLICT,
+      );
     }
 
     // ============================================
-    // HANDLE IDENTICAL REJECTION RETRIES
+    // CREATE WALLET REFUND REQUESTS
     // ============================================
 
-    private async getExistingRejectionResult(
-        liveSession: LiveSessionDocument,
-        input: LiveSessionSettlementRejectionInput,
-        session: ClientSession,
-    ): Promise<LiveSessionSettlementRejectionResult> {
-        const reviewedAt = liveSession.completionReviewedAt;
+    const refundIds: string[] = [];
+    let refundAmount = 0;
 
-        // ============================================
-        // VALIDATE EXISTING ADMIN DECISION
-        // ============================================
+    for (const booking of bookings) {
+      // ============================================
+      // FIND ASSOCIATED PAYMENT
+      // ============================================
 
-        if (
-            liveSession.completionReviewedBy?.toString() !== input.adminId ||
-            liveSession.completionReviewReason !== input.reason ||
-            !this.isValidDate(reviewedAt) ||
-            liveSession.confirmedSeats !== 0 ||
-            liveSession.reservedSeats !== 0
-        ) {
-            throw new AppError(
-                "This settlement has already been rejected or has an inconsistent review state",
-                HttpStatusCode.CONFLICT,
-            );
-        }
+      const payment = await PaymentModel.findOne({
+        _id: booking.paymentId,
+        userId: booking.userId,
+        sourceType: RevenueSourceType.LIVE_CLASS,
+        sourceId: liveSession._id,
+        liveSessionId: liveSession._id,
+        bookingId: booking._id,
+        reservationAttemptId: booking.reservationAttemptId,
+      }).session(session);
 
-        // ============================================
-        // RETRIEVE BOOKINGS FROM ORIGINAL REJECTION
-        // ============================================
+      // ============================================
+      // VALIDATE ASSOCIATED PAYMENT
+      // ============================================
 
-        const bookings = await LiveSessionBookingModel.find({
-            liveSessionId: liveSession._id,
-            cancelledBy: input.adminId,
-            cancelledAt: reviewedAt,
-            cancellationReason: input.reason,
-            status: {
-                $in: [
-                    LiveSessionBookingStatus.REFUND_PENDING,
-                    LiveSessionBookingStatus.REFUNDED,
-                ],
-            },
-        }).session(session);
+      if (
+        !payment ||
+        payment.status !== PaymentStatus.PAID ||
+        !this.isValidDate(payment.paidAt) ||
+        !payment.razorpayPaymentId ||
+        payment.amount !== booking.amount ||
+        payment.currency !== booking.currency ||
+        payment.currency !== "INR" ||
+        !Number.isSafeInteger(payment.amount) ||
+        payment.amount <= 0
+      ) {
+        throw new AppError("Invalid payment for confirmed booking", HttpStatusCode.CONFLICT);
+      }
 
-        const refundIds: string[] = [];
-        let refundAmount = 0;
+      const paymentId = payment._id.toString();
 
-        for (const booking of bookings) {
-            // ============================================
-            // VALIDATE EXISTING BOOKING
-            // ============================================
+      // ============================================
+      // PREVENT DUPLICATE REFUNDS
+      // ============================================
 
-            if (!booking.paymentId || !this.isValidDate(booking.bookedAt)) {
-                throw new AppError(
-                    "Existing rejection booking is inconsistent",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
+      const existingRefund = await RefundModel.exists({
+        paymentId: payment._id,
+      }).session(session);
 
-            const paymentId = booking.paymentId.toString();
+      if (existingRefund) {
+        throw new AppError(
+          "A refund already exists for this booking payment",
+          HttpStatusCode.CONFLICT,
+        );
+      }
 
-            // ============================================
-            // RETRIEVE EXISTING REFUND REQUEST
-            // ============================================
+      // ============================================
+      // REVERSE PENDING EARNINGS
+      // ============================================
 
-            const refund = await RefundModel.findOne({
-                paymentId: booking.paymentId,
-                userId: booking.userId,
-                requestId: `live-session-cancelled:${paymentId}`,
-                requestedBy: input.adminId,
-                requestedAt: reviewedAt,
-                reason: input.reason,
-            }).session(session);
+      await this._teacherEarningTransaction.reversePending(
+        {
+          paymentId,
+          sourceType: RevenueSourceType.LIVE_CLASS,
+          sourceId: input.liveSessionId,
+          teacherId: liveSession.teacherId.toString(),
+          learnerId: booking.userId.toString(),
+          grossAmount: payment.amount,
+          currency: payment.currency,
+        },
+        session,
+      );
 
-            // ============================================
-            // VALIDATE EXISTING REFUND INFORMATION
-            // ============================================
+      // ============================================
+      // MARK BOOKING AS REFUND PENDING
+      // ============================================
 
-            if (
-                !refund ||
-                refund.amount !== booking.amount ||
-                refund.currency !== booking.currency ||
-                !Number.isSafeInteger(refund.amount) ||
-                refund.amount <= 0
-            ) {
-                throw new AppError(
-                    "Existing rejection refund information is inconsistent",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
+      booking.status = LiveSessionBookingStatus.REFUND_PENDING;
+      booking.cancelledAt = now;
+      booking.cancelledBy = adminObjectId;
+      booking.cancellationReason = input.reason;
 
-            // Preserve the original refund destination.
-            // Do not create a new wallet refund for
-            // an existing rejected settlement.
+      await booking.save({ session });
 
-            refundIds.push(refund._id.toString());
-            refundAmount += refund.amount;
+      // ============================================
+      // CREATE FULL WALLET REFUND REQUEST
+      // ============================================
 
-            if (!Number.isSafeInteger(refundAmount)) {
-                throw new AppError(
-                    "Invalid existing refund amount",
-                    HttpStatusCode.CONFLICT,
-                );
-            }
-        }
+      const [refund] = await RefundModel.create(
+        [
+          {
+            paymentId: payment._id,
+            userId: booking.userId,
+            requestId: `live-session-cancelled:${paymentId}`,
+            destination: RefundDestination.STUDENT_WALLET,
+            amount: payment.amount,
+            currency: "INR",
+            reason: input.reason,
+            status: RefundStatus.REQUESTED,
+            requestedBy: adminObjectId,
+            requestedAt: now,
+          },
+        ],
+        { session },
+      );
 
-        // ============================================
-        // RETURN EXISTING REJECTION RESULT
-        // ============================================
+      // ============================================
+      // COLLECT REFUND IDENTITIES
+      // ============================================
 
-        return {
-            liveSession: LiveSessionPersistenceMapper.toDomain(liveSession),
-            outcome: "already_rejected",
-            refundIds,
-            refundedBookingCount: refundIds.length,
-            refundAmount,
-        };
+      refundIds.push(refund._id.toString());
+
+      // ============================================
+      // TRACK TOTAL REFUND AMOUNT
+      // ============================================
+
+      refundAmount += payment.amount;
+
+      if (!Number.isSafeInteger(refundAmount)) {
+        throw new AppError("Invalid total refund amount", HttpStatusCode.CONFLICT);
+      }
     }
 
     // ============================================
-    // VALIDATE DATE
+    // RETURN REJECTION RESULT
     // ============================================
 
-    private isValidDate(value: unknown): value is Date {
-        return value instanceof Date && Number.isFinite(value.getTime());
+    return {
+      liveSession: LiveSessionPersistenceMapper.toDomain(updatedSession),
+      outcome: "rejected",
+      refundIds,
+      refundedBookingCount: refundIds.length,
+      refundAmount,
+    };
+  }
+
+  // ============================================
+  // HANDLE IDENTICAL REJECTION RETRIES
+  // ============================================
+
+  private async getExistingRejectionResult(
+    liveSession: LiveSessionDocument,
+    input: LiveSessionSettlementRejectionInput,
+    session: ClientSession,
+  ): Promise<LiveSessionSettlementRejectionResult> {
+    const reviewedAt = liveSession.completionReviewedAt;
+
+    // ============================================
+    // VALIDATE EXISTING ADMIN DECISION
+    // ============================================
+
+    if (
+      liveSession.completionReviewedBy?.toString() !== input.adminId ||
+      liveSession.completionReviewReason !== input.reason ||
+      !this.isValidDate(reviewedAt) ||
+      liveSession.confirmedSeats !== 0 ||
+      liveSession.reservedSeats !== 0
+    ) {
+      throw new AppError(
+        "This settlement has already been rejected or has an inconsistent review state",
+        HttpStatusCode.CONFLICT,
+      );
     }
+
+    // ============================================
+    // RETRIEVE BOOKINGS FROM ORIGINAL REJECTION
+    // ============================================
+
+    const bookings = await LiveSessionBookingModel.find({
+      liveSessionId: liveSession._id,
+      cancelledBy: input.adminId,
+      cancelledAt: reviewedAt,
+      cancellationReason: input.reason,
+      status: {
+        $in: [LiveSessionBookingStatus.REFUND_PENDING, LiveSessionBookingStatus.REFUNDED],
+      },
+    }).session(session);
+
+    const refundIds: string[] = [];
+    let refundAmount = 0;
+
+    for (const booking of bookings) {
+      // ============================================
+      // VALIDATE EXISTING BOOKING
+      // ============================================
+
+      if (!booking.paymentId || !this.isValidDate(booking.bookedAt)) {
+        throw new AppError("Existing rejection booking is inconsistent", HttpStatusCode.CONFLICT);
+      }
+
+      const paymentId = booking.paymentId.toString();
+
+      // ============================================
+      // RETRIEVE EXISTING REFUND REQUEST
+      // ============================================
+
+      const refund = await RefundModel.findOne({
+        paymentId: booking.paymentId,
+        userId: booking.userId,
+        requestId: `live-session-cancelled:${paymentId}`,
+        requestedBy: input.adminId,
+        requestedAt: reviewedAt,
+        reason: input.reason,
+      }).session(session);
+
+      // ============================================
+      // VALIDATE EXISTING REFUND INFORMATION
+      // ============================================
+
+      if (
+        !refund ||
+        refund.amount !== booking.amount ||
+        refund.currency !== booking.currency ||
+        !Number.isSafeInteger(refund.amount) ||
+        refund.amount <= 0
+      ) {
+        throw new AppError(
+          "Existing rejection refund information is inconsistent",
+          HttpStatusCode.CONFLICT,
+        );
+      }
+
+      // Preserve the original refund destination.
+      // Do not create a new wallet refund for
+      // an existing rejected settlement.
+
+      refundIds.push(refund._id.toString());
+      refundAmount += refund.amount;
+
+      if (!Number.isSafeInteger(refundAmount)) {
+        throw new AppError("Invalid existing refund amount", HttpStatusCode.CONFLICT);
+      }
+    }
+
+    // ============================================
+    // RETURN EXISTING REJECTION RESULT
+    // ============================================
+
+    return {
+      liveSession: LiveSessionPersistenceMapper.toDomain(liveSession),
+      outcome: "already_rejected",
+      refundIds,
+      refundedBookingCount: refundIds.length,
+      refundAmount,
+    };
+  }
+
+  // ============================================
+  // VALIDATE DATE
+  // ============================================
+
+  private isValidDate(value: unknown): value is Date {
+    return value instanceof Date && Number.isFinite(value.getTime());
+  }
 }

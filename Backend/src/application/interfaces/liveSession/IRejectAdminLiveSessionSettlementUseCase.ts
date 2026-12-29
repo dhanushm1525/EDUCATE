@@ -3,8 +3,7 @@ import {
   AdminLiveSessionSettlementRejectionResponseDTO,
 } from "../../dtos/liveSessions/AdminLiveSessionSettlementRejectionDTO";
 
-export interface RejectAdminLiveSessionSettlementInput
-  extends AdminLiveSessionSettlementRejectionDTO {
+export interface RejectAdminLiveSessionSettlementInput extends AdminLiveSessionSettlementRejectionDTO {
   liveSessionId: string;
 
   adminId: string;

@@ -5,117 +5,93 @@ import { StudentWalletTransaction } from "../../domain/entities/StudentWalletTra
 import { StudentWalletTransactionResult } from "../../domain/repositories/studentWalletRepositories/IStudentWalletTransactionRepository";
 
 import {
-    StudentWalletResponseDTO,
-    StudentWalletTransactionResponseDTO,
-    StudentWalletTransactionHistoryResponseDTO,
+  StudentWalletResponseDTO,
+  StudentWalletTransactionResponseDTO,
+  StudentWalletTransactionHistoryResponseDTO,
 } from "../dtos/studentWallet/StudentWalletResponseDTO";
 
 export class StudentWalletResponseMapper {
-    // ============================================
-    // MAP STUDENT WALLET RESPONSE
-    // ============================================
+  // ============================================
+  // MAP STUDENT WALLET RESPONSE
+  // ============================================
 
-    static toWalletDTO(
-        wallet: StudentWallet,
-    ): StudentWalletResponseDTO {
-        if (!wallet.walletId) {
-            throw new Error(
-                "Student wallet ID is missing",
-            );
-        }
-
-        return {
-            walletId: wallet.walletId,
-
-            availableBalance:
-                wallet.availableBalance,
-
-            totalRecharged:
-                wallet.totalRecharged,
-
-            totalRefunded:
-                wallet.totalRefunded,
-
-            totalSpent:
-                wallet.totalSpent,
-
-            totalRechargeReversed:
-                wallet.totalRechargeReversed,
-
-            currency: wallet.currency,
-
-            createdAt:
-                wallet.createdAt.toISOString(),
-
-            updatedAt:
-                wallet.updatedAt.toISOString(),
-        };
+  static toWalletDTO(wallet: StudentWallet): StudentWalletResponseDTO {
+    if (!wallet.walletId) {
+      throw new Error("Student wallet ID is missing");
     }
 
-    // ============================================
-    // MAP WALLET TRANSACTION RESPONSE
-    // ============================================
+    return {
+      walletId: wallet.walletId,
 
-    static toTransactionDTO(
-        transaction: StudentWalletTransaction,
-    ): StudentWalletTransactionResponseDTO {
-        if (!transaction.transactionId) {
-            throw new Error(
-                "Student wallet transaction ID is missing",
-            );
-        }
+      availableBalance: wallet.availableBalance,
 
-        return {
-            transactionId:
-                transaction.transactionId,
+      totalRecharged: wallet.totalRecharged,
 
-            type: transaction.type,
+      totalRefunded: wallet.totalRefunded,
 
-            amount: transaction.amount,
+      totalSpent: wallet.totalSpent,
 
-            balanceChange:
-                transaction.balanceChange,
+      totalRechargeReversed: wallet.totalRechargeReversed,
 
-            balanceBefore:
-                transaction.balanceBefore,
+      currency: wallet.currency,
 
-            balanceAfter:
-                transaction.balanceAfter,
+      createdAt: wallet.createdAt.toISOString(),
 
-            referenceId:
-                transaction.referenceId,
+      updatedAt: wallet.updatedAt.toISOString(),
+    };
+  }
 
-            description:
-                transaction.description,
+  // ============================================
+  // MAP WALLET TRANSACTION RESPONSE
+  // ============================================
 
-            currency:
-                transaction.currency,
-
-            createdAt:
-                transaction.createdAt.toISOString(),
-        };
+  static toTransactionDTO(
+    transaction: StudentWalletTransaction,
+  ): StudentWalletTransactionResponseDTO {
+    if (!transaction.transactionId) {
+      throw new Error("Student wallet transaction ID is missing");
     }
 
-    // ============================================
-    // MAP PAGINATED TRANSACTION HISTORY
-    // ============================================
+    return {
+      transactionId: transaction.transactionId,
 
-    static toTransactionHistoryDTO(
-        result: StudentWalletTransactionResult,
-    ): StudentWalletTransactionHistoryResponseDTO {
-        return {
-            transactions: result.transactions.map(
-                (transaction) =>
-                    this.toTransactionDTO(transaction),
-            ),
+      type: transaction.type,
 
-            total: result.total,
+      amount: transaction.amount,
 
-            page: result.page,
+      balanceChange: transaction.balanceChange,
 
-            limit: result.limit,
+      balanceBefore: transaction.balanceBefore,
 
-            totalPages: result.totalPages,
-        };
-    }
+      balanceAfter: transaction.balanceAfter,
+
+      referenceId: transaction.referenceId,
+
+      description: transaction.description,
+
+      currency: transaction.currency,
+
+      createdAt: transaction.createdAt.toISOString(),
+    };
+  }
+
+  // ============================================
+  // MAP PAGINATED TRANSACTION HISTORY
+  // ============================================
+
+  static toTransactionHistoryDTO(
+    result: StudentWalletTransactionResult,
+  ): StudentWalletTransactionHistoryResponseDTO {
+    return {
+      transactions: result.transactions.map((transaction) => this.toTransactionDTO(transaction)),
+
+      total: result.total,
+
+      page: result.page,
+
+      limit: result.limit,
+
+      totalPages: result.totalPages,
+    };
+  }
 }

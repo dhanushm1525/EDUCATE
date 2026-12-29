@@ -8,7 +8,5 @@ import {
 // ============================================
 
 export interface IPurchaseCourseWithWalletUseCase {
-  execute(
-    input: WalletCourseEnrollmentInput,
-  ): Promise<WalletCourseEnrollmentResult>;
+  execute(input: WalletCourseEnrollmentInput): Promise<WalletCourseEnrollmentResult>;
 }

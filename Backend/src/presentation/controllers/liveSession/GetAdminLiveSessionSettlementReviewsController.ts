@@ -1,8 +1,4 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IGetAdminLiveSessionSettlementReviewsUseCase } from "../../../application/interfaces/liveSession/IGetAdminLiveSessionSettlementReviewsUseCase";
 
@@ -13,64 +9,53 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class GetAdminLiveSessionSettlementReviewsController {
-    constructor(
-        private readonly _getAdminLiveSessionSettlementReviewsUseCase:
-            IGetAdminLiveSessionSettlementReviewsUseCase,
-    ) { }
+  constructor(
+    private readonly _getAdminLiveSessionSettlementReviewsUseCase: IGetAdminLiveSessionSettlementReviewsUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
+  async handle(
+    req: Request,
 
-        res: Response,
+    res: Response,
 
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ========================================
-            // VALIDATE AUTHENTICATED USER
-            // ========================================
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      // ========================================
+      // VALIDATE AUTHENTICATED USER
+      // ========================================
 
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-            // ========================================
-            // VALIDATE REQUEST QUERY
-            // ========================================
+      // ========================================
+      // VALIDATE REQUEST QUERY
+      // ========================================
 
-            const dto =
-                getAdminLiveSessionSettlementReviewsQuerySchema.parse(
-                    req.query,
-                );
+      const dto = getAdminLiveSessionSettlementReviewsQuerySchema.parse(req.query);
 
-            // ========================================
-            // EXECUTE USE CASE
-            // ========================================
+      // ========================================
+      // EXECUTE USE CASE
+      // ========================================
 
-            const result =
-                await this._getAdminLiveSessionSettlementReviewsUseCase.execute(
-                    dto,
-                );
+      const result = await this._getAdminLiveSessionSettlementReviewsUseCase.execute(dto);
 
-            // ========================================
-            // RETURN RESPONSE
-            // ========================================
+      // ========================================
+      // RETURN RESPONSE
+      // ========================================
 
-            res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Cache-Control", "no-store");
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message:
-                    "Live session settlement reviews retrieved successfully",
+        message: "Live session settlement reviews retrieved successfully",
 
-                data: result,
-            });
-        } catch (error) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 }

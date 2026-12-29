@@ -7,17 +7,17 @@ import { StudentWalletTransactionHistoryResponseDTO } from "../../dtos/studentWa
 // ============================================
 
 export interface GetStudentWalletTransactionsInput {
-    userId: string;
+  userId: string;
 
-    type?: StudentWalletTransactionType;
+  type?: StudentWalletTransactionType;
 
-    fromDate?: Date;
+  fromDate?: Date;
 
-    toDate?: Date;
+  toDate?: Date;
 
-    page: number;
+  page: number;
 
-    limit: number;
+  limit: number;
 }
 
 // ============================================
@@ -25,7 +25,7 @@ export interface GetStudentWalletTransactionsInput {
 // ============================================
 
 export interface IGetStudentWalletTransactionsUseCase {
-    execute(
-        input: GetStudentWalletTransactionsInput,
-    ): Promise<StudentWalletTransactionHistoryResponseDTO>;
+  execute(
+    input: GetStudentWalletTransactionsInput,
+  ): Promise<StudentWalletTransactionHistoryResponseDTO>;
 }

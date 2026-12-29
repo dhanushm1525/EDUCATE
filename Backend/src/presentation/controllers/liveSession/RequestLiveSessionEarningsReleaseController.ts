@@ -1,14 +1,10 @@
-import {
-    Request,
-    Response,
-    NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { IRequestLiveSessionEarningsReleaseUseCase } from "../../../application/interfaces/liveSession/IRequestLiveSessionEarningsReleaseUseCase";
 
 import {
-    liveSessionIdParamsSchema,
-    requestLiveSessionEarningsReleaseBodySchema,
+  liveSessionIdParamsSchema,
+  requestLiveSessionEarningsReleaseBodySchema,
 } from "../../../shared/schema/liveSession/liveSessionSchema";
 
 import { AppError } from "../../../shared/errors/AppError";
@@ -16,78 +12,59 @@ import { AppError } from "../../../shared/errors/AppError";
 import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 
 export class RequestLiveSessionEarningsReleaseController {
-    constructor(
-        private readonly _requestEarningsReleaseUseCase:
-            IRequestLiveSessionEarningsReleaseUseCase,
-    ) { }
+  constructor(
+    private readonly _requestEarningsReleaseUseCase: IRequestLiveSessionEarningsReleaseUseCase,
+  ) {}
 
-    async handle(
-        req: Request,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> {
-        try {
-            // ============================================
-            // VERIFY AUTHENTICATION
-            // ============================================
+  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      // ============================================
+      // VERIFY AUTHENTICATION
+      // ============================================
 
-            if (!req.user) {
-                throw new AppError(
-                    "Unauthorized",
-                    HttpStatusCode.UNAUTHORIZED,
-                );
-            }
+      if (!req.user) {
+        throw new AppError("Unauthorized", HttpStatusCode.UNAUTHORIZED);
+      }
 
-            // ============================================
-            // VALIDATE REQUEST PARAMETERS
-            // ============================================
+      // ============================================
+      // VALIDATE REQUEST PARAMETERS
+      // ============================================
 
-            const { liveSessionId } =
-                liveSessionIdParamsSchema.parse(
-                    req.params,
-                );
+      const { liveSessionId } = liveSessionIdParamsSchema.parse(req.params);
 
-            // ============================================
-            // VALIDATE REQUEST BODY
-            // ============================================
+      // ============================================
+      // VALIDATE REQUEST BODY
+      // ============================================
 
-            const { reason } =
-                requestLiveSessionEarningsReleaseBodySchema
-                    .parse(req.body);
+      const { reason } = requestLiveSessionEarningsReleaseBodySchema.parse(req.body);
 
-            // ============================================
-            // EXECUTE USE CASE
-            // ============================================
+      // ============================================
+      // EXECUTE USE CASE
+      // ============================================
 
-            const result =
-                await this._requestEarningsReleaseUseCase
-                    .execute({
-                        liveSessionId,
+      const result = await this._requestEarningsReleaseUseCase.execute({
+        liveSessionId,
 
-                        teacherId: req.user.userId,
+        teacherId: req.user.userId,
 
-                        reason,
-                    });
+        reason,
+      });
 
-            // ============================================
-            // SEND RESPONSE
-            // ============================================
+      // ============================================
+      // SEND RESPONSE
+      // ============================================
 
-            res.setHeader(
-                "Cache-Control",
-                "no-store",
-            );
+      res.setHeader("Cache-Control", "no-store");
 
-            res.status(HttpStatusCode.OK).json({
-                success: true,
+      res.status(HttpStatusCode.OK).json({
+        success: true,
 
-                message:
-                    "Earnings release request submitted successfully",
+        message: "Earnings release request submitted successfully",
 
-                data: result,
-            });
-        } catch (error: unknown) {
-            next(error);
-        }
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
     }
+  }
 }

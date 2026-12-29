@@ -5,35 +5,33 @@ import { LiveSession } from "../../../domain/entities/LiveSession";
 // ============================================
 
 export interface LiveSessionSettlementApprovalInput {
-    liveSessionId: string;
+  liveSessionId: string;
 
-    adminId: string;
+  adminId: string;
 
-    reason: string;
+  reason: string;
 
-    expectedUpdatedAt: Date;
+  expectedUpdatedAt: Date;
 }
 
 // ============================================
 // ADMIN SETTLEMENT APPROVAL OUTCOME
 // ============================================
 
-export type LiveSessionSettlementApprovalOutcome =
-    | "approved"
-    | "already_approved";
+export type LiveSessionSettlementApprovalOutcome = "approved" | "already_approved";
 
 // ============================================
 // ADMIN SETTLEMENT APPROVAL RESULT
 // ============================================
 
 export interface LiveSessionSettlementApprovalResult {
-    liveSession: LiveSession;
+  liveSession: LiveSession;
 
-    outcome: LiveSessionSettlementApprovalOutcome;
+  outcome: LiveSessionSettlementApprovalOutcome;
 
-    releasedBookingCount: number;
+  releasedBookingCount: number;
 
-    releasedAmount: number;
+  releasedAmount: number;
 }
 
 // ============================================
@@ -41,7 +39,5 @@ export interface LiveSessionSettlementApprovalResult {
 // ============================================
 
 export interface ILiveSessionSettlementApprovalTransaction {
-    approve(
-        input: LiveSessionSettlementApprovalInput,
-    ): Promise<LiveSessionSettlementApprovalResult>;
+  approve(input: LiveSessionSettlementApprovalInput): Promise<LiveSessionSettlementApprovalResult>;
 }

@@ -26,36 +26,27 @@ import { HttpStatusCode } from "../../shared/enums/HttpStatusCode";
 // LIVE SESSION BOOKING CANCELLATION TRANSACTION
 // ============================================
 
-export class MongoLiveSessionBookingCancellationTransaction
-  implements ILiveSessionBookingCancellationTransaction {
-  constructor(
-    private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction,
-  ) { }
+export class MongoLiveSessionBookingCancellationTransaction implements ILiveSessionBookingCancellationTransaction {
+  constructor(private readonly _teacherEarningTransaction: IMongoTeacherEarningTransaction) {}
 
   // ============================================
   // EXECUTE BOOKING CANCELLATION
   // ============================================
 
-  async execute(
-    input: CancelLiveSessionBookingInput,
-  ): Promise<CancelLiveSessionBookingResult> {
+  async execute(input: CancelLiveSessionBookingInput): Promise<CancelLiveSessionBookingResult> {
     // ============================================
     // VALIDATE INPUT
     // ============================================
 
     const mongoIdPattern = /^[a-fA-F0-9]{24}$/;
-    const uuidPattern =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
     if (
       !mongoIdPattern.test(input.bookingId) ||
       !mongoIdPattern.test(input.userId) ||
       !uuidPattern.test(input.reservationAttemptId)
     ) {
-      throw new AppError(
-        "Invalid booking cancellation identity",
-        HttpStatusCode.BAD_REQUEST,
-      );
+      throw new AppError("Invalid booking cancellation identity", HttpStatusCode.BAD_REQUEST);
     }
 
     try {
@@ -108,10 +99,7 @@ export class MongoLiveSessionBookingCancellationTransaction
     }).session(session);
 
     if (!booking) {
-      throw new AppError(
-        "Live session booking not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Live session booking not found", HttpStatusCode.NOT_FOUND);
     }
 
     // ============================================
@@ -119,17 +107,11 @@ export class MongoLiveSessionBookingCancellationTransaction
     // ============================================
 
     if (booking.reservationAttemptId !== input.reservationAttemptId) {
-      throw new AppError(
-        "Booking attempt has changed",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Booking attempt has changed", HttpStatusCode.CONFLICT);
     }
 
     if (!booking.paymentId || !booking.bookedAt) {
-      throw new AppError(
-        "Only confirmed paid bookings can be cancelled",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Only confirmed paid bookings can be cancelled", HttpStatusCode.CONFLICT);
     }
 
     const bookingId = booking._id.toString();
@@ -163,10 +145,7 @@ export class MongoLiveSessionBookingCancellationTransaction
       payment.currency !== booking.currency ||
       payment.currency !== "INR"
     ) {
-      throw new AppError(
-        "Associated booking payment is invalid",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Associated booking payment is invalid", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
@@ -193,10 +172,7 @@ export class MongoLiveSessionBookingCancellationTransaction
         existingRefund.amount !== payment.amount ||
         existingRefund.currency !== payment.currency
       ) {
-        throw new AppError(
-          "Existing cancellation state is inconsistent",
-          HttpStatusCode.CONFLICT,
-        );
+        throw new AppError("Existing cancellation state is inconsistent", HttpStatusCode.CONFLICT);
       }
 
       // ============================================
@@ -209,10 +185,7 @@ export class MongoLiveSessionBookingCancellationTransaction
           existingRefund.status !== RefundStatus.PROCESSED ||
           !booking.refundedAt
         ) {
-          throw new AppError(
-            "Existing refund state is inconsistent",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Existing refund state is inconsistent", HttpStatusCode.CONFLICT);
         }
       } else {
         // ============================================
@@ -223,10 +196,7 @@ export class MongoLiveSessionBookingCancellationTransaction
           payment.status !== PaymentStatus.PAID ||
           existingRefund.status === RefundStatus.PROCESSED
         ) {
-          throw new AppError(
-            "Pending refund state is inconsistent",
-            HttpStatusCode.CONFLICT,
-          );
+          throw new AppError("Pending refund state is inconsistent", HttpStatusCode.CONFLICT);
         }
       }
 
@@ -250,25 +220,17 @@ export class MongoLiveSessionBookingCancellationTransaction
       booking.status !== LiveSessionBookingStatus.CONFIRMED ||
       payment.status !== PaymentStatus.PAID
     ) {
-      throw new AppError(
-        "Booking is not eligible for cancellation",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Booking is not eligible for cancellation", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // FIND LIVE SESSION
     // ============================================
 
-    const liveSession = await LiveSessionModel.findById(
-      booking.liveSessionId,
-    ).session(session);
+    const liveSession = await LiveSessionModel.findById(booking.liveSessionId).session(session);
 
     if (!liveSession) {
-      throw new AppError(
-        "Live session not found",
-        HttpStatusCode.NOT_FOUND,
-      );
+      throw new AppError("Live session not found", HttpStatusCode.NOT_FOUND);
     }
 
     const now = new Date();
@@ -297,8 +259,7 @@ export class MongoLiveSessionBookingCancellationTransaction
     // CALCULATE FULL REFUND AMOUNT
     // ============================================
 
-    const refundAmount =
-      LiveSessionCancellationPolicy.calculateFullRefundAmount(domainBooking);
+    const refundAmount = LiveSessionCancellationPolicy.calculateFullRefundAmount(domainBooking);
 
     // ============================================
     // PREVENT DUPLICATE REFUND REQUESTS
@@ -324,22 +285,16 @@ export class MongoLiveSessionBookingCancellationTransaction
       !Number.isSafeInteger(liveSession.reservedSeats) ||
       liveSession.confirmedSeats <= 0 ||
       liveSession.reservedSeats < 0 ||
-      liveSession.confirmedSeats + liveSession.reservedSeats >
-      liveSession.maxParticipants
+      liveSession.confirmedSeats + liveSession.reservedSeats > liveSession.maxParticipants
     ) {
-      throw new AppError(
-        "Invalid live session seat counters",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Invalid live session seat counters", HttpStatusCode.CONFLICT);
     }
 
     // ============================================
     // RELEASE CONFIRMED SEAT
     // ============================================
 
-    const nextUpdatedAt = new Date(
-      Math.max(Date.now(), liveSession.updatedAt.getTime() + 1),
-    );
+    const nextUpdatedAt = new Date(Math.max(Date.now(), liveSession.updatedAt.getTime() + 1));
 
     const updatedSession = await LiveSessionModel.findOneAndUpdate(
       {
@@ -362,10 +317,7 @@ export class MongoLiveSessionBookingCancellationTransaction
     );
 
     if (!updatedSession) {
-      throw new AppError(
-        "Unable to release confirmed seat",
-        HttpStatusCode.CONFLICT,
-      );
+      throw new AppError("Unable to release confirmed seat", HttpStatusCode.CONFLICT);
     }
 
     // ============================================

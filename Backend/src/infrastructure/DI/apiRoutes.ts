@@ -41,10 +41,7 @@ import {
   updateCourseController,
 } from "./courseDependencies";
 
-import {
-  createCategoryController,
-  getCategoriesController,
-} from "./categoryDependencies";
+import { createCategoryController, getCategoriesController } from "./categoryDependencies";
 
 import {
   createChapterController,
@@ -90,10 +87,7 @@ import {
   updateAssignmentController,
 } from "./assignmentDependencies";
 
-import {
-  enrollInCourseController,
-  getMyEnrolledCoursesController,
-} from "./enrollmentDependencies";
+import { enrollInCourseController, getMyEnrolledCoursesController } from "./enrollmentDependencies";
 
 import { courseProgressControllers } from "./courseProgressDependencies";
 
@@ -132,10 +126,7 @@ import {
   validateCouponController,
 } from "./couponDependencies";
 
-import {
-  adminFinanceControllers,
-  teacherFinanceControllers,
-} from "./financeDependencies";
+import { adminFinanceControllers, teacherFinanceControllers } from "./financeDependencies";
 
 import { studentWalletControllers } from "./studentWalletDependencies";
 
@@ -192,8 +183,7 @@ export const apiRoutes = createApiRouter({
 
     updateUserStatus: updateUserStatusController,
 
-    generateProfileImageUploadUrl:
-      generateProfileImageUploadUrlController,
+    generateProfileImageUploadUrl: generateProfileImageUploadUrlController,
 
     updateProfileImage: updateProfileImageController,
   },
@@ -227,13 +217,11 @@ export const apiRoutes = createApiRouter({
 
     getLearningContent: getCourseLearningContentController,
 
-    generateThumbnailUploadUrl:
-      generateCourseThumbnailUploadUrlController,
+    generateThumbnailUploadUrl: generateCourseThumbnailUploadUrlController,
 
     getStudentById: getStudentCourseController,
 
-    getStudentLearningContent:
-      getStudentCourseLearningContentController,
+    getStudentLearningContent: getStudentCourseLearningContentController,
   },
 
   // ============================================
@@ -277,14 +265,11 @@ export const apiRoutes = createApiRouter({
 
     delete: deleteLessonController,
 
-    generateMediaUploadUrl:
-      generateLessonMediaUploadUrlController,
+    generateMediaUploadUrl: generateLessonMediaUploadUrlController,
 
-    cleanupMedia:
-      cleanupLessonMediaController,
+    cleanupMedia: cleanupLessonMediaController,
 
-    getStudentLesson:
-      getStudentLessonController,
+    getStudentLesson: getStudentLessonController,
   },
 
   // ============================================
@@ -294,20 +279,15 @@ export const apiRoutes = createApiRouter({
   teacherApplications: {
     create: createTeacherApplicationController,
 
-    getPending:
-      getPendingTeacherApplicationsController,
+    getPending: getPendingTeacherApplicationsController,
 
-    approve:
-      approveTeacherApplicationController,
+    approve: approveTeacherApplicationController,
 
-    reject:
-      rejectTeacherApplicationController,
+    reject: rejectTeacherApplicationController,
 
-    generateUploadUrl:
-      generateTeacherApplicationUploadUrlController,
+    generateUploadUrl: generateTeacherApplicationUploadUrlController,
 
-    getMine:
-      getMyTeacherApplicationController,
+    getMine: getMyTeacherApplicationController,
   },
 
   // ============================================
@@ -315,44 +295,31 @@ export const apiRoutes = createApiRouter({
   // ============================================
 
   assignments: {
-    create:
-      createAssignmentController,
+    create: createAssignmentController,
 
-    getByLesson:
-      getAssignmentByLessonController,
+    getByLesson: getAssignmentByLessonController,
 
-    update:
-      updateAssignmentController,
+    update: updateAssignmentController,
 
-    delete:
-      deleteAssignmentController,
+    delete: deleteAssignmentController,
 
-    getStudent:
-      getStudentAssignmentController,
+    getStudent: getStudentAssignmentController,
 
-    submit:
-      submitAssignmentController,
+    submit: submitAssignmentController,
 
-    getResults:
-      getAssignmentResultsController,
+    getResults: getAssignmentResultsController,
 
-    getTeacherSubmissions:
-      getTeacherAssignmentSubmissionsController,
+    getTeacherSubmissions: getTeacherAssignmentSubmissionsController,
 
-    getTeacherSubmissionDetail:
-      getTeacherSubmissionDetailController,
+    getTeacherSubmissionDetail: getTeacherSubmissionDetailController,
 
-    gradeSubmission:
-      gradeAssignmentSubmissionController,
+    gradeSubmission: gradeAssignmentSubmissionController,
 
-    getTeacherAssignments:
-      getTeacherAssignmentsController,
+    getTeacherAssignments: getTeacherAssignmentsController,
 
-    startAttempt:
-      startAssignmentAttemptController,
+    startAttempt: startAssignmentAttemptController,
 
-    saveAnswers:
-      saveAssignmentAnswersController,
+    saveAnswers: saveAssignmentAnswersController,
   },
 
   // ============================================
@@ -360,32 +327,23 @@ export const apiRoutes = createApiRouter({
   // ============================================
 
   writtenAssignments: {
-    create:
-      createWrittenAssignmentController,
+    create: createWrittenAssignmentController,
 
-    getByLesson:
-      getWrittenAssignmentsByLessonController,
+    getByLesson: getWrittenAssignmentsByLessonController,
 
-    getTeacherAssignments:
-      getTeacherWrittenAssignmentsController,
+    getTeacherAssignments: getTeacherWrittenAssignmentsController,
 
-    getStudentCourseAssignments:
-      getStudentCourseWrittenAssignmentsController,
+    getStudentCourseAssignments: getStudentCourseWrittenAssignmentsController,
 
-    generateUploadUrl:
-      generateWrittenAssignmentUploadUrlController,
+    generateUploadUrl: generateWrittenAssignmentUploadUrlController,
 
-    confirmSubmission:
-      confirmWrittenAssignmentSubmissionController,
+    confirmSubmission: confirmWrittenAssignmentSubmissionController,
 
-    reviewSubmission:
-      reviewWrittenAssignmentSubmissionController,
+    reviewSubmission: reviewWrittenAssignmentSubmissionController,
 
-    getTeacherSubmissions:
-      getTeacherWrittenAssignmentSubmissionsController,
+    getTeacherSubmissions: getTeacherWrittenAssignmentSubmissionsController,
 
-    generateTeacherDownloadUrl:
-      generateTeacherWrittenAssignmentDownloadUrlController,
+    generateTeacherDownloadUrl: generateTeacherWrittenAssignmentDownloadUrlController,
   },
 
   // ============================================
@@ -393,11 +351,9 @@ export const apiRoutes = createApiRouter({
   // ============================================
 
   enrollments: {
-    enroll:
-      enrollInCourseController,
+    enroll: enrollInCourseController,
 
-    getMine:
-      getMyEnrolledCoursesController,
+    getMine: getMyEnrolledCoursesController,
   },
 
   // ============================================
@@ -405,114 +361,91 @@ export const apiRoutes = createApiRouter({
   // ============================================
 
   payments: {
-    createOrder:
-      createPaymentOrderController,
+    createOrder: createPaymentOrderController,
 
-    verify:
-      verifyPaymentController,
+    verify: verifyPaymentController,
 
-    webhook:
-      handlePaymentWebhookController,
+    webhook: handlePaymentWebhookController,
 
-    purchaseWithWallet:
-      purchaseCourseWithWalletController,
+    purchaseWithWallet: purchaseCourseWithWalletController,
   },
 
   // ============================================
   // COURSE PROGRESS
   // ============================================
 
-  courseProgress:
-    courseProgressControllers,
+  courseProgress: courseProgressControllers,
 
   // ============================================
   // REVIEWS
   // ============================================
 
-  reviews:
-    reviewControllers,
+  reviews: reviewControllers,
 
   // ============================================
   // WISHLIST
   // ============================================
 
-  wishlist:
-    wishlistControllers,
+  wishlist: wishlistControllers,
 
   // ============================================
   // COUPONS
   // ============================================
 
   coupons: {
-    create:
-      createCouponController,
+    create: createCouponController,
 
-    getAll:
-      getCouponsController,
+    getAll: getCouponsController,
 
-    getById:
-      getCouponDetailsController,
+    getById: getCouponDetailsController,
 
-    update:
-      updateCouponController,
+    update: updateCouponController,
 
-    updateStatus:
-      updateCouponStatusController,
+    updateStatus: updateCouponStatusController,
 
-    getRedemptions:
-      getCouponRedemptionsController,
+    getRedemptions: getCouponRedemptionsController,
 
-    validate:
-      validateCouponController,
+    validate: validateCouponController,
 
-    getAvailable:
-      getAvailableCouponsController,
+    getAvailable: getAvailableCouponsController,
   },
 
   // ============================================
   // STUDENT WALLET
   // ============================================
 
-  studentWallet:
-    studentWalletControllers,
+  studentWallet: studentWalletControllers,
 
   // ============================================
   // TEACHER FINANCE
   // ============================================
 
-  teacherFinance:
-    teacherFinanceControllers,
+  teacherFinance: teacherFinanceControllers,
 
   // ============================================
   // ADMIN FINANCE
   // ============================================
 
-  adminFinance:
-    adminFinanceControllers,
+  adminFinance: adminFinanceControllers,
 
   // ============================================
   // TEACHER LIVE SESSIONS
   // ============================================
 
-  teacherLiveSessions:
-    teacherLiveSessionControllers,
+  teacherLiveSessions: teacherLiveSessionControllers,
 
   // ============================================
   // ADMIN LIVE SESSION SETTLEMENT
   // ============================================
 
   adminLiveSessionSettlements: {
-    getReviews:
-      getAdminLiveSessionSettlementReviewsController,
+    getReviews: getAdminLiveSessionSettlementReviewsController,
 
-    getReviewDetails:
-      getAdminLiveSessionSettlementReviewDetailsController,
+    getReviewDetails: getAdminLiveSessionSettlementReviewDetailsController,
 
-    approveSettlement:
-      approveAdminLiveSessionSettlementController,
+    approveSettlement: approveAdminLiveSessionSettlementController,
 
-    rejectSettlement:
-      rejectAdminLiveSessionSettlementController,
+    rejectSettlement: rejectAdminLiveSessionSettlementController,
   },
 
   // ============================================
@@ -520,19 +453,16 @@ export const apiRoutes = createApiRouter({
   // ============================================
 
   publicLiveSessions: {
-    getPublished:
-      getPublishedLiveSessionsController,
+    getPublished: getPublishedLiveSessionsController,
 
-    getPublishedById:
-      getPublishedLiveSessionByIdController,
+    getPublishedById: getPublishedLiveSessionByIdController,
   },
 
   // ============================================
   // LIVE SESSION BOOKINGS
   // ============================================
 
-  liveSessionBookings:
-    liveSessionBookingControllers,
+  liveSessionBookings: liveSessionBookingControllers,
 
   // ============================================
   // REFUNDS
