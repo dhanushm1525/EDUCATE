@@ -1,70 +1,110 @@
-import { Assignment, AssignmentQuestion } from "../../domain/entities/Assingment";
+import {
+  Assignment,
+  AssignmentQuestion,
+} from "../../domain/entities/Assingment";
 
-import { AssignmentDocument, AssignmentQuestionDocument } from "../database/models/AssignmentModel";
+import {
+  AssignmentDocument,
+  AssignmentQuestionDocument,
+} from "../database/models/AssignmentModel";
 
 import { randomUUID } from "crypto";
 
 export class AssignmentPersistenceMapper {
+  // ============================================
+  // MAP DOMAIN ENTITY TO PERSISTENCE
+  // ============================================
+
   static toPersistence(assignment: Assignment) {
     return {
       lessonId: assignment.lessonId,
 
       title: assignment.title,
+
       description: assignment.description,
 
-      questions: assignment.questions.map((question) => ({
-        questionId: question.questionId ?? randomUUID(),
-        question: question.question,
-        options: question.options,
-        correctAnswer: question.correctAnswer,
-        marks: question.marks,
-      })),
+      questions: assignment.questions.map(
+        (question) => ({
+          questionId:
+            question.questionId ?? randomUUID(),
+
+          question: question.question,
+
+          options: question.options,
+
+          correctAnswer: question.correctAnswer,
+
+          marks: question.marks,
+        }),
+      ),
 
       totalMarks: assignment.totalMarks,
+
       passingMarks: assignment.passingMarks,
 
       timeLimit: assignment.timeLimit,
+
       attemptsAllowed: assignment.attemptsAllowed,
 
-      dueDate: assignment.dueDate ?? null,
       isRequired: assignment.isRequired ?? true,
     };
   }
 
-  static toDomain(document: AssignmentDocument): Assignment {
+  // ============================================
+  // MAP DATABASE DOCUMENT TO DOMAIN ENTITY
+  // ============================================
+
+  static toDomain(
+    document: AssignmentDocument,
+  ): Assignment {
     return {
       assignmentId: document._id.toString(),
 
       lessonId: document.lessonId.toString(),
 
       title: document.title,
+
       description: document.description,
 
       questions: document.questions.map(
-        (question: AssignmentQuestionDocument): AssignmentQuestion => ({
+        (
+          question: AssignmentQuestionDocument,
+        ): AssignmentQuestion => ({
           questionId: question.questionId,
+
           question: question.question,
+
           options: question.options,
+
           correctAnswer: question.correctAnswer,
+
           marks: question.marks,
         }),
       ),
 
       totalMarks: document.totalMarks,
+
       passingMarks: document.passingMarks,
 
       timeLimit: document.timeLimit,
+
       attemptsAllowed: document.attemptsAllowed,
 
-      dueDate: document.dueDate ?? null,
+      isRequired: document.isRequired ?? true,
 
       createdAt: document.createdAt,
+
       updatedAt: document.updatedAt,
-      isRequired: document.isRequired ?? true,
     };
   }
 
-  static toPersistenceUpdate(assignment: Partial<Assignment>) {
+  // ============================================
+  // MAP PARTIAL ASSIGNMENT UPDATE
+  // ============================================
+
+  static toPersistenceUpdate(
+    assignment: Partial<Assignment>,
+  ) {
     return {
       ...(assignment.lessonId !== undefined && {
         lessonId: assignment.lessonId,
@@ -98,9 +138,6 @@ export class AssignmentPersistenceMapper {
         attemptsAllowed: assignment.attemptsAllowed,
       }),
 
-      ...(assignment.dueDate !== undefined && {
-        dueDate: assignment.dueDate,
-      }),
       ...(assignment.isRequired !== undefined && {
         isRequired: assignment.isRequired,
       }),

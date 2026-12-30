@@ -1,63 +1,92 @@
-import { Document, Schema, model, Types } from "mongoose";
+import {
+  Document,
+  Schema,
+  model,
+  Types,
+} from "mongoose";
 
-export interface WrittenAssignmentDocument extends Document {
+// ============================================
+// WRITTEN ASSIGNMENT DOCUMENT
+// ============================================
+
+export interface WrittenAssignmentDocument
+  extends Document {
   _id: Types.ObjectId;
+
   lessonId: Types.ObjectId;
 
   title: string;
+
   description?: string;
 
   maxMarks: number;
-  dueDate?: Date | null;
+
   isRequired: boolean;
 
   createdAt: Date;
+
   updatedAt: Date;
 }
 
-const writtenAssignmentSchema = new Schema<WrittenAssignmentDocument>(
-  {
-    lessonId: {
-      type: Schema.Types.ObjectId,
-      ref: "Lesson",
-      required: true,
-      index: true,
-    },
+// ============================================
+// WRITTEN ASSIGNMENT SCHEMA
+// ============================================
 
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+const writtenAssignmentSchema =
+  new Schema<WrittenAssignmentDocument>(
+    {
+      lessonId: {
+        type: Schema.Types.ObjectId,
 
-    description: {
-      type: String,
-      trim: true,
-    },
+        ref: "Lesson",
 
-    maxMarks: {
-      type: Number,
-      required: true,
-      min: 1,
-    },
+        required: true,
 
-    dueDate: {
-      type: Date,
-      default: null,
-    },
+        index: true,
+      },
 
-    isRequired: {
-      type: Boolean,
-      required: true,
-      default: true,
-    },
-  },
-  {
-    timestamps: true,
-  },
-);
+      title: {
+        type: String,
 
-export const WrittenAssignmentModel = model<WrittenAssignmentDocument>(
-  "WrittenAssignment",
-  writtenAssignmentSchema,
-);
+        required: true,
+
+        trim: true,
+      },
+
+      description: {
+        type: String,
+
+        trim: true,
+      },
+
+      maxMarks: {
+        type: Number,
+
+        required: true,
+
+        min: 1,
+      },
+
+      isRequired: {
+        type: Boolean,
+
+        required: true,
+
+        default: true,
+      },
+    },
+    {
+      timestamps: true,
+    },
+  );
+
+// ============================================
+// EXPORT WRITTEN ASSIGNMENT MODEL
+// ============================================
+
+export const WrittenAssignmentModel =
+  model<WrittenAssignmentDocument>(
+    "WrittenAssignment",
+
+    writtenAssignmentSchema,
+  );

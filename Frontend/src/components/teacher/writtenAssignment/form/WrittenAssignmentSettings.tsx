@@ -1,42 +1,34 @@
-import { Award, CalendarClock, GraduationCap } from "lucide-react";
+import { Award, GraduationCap } from "lucide-react";
 
 import { Input } from "../../../common/ui/Input";
+
 import { WrittenAssignmentFormSection } from "./WrittenAssignmentFormSection";
 
 interface WrittenAssignmentSettingsProps {
   maxMarks: number;
-  dueDate: string;
+
   isRequired: boolean;
+
   onMaxMarksChange: (value: number) => void;
-  onDueDateChange: (value: string) => void;
+
   onRequiredChange: (value: boolean) => void;
-  deadlineError?: string;
 }
-
-const getLocalDateTime = (): string => {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-
-  return now.toISOString().slice(0, 16);
-};
 
 export function WrittenAssignmentSettings({
   maxMarks,
-  dueDate,
   isRequired,
   onMaxMarksChange,
-  onDueDateChange,
   onRequiredChange,
-  deadlineError,
 }: WrittenAssignmentSettingsProps) {
   return (
     <WrittenAssignmentFormSection
       title="Assignment Settings"
-      description="Configure marks, submission deadline and course completion requirements."
+      description="Configure marks and course completion requirements."
       icon={<Award size={20} />}
     >
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5">
         {/* Maximum Marks */}
+
         <div className="space-y-2">
           <Input
             id="written-assignment-max-marks"
@@ -52,36 +44,10 @@ export function WrittenAssignmentSettings({
 
           <p className="text-xs text-slate-500">Maximum marks the student can earn.</p>
         </div>
-
-        {/* Submission Deadline */}
-        <div className="space-y-2">
-          <Input
-            id="written-assignment-due-date"
-            label="Submission Deadline (Optional)"
-            type="datetime-local"
-            min={getLocalDateTime()}
-            value={dueDate}
-            onChange={(event) => onDueDateChange(event.target.value)}
-          />
-
-          <div className="flex items-start gap-2">
-            <CalendarClock size={14} className="mt-0.5 shrink-0 text-violet-400" />
-
-            <p className="text-xs text-slate-500">
-              Students cannot submit after the deadline. Existing submissions can be resubmitted
-              during the 24-hour grace period.
-            </p>
-          </div>
-
-          {deadlineError && (
-            <p role="alert" className="text-xs font-medium text-red-400">
-              {deadlineError}
-            </p>
-          )}
-        </div>
       </div>
 
       {/* Required for Course Completion */}
+
       <div className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-800/60 p-4">
         <input
           id="written-assignment-required"

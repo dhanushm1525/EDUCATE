@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import {
   ClipboardList,
   Info,
@@ -7,7 +8,6 @@ import {
   Award,
   Clock3,
   Repeat2,
-  CalendarClock,
   Plus,
   ArrowLeft,
   Check,
@@ -30,13 +30,6 @@ const createEmptyQuestion = (): AssignmentQuestion => ({
   marks: 1,
 });
 
-const getLocalDateTime = (): string => {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-
-  return now.toISOString().slice(0, 16);
-};
-
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
@@ -55,12 +48,16 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
   const [questions, setQuestions] = useState<AssignmentQuestion[]>([createEmptyQuestion()]);
 
   const [passingMarks, setPassingMarks] = useState(1);
+
   const [timeLimit, setTimeLimit] = useState<number | undefined>();
+
   const [attemptsAllowed, setAttemptsAllowed] = useState<number | undefined>();
-  const [dueDate, setDueDate] = useState("");
-  const [deadlineError, setDeadlineError] = useState("");
 
   const totalMarks = questions.reduce((total, question) => total + Number(question.marks || 0), 0);
+
+  // ============================================
+  // QUESTION MANAGEMENT
+  // ============================================
 
   const updateQuestion = (index: number, updatedQuestion: AssignmentQuestion) => {
     setQuestions((previous) =>
@@ -78,25 +75,15 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
     setQuestions((previous) => [...previous, createEmptyQuestion()]);
   };
 
+  // ============================================
+  // SUBMIT ASSIGNMENT
+  // ============================================
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setDeadlineError("");
 
     if (passingMarks < 1 || passingMarks > totalMarks) {
       return;
-    }
-
-    let deadlineISO: string | undefined;
-
-    if (dueDate) {
-      const selectedDate = new Date(dueDate);
-
-      if (Number.isNaN(selectedDate.getTime()) || selectedDate.getTime() <= Date.now()) {
-        setDeadlineError("Please select a deadline in the future.");
-        return;
-      }
-
-      deadlineISO = selectedDate.toISOString();
     }
 
     const data: CreateAssignmentRequest = {
@@ -106,7 +93,6 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
       passingMarks,
       timeLimit,
       attemptsAllowed,
-      dueDate: deadlineISO,
     };
 
     await onSubmit(data);
@@ -115,6 +101,7 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
   return (
     <div className="w-full space-y-6">
       {/* Assignment Header */}
+
       <div className="relative overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-r from-white via-white to-violet-50 p-6 shadow-sm sm:p-8">
         <div className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full bg-violet-100/70 blur-2xl" />
 
@@ -141,6 +128,7 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Assignment Details */}
+
         <section className={sectionClass}>
           <div className={sectionHeaderClass}>
             <div className={iconWrapperClass}>
@@ -203,6 +191,7 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
         </section>
 
         {/* Questions */}
+
         <section className={sectionClass}>
           <div className={`${sectionHeaderClass} flex-wrap justify-between`}>
             <div className="flex items-center gap-3">
@@ -258,6 +247,7 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
         </section>
 
         {/* Assignment Settings */}
+
         <section className={sectionClass}>
           <div className={sectionHeaderClass}>
             <div className={iconWrapperClass}>
@@ -268,13 +258,14 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
               <h3 className="font-bold text-slate-900">Assignment Settings</h3>
 
               <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                Configure passing criteria, time limit, attempts and deadline.
+                Configure passing criteria, the time limit per attempt and the number of attempts.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-7 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-7 xl:grid-cols-3">
             {/* Passing Marks */}
+
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -301,6 +292,7 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
             </div>
 
             {/* Time Limit */}
+
             <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
@@ -324,10 +316,11 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
                 placeholder="Minutes"
               />
 
-              <p className="mt-2 text-xs text-slate-500">Optional, in minutes</p>
+              <p className="mt-2 text-xs text-slate-500">Optional, in minutes per attempt</p>
             </div>
 
             {/* Attempts */}
+
             <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
@@ -353,44 +346,11 @@ export function AssignmentForm({ onSubmit, loading = false }: AssignmentFormProp
 
               <p className="mt-2 text-xs text-slate-500">Optional number of attempts</p>
             </div>
-
-            {/* Submission Deadline */}
-            <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-                  <CalendarClock size={19} />
-                </span>
-
-                <label
-                  htmlFor="submission-deadline"
-                  className="text-sm font-semibold text-violet-900"
-                >
-                  Submission Deadline
-                </label>
-              </div>
-
-              <input
-                id="submission-deadline"
-                type="datetime-local"
-                value={dueDate}
-                min={getLocalDateTime()}
-                onChange={(event) => {
-                  setDueDate(event.target.value);
-                  setDeadlineError("");
-                }}
-                className="w-full min-w-0 rounded-xl border border-violet-200 bg-white px-2 py-2.5 text-sm text-slate-800 outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
-              />
-
-              <p className="mt-2 text-xs text-slate-500">Optional submission deadline</p>
-
-              {deadlineError && (
-                <p className="mt-2 text-xs font-medium text-red-600">{deadlineError}</p>
-              )}
-            </div>
           </div>
         </section>
 
         {/* Footer Actions */}
+
         <div className="flex flex-col-reverse justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center sm:p-5">
           <button
             type="button"

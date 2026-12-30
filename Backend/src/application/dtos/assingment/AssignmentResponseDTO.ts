@@ -16,7 +16,6 @@ export interface AssignmentResponseDTO {
   passingMarks: number;
   timeLimit?: number;
   attemptsAllowed?: number;
-  dueDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }

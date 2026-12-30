@@ -34,13 +34,16 @@ export interface TeacherAssignmentSubmissionsResponse {
 export interface TeacherSubmissionDetail {
   submissionId: string;
   student: TeacherSubmissionStudent;
+
   assignment: {
     assignmentId: string;
     title: string;
     totalMarks: number;
     passingMarks: number;
   };
+
   attemptNumber: number;
+
   answers: {
     questionId: string;
     question: string;
@@ -50,13 +53,17 @@ export interface TeacherSubmissionDetail {
     marks: number;
     isCorrect: boolean;
   }[];
+
   score: number;
   totalMarks: number;
   passingMarks: number;
   percentage: number;
+
   isPassed: boolean;
   status: SubmissionStatus;
+
   teacherFeedback?: string;
+
   submittedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -98,7 +105,6 @@ export interface TeacherAssignment {
 
   timeLimit?: number;
   attemptsAllowed?: number;
-  dueDate?: string | null;
 
   totalSubmissions: number;
   gradedSubmissions: number;

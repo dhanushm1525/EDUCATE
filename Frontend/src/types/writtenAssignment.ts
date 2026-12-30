@@ -1,4 +1,7 @@
-export type WrittenAssignmentSubmissionStatus = "SUBMITTED" | "NEEDS_REVISION" | "APPROVED";
+export type WrittenAssignmentSubmissionStatus =
+  | "SUBMITTED"
+  | "NEEDS_REVISION"
+  | "APPROVED";
 
 // ========================================
 // WRITTEN ASSIGNMENT
@@ -10,7 +13,6 @@ export interface WrittenAssignment {
   title: string;
   description?: string;
   maxMarks: number;
-  dueDate?: string | null;
   isRequired: boolean;
   createdAt: string;
   updatedAt: string;
@@ -20,7 +22,6 @@ export interface CreateWrittenAssignmentRequest {
   title: string;
   description?: string;
   maxMarks: number;
-  dueDate?: string | null;
   isRequired?: boolean;
 }
 
@@ -42,12 +43,16 @@ export interface WrittenAssignmentsByLessonResponse {
 
 export interface TeacherWrittenAssignmentListItem {
   assignment: WrittenAssignment;
+
   courseId: string;
   courseTitle: string;
+
   chapterId: string;
   chapterTitle: string;
+
   lessonId: string;
   lessonTitle: string;
+
   totalSubmissions: number;
   pendingSubmissions: number;
   revisionSubmissions: number;
@@ -70,8 +75,8 @@ export interface StudentWrittenAssignment {
   title: string;
   description?: string;
   maxMarks: number;
-  dueDate?: string | null;
   isRequired: boolean;
+
   submission?: StudentWrittenAssignmentSubmission;
 }
 
@@ -111,6 +116,7 @@ export interface GenerateWrittenAssignmentUploadUrlRequest {
 export interface GenerateWrittenAssignmentUploadUrlResponse {
   success: boolean;
   message: string;
+
   data: {
     uploadUrl: string;
     fileKey: string;
@@ -127,12 +133,16 @@ export interface WrittenAssignmentSubmission {
   writtenAssignmentId: string;
   userId: string;
   fileKey: string;
+
   status: WrittenAssignmentSubmissionStatus;
+
   marksAwarded?: number;
   teacherFeedback?: string;
+
   submittedAt: string;
   reviewedAt?: string;
   gradedBy?: string;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -158,10 +168,14 @@ export interface TeacherWrittenAssignmentStudent {
 export interface TeacherWrittenAssignmentSubmission {
   submissionId: string;
   writtenAssignmentId: string;
+
   student: TeacherWrittenAssignmentStudent;
+
   status: WrittenAssignmentSubmissionStatus;
+
   submittedAt: string;
   reviewedAt?: string;
+
   marksAwarded?: number;
   maxMarks: number;
   teacherFeedback?: string;
@@ -180,6 +194,7 @@ export interface TeacherWrittenAssignmentSubmissionsResponse {
 export interface TeacherWrittenAssignmentDownloadUrlResponse {
   success: boolean;
   message: string;
+
   data: {
     downloadUrl: string;
     expiresIn: number;
@@ -204,9 +219,12 @@ export interface ReviewWrittenAssignmentSubmissionResponse {
 
 export interface StudentWrittenAssignmentSubmission {
   submissionId?: string;
+
   status: WrittenAssignmentSubmissionStatus;
+
   submittedAt: string;
   reviewedAt?: string;
+
   marksAwarded?: number;
   teacherFeedback?: string;
 }

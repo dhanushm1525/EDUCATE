@@ -32,12 +32,9 @@ export interface StudentAssignmentDTO {
 
   timeLimit?: number;
   attemptsAllowed?: number;
-  dueDate?: Date | null;
 
   attemptsUsed: number;
   attemptsRemaining: number | null;
-
-  isExpired: boolean;
   canAttempt: boolean;
 
   activeAttempt: StudentActiveAttemptDTO | null;

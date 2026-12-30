@@ -31,12 +31,10 @@ export interface StudentAssignment {
 
   timeLimit?: number;
   attemptsAllowed?: number;
-  dueDate?: string | null;
 
   attemptsUsed: number;
   attemptsRemaining: number | null;
 
-  isExpired: boolean;
   canAttempt: boolean;
 
   activeAttempt: StudentActiveAttempt | null;

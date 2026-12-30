@@ -18,8 +18,6 @@ export interface TeacherAssignmentDTO {
 
   timeLimit?: number;
   attemptsAllowed?: number;
-  dueDate?: Date | null;
-
   totalSubmissions: number;
   gradedSubmissions: number;
   pendingSubmissions: number;

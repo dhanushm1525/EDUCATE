@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { useNavigate } from "react-router-dom";
 
 import {
   ArrowRight,
   BookOpen,
-  CalendarDays,
   CheckCircle2,
   ClipboardList,
   Clock3,
@@ -16,31 +16,57 @@ import {
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
 
 import { Button } from "../../components/common/ui/Button";
+
 import { EmptyState } from "../../components/common/ui/EmptyState";
+
 import { LoadingState } from "../../components/common/ui/LoadingState";
+
 import { ErrorState } from "../../components/common/ui/ErrorState";
 
 import { writtenAssignmentService } from "../../services/writtenAssignment.service";
+
 import { getApiErrorMessage } from "../../utils/apiError";
 
 import type { TeacherWrittenAssignmentListItem } from "../../types/writtenAssignment";
 
+// ============================================
+// WRITTEN ASSIGNMENT STATISTICS
+// ============================================
+
 interface WrittenAssignmentStats {
   totalAssignments: number;
+
   totalSubmissions: number;
+
   pendingSubmissions: number;
+
   revisionSubmissions: number;
+
   approvedSubmissions: number;
 }
+
+// ============================================
+// TEACHER WRITTEN ASSIGNMENTS PAGE
+// ============================================
 
 export default function TeacherWrittenAssignmentsPage() {
   const navigate = useNavigate();
 
+  // ============================================
+  // PAGE STATE
+  // ============================================
+
   const [assignments, setAssignments] = useState<TeacherWrittenAssignmentListItem[]>([]);
 
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState<string | null>(null);
+
   const [reloadKey, setReloadKey] = useState(0);
+
+  // ============================================
+  // LOAD WRITTEN ASSIGNMENTS
+  // ============================================
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +74,7 @@ export default function TeacherWrittenAssignmentsPage() {
     const loadAssignments = async () => {
       try {
         setLoading(true);
+
         setError(null);
 
         const response = await writtenAssignmentService.getTeacherAssignments();
@@ -73,24 +100,41 @@ export default function TeacherWrittenAssignmentsPage() {
     };
   }, [reloadKey]);
 
+  // ============================================
+  // CALCULATE ASSIGNMENT STATISTICS
+  // ============================================
+
   const stats = useMemo<WrittenAssignmentStats>(() => {
     return assignments.reduce(
       (result, item) => ({
         totalAssignments: result.totalAssignments + 1,
+
         totalSubmissions: result.totalSubmissions + item.totalSubmissions,
+
         pendingSubmissions: result.pendingSubmissions + item.pendingSubmissions,
+
         revisionSubmissions: result.revisionSubmissions + item.revisionSubmissions,
+
         approvedSubmissions: result.approvedSubmissions + item.approvedSubmissions,
       }),
+
       {
         totalAssignments: 0,
+
         totalSubmissions: 0,
+
         pendingSubmissions: 0,
+
         revisionSubmissions: 0,
+
         approvedSubmissions: 0,
       },
     );
   }, [assignments]);
+
+  // ============================================
+  // PAGE ACTIONS
+  // ============================================
 
   const handleRetry = () => {
     setReloadKey((previous) => previous + 1);
@@ -100,51 +144,56 @@ export default function TeacherWrittenAssignmentsPage() {
     navigate(`/teacher/written-assignments/${writtenAssignmentId}/submissions`);
   };
 
-  const formatDate = (date?: string | null) => {
-    if (!date) {
-      return "No due date";
-    }
-
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "Invalid date";
-    }
-
-    return parsedDate.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  };
+  // ============================================
+  // SUMMARY CARDS
+  // ============================================
 
   const summaryCards = [
     {
       title: "Total Assignments",
+
       value: stats.totalAssignments,
+
       icon: ClipboardList,
+
       color: "text-indigo-400",
+
       background: "bg-indigo-500/10",
     },
+
     {
       title: "Total Submissions",
+
       value: stats.totalSubmissions,
+
       icon: Users,
+
       color: "text-blue-400",
+
       background: "bg-blue-500/10",
     },
+
     {
       title: "Pending Review",
+
       value: stats.pendingSubmissions,
+
       icon: Clock3,
+
       color: "text-amber-400",
+
       background: "bg-amber-500/10",
     },
+
     {
       title: "Approved",
+
       value: stats.approvedSubmissions,
+
       icon: CheckCircle2,
+
       color: "text-emerald-400",
+
       background: "bg-emerald-500/10",
     },
   ];
@@ -153,10 +202,12 @@ export default function TeacherWrittenAssignmentsPage() {
     <TeacherLayout>
       <div className="space-y-8">
         {/* Page Header */}
+
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="mb-3 flex items-center gap-2 text-indigo-400">
               <FileText size={20} />
+
               <span className="text-sm font-medium">Teacher Workspace</span>
             </div>
 
@@ -174,14 +225,17 @@ export default function TeacherWrittenAssignmentsPage() {
         </header>
 
         {/* Loading */}
+
         {loading && <LoadingState message="Loading your written assignments..." />}
 
         {/* Error */}
+
         {!loading && error && <ErrorState message={error} onRetry={handleRetry} />}
 
         {!loading && !error && (
           <>
             {/* Statistics */}
+
             <section>
               <div className="mb-4">
                 <h2 className="text-lg font-semibold text-white">Overview</h2>
@@ -218,6 +272,7 @@ export default function TeacherWrittenAssignmentsPage() {
             </section>
 
             {/* Assignment List */}
+
             <section>
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -257,6 +312,7 @@ export default function TeacherWrittenAssignmentsPage() {
                       >
                         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                           {/* Assignment Details */}
+
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-3">
                               <div className="rounded-lg bg-indigo-500/10 p-3 text-indigo-400">
@@ -275,9 +331,11 @@ export default function TeacherWrittenAssignmentsPage() {
                             </div>
 
                             {/* Course Hierarchy */}
+
                             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-slate-400">
                               <div className="flex items-center gap-2">
                                 <BookOpen size={15} className="text-indigo-400" />
+
                                 <span>{item.courseTitle}</span>
                               </div>
 
@@ -291,9 +349,11 @@ export default function TeacherWrittenAssignmentsPage() {
                             </div>
 
                             {/* Assignment Metadata */}
+
                             <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-800 pt-4 sm:grid-cols-3">
                               <div>
                                 <p className="text-xs text-slate-500">Maximum Marks</p>
+
                                 <p className="mt-1 font-semibold text-white">
                                   {assignment.maxMarks}
                                 </p>
@@ -301,25 +361,22 @@ export default function TeacherWrittenAssignmentsPage() {
 
                               <div>
                                 <p className="text-xs text-slate-500">Assignment Type</p>
+
                                 <p className="mt-1 font-semibold text-white">PDF Submission</p>
                               </div>
 
                               <div>
                                 <p className="text-xs text-slate-500">Required for Completion</p>
+
                                 <p className="mt-1 font-semibold text-white">
                                   {assignment.isRequired ? "Yes" : "No"}
                                 </p>
                               </div>
                             </div>
-
-                            {/* Due Date */}
-                            <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-                              <CalendarDays size={15} />
-                              <span>Due: {formatDate(assignment.dueDate)}</span>
-                            </div>
                           </div>
 
                           {/* Submission Summary */}
+
                           <div className="w-full rounded-lg border border-slate-800 bg-slate-950/50 p-4 lg:w-56">
                             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                               Submission Summary
@@ -328,6 +385,7 @@ export default function TeacherWrittenAssignmentsPage() {
                             <div className="mt-4 space-y-3">
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-400">Total</span>
+
                                 <span className="font-semibold text-white">
                                   {item.totalSubmissions}
                                 </span>
@@ -335,6 +393,7 @@ export default function TeacherWrittenAssignmentsPage() {
 
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-400">Pending review</span>
+
                                 <span className="font-semibold text-amber-400">
                                   {item.pendingSubmissions}
                                 </span>
@@ -342,6 +401,7 @@ export default function TeacherWrittenAssignmentsPage() {
 
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-400">Revision requested</span>
+
                                 <span className="font-semibold text-orange-400">
                                   {item.revisionSubmissions}
                                 </span>
@@ -349,11 +409,14 @@ export default function TeacherWrittenAssignmentsPage() {
 
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-400">Approved</span>
+
                                 <span className="font-semibold text-emerald-400">
                                   {item.approvedSubmissions}
                                 </span>
                               </div>
                             </div>
+
+                            {/* Submission status */}
 
                             <div className="mt-4 border-t border-slate-800 pt-4">
                               {item.pendingSubmissions > 0 ? (
@@ -373,6 +436,8 @@ export default function TeacherWrittenAssignmentsPage() {
                                 </span>
                               )}
                             </div>
+
+                            {/* View submissions */}
 
                             <Button
                               type="button"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { isAxiosError } from "axios";
 
 import { AlertCircle, ClipboardList, Clock3, LoaderCircle, Play, Send } from "lucide-react";
@@ -6,10 +7,13 @@ import { AlertCircle, ClipboardList, Clock3, LoaderCircle, Play, Send } from "lu
 import { Modal } from "../../common/ui/Modal";
 
 import { assignmentService } from "../../../services/assingment.service";
+
 import { getApiErrorMessage } from "../../../utils/apiError";
 
 import AssignmentQuestionCard from "./AssignmentQuestionCard";
+
 import AssignmentResult from "./AssignmentResult";
+
 import AssignmentAttemptHistory from "./AssignmentAttemptHistory";
 
 import type {
@@ -30,7 +34,9 @@ const formatTime = (seconds: number): string => {
   const safeSeconds = Math.max(0, seconds);
 
   const hours = Math.floor(safeSeconds / 3600);
+
   const minutes = Math.floor((safeSeconds % 3600) / 60);
+
   const remainingSeconds = safeSeconds % 60;
 
   return [
@@ -41,6 +47,10 @@ const formatTime = (seconds: number): string => {
 };
 
 export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Props) {
+  // ============================================
+  // ASSIGNMENT STATE
+  // ============================================
+
   const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -48,8 +58,11 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
   const [results, setResults] = useState<AssignmentSubmissionResult[]>([]);
 
   const [loading, setLoading] = useState(true);
+
   const [starting, setStarting] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
+
   const [savingAnswers, setSavingAnswers] = useState(false);
 
   const [remainingSeconds, setRemainingSeconds] = useState(0);
@@ -61,6 +74,10 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [pendingSubmissionId, setPendingSubmissionId] = useState<string | null>(null);
+
+  // ============================================
+  // ASSIGNMENT REFERENCES
+  // ============================================
 
   const expiredAttemptRef = useRef<string | null>(null);
 
@@ -138,6 +155,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
         if (isMounted) {
           setNotAvailable(false);
+
           setErrorMessage(null);
         }
       } catch (error) {
@@ -218,6 +236,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
         if (!data.activeAttempt) {
           answersRef.current = {};
+
           setAnswers({});
         }
       } catch (error) {
@@ -303,8 +322,11 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
     try {
       setStarting(true);
+
       setErrorMessage(null);
+
       setSuccessMessage(null);
+
       setPendingSubmissionId(null);
 
       await assignmentService.startAttempt(assignment.assignmentId);
@@ -468,6 +490,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
       setErrorMessage(getApiErrorMessage(error));
     } finally {
       submissionInFlightRef.current = false;
+
       setSubmitting(false);
     }
   };
@@ -578,7 +601,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
 
           {assignment.timeLimit !== undefined && (
             <span className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-600">
-              {assignment.timeLimit} minutes
+              {assignment.timeLimit} minutes per attempt
             </span>
           )}
 
@@ -588,12 +611,6 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
               : `${assignment.attemptsRemaining ?? 0} attempts remaining`}
           </span>
         </div>
-
-        {assignment.dueDate && (
-          <p className="mt-4 text-xs text-slate-500">
-            Deadline: {new Date(assignment.dueDate).toLocaleString()}
-          </p>
-        )}
       </div>
 
       {/* Feedback messages */}
@@ -634,7 +651,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
             <li>Passing marks: {assignment.passingMarks}</li>
 
             <li>
-              Time limit:{" "}
+              Time limit per attempt:{" "}
               {assignment.timeLimit !== undefined
                 ? `${assignment.timeLimit} minutes`
                 : "No time limit"}
@@ -659,9 +676,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
             </button>
           ) : (
             <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              {assignment.isExpired
-                ? "The deadline for this assignment has passed."
-                : "You have used all available attempts."}
+              You have used all available attempts.
             </div>
           )}
         </div>
@@ -687,6 +702,7 @@ export default function AssignmentPanel({ lessonId, onAssignmentSubmitted }: Pro
             {hasTimer && (
               <div className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-lg font-bold tabular-nums text-indigo-700">
                 <Clock3 size={20} />
+
                 {formatTime(remainingSeconds)}
               </div>
             )}

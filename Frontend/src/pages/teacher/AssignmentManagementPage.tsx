@@ -1,25 +1,30 @@
 import { useEffect, useState } from "react";
+
 import { useNavigate, useParams } from "react-router-dom";
+
 import {
   ArrowLeft,
   ClipboardList,
   Eye,
   FileText,
   CheckCircle2,
-  CalendarClock,
   Clock3,
   Award,
   FileQuestion,
 } from "lucide-react";
 
 import TeacherLayout from "../../components/teacher/layout/TeacherLayout";
+
 import { AssignmentForm } from "../../components/teacher/assingment/AssignmentForm";
 
 import { Button } from "../../components/common/ui/Button";
+
 import { LoadingState } from "../../components/common/ui/LoadingState";
+
 import { ErrorState } from "../../components/common/ui/ErrorState";
 
 import { assignmentService } from "../../services/assingment.service";
+
 import { getApiErrorMessage } from "../../utils/apiError";
 
 import type { Assignment, CreateAssignmentRequest } from "../../types/assingment";
@@ -34,11 +39,20 @@ export default function AssignmentManagementPage() {
   const navigate = useNavigate();
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
+
   const [loading, setLoading] = useState(true);
+
   const [creating, setCreating] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
+
   const [createError, setCreateError] = useState<string | null>(null);
+
   const [reloadKey, setReloadKey] = useState(0);
+
+  // ============================================
+  // LOAD ASSIGNMENT
+  // ============================================
 
   useEffect(() => {
     let cancelled = false;
@@ -77,6 +91,10 @@ export default function AssignmentManagementPage() {
     };
   }, [lessonId, reloadKey]);
 
+  // ============================================
+  // CREATE ASSIGNMENT
+  // ============================================
+
   const handleSubmit = async (data: CreateAssignmentRequest) => {
     if (!lessonId) {
       setCreateError("Lesson ID is missing.");
@@ -97,6 +115,10 @@ export default function AssignmentManagementPage() {
     }
   };
 
+  // ============================================
+  // NAVIGATION
+  // ============================================
+
   const handleBack = () => {
     if (!courseId || !chapterId) {
       navigate("/teacher/courses");
@@ -114,6 +136,7 @@ export default function AssignmentManagementPage() {
     <TeacherLayout>
       <div className="mx-auto w-full space-y-7 pb-10">
         {/* Page Header */}
+
         <header className="space-y-5">
           <button
             type="button"
@@ -150,6 +173,7 @@ export default function AssignmentManagementPage() {
         </header>
 
         {/* Loading */}
+
         {loading && (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8">
             <LoadingState message="Loading assignment..." />
@@ -157,6 +181,7 @@ export default function AssignmentManagementPage() {
         )}
 
         {/* Loading Error */}
+
         {!loading && error && (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
             <ErrorState message={error} onRetry={handleRetry} />
@@ -164,6 +189,7 @@ export default function AssignmentManagementPage() {
         )}
 
         {/* Existing Assignment */}
+
         {!loading && !error && assignment && (
           <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-lg">
             <div className="flex flex-col gap-4 border-b border-slate-800 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -200,53 +226,58 @@ export default function AssignmentManagementPage() {
             )}
 
             <div className="grid grid-cols-2 gap-4 p-6 md:grid-cols-4">
+              {/* Questions */}
+
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/10 text-violet-400">
                   <FileQuestion size={19} />
                 </div>
+
                 <p className="text-xs text-slate-500">Questions</p>
+
                 <p className="mt-1 text-xl font-bold text-white">{assignment.questions.length}</p>
               </div>
+
+              {/* Total Marks */}
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
                   <Award size={19} />
                 </div>
+
                 <p className="text-xs text-slate-500">Total Marks</p>
+
                 <p className="mt-1 text-xl font-bold text-white">{assignment.totalMarks}</p>
               </div>
+
+              {/* Passing Marks */}
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
                   <CheckCircle2 size={19} />
                 </div>
+
                 <p className="text-xs text-slate-500">Passing Marks</p>
+
                 <p className="mt-1 text-xl font-bold text-white">{assignment.passingMarks}</p>
               </div>
+
+              {/* Attempts Allowed */}
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
                   <Clock3 size={19} />
                 </div>
+
                 <p className="text-xs text-slate-500">Attempts Allowed</p>
+
                 <p className="mt-1 text-xl font-bold text-white">
                   {assignment.attemptsAllowed ?? "Unlimited"}
                 </p>
               </div>
             </div>
 
-            {assignment.dueDate && (
-              <div className="mx-6 mb-5 flex items-center gap-3 rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
-                <CalendarClock size={20} className="text-violet-400" />
-
-                <div>
-                  <p className="text-xs text-slate-500">Submission Deadline</p>
-                  <p className="mt-1 text-sm font-medium text-slate-200">
-                    {new Date(assignment.dueDate).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            )}
+            {/* Actions */}
 
             <div className="flex flex-wrap gap-3 border-t border-slate-800 p-6">
               <Button
@@ -267,6 +298,7 @@ export default function AssignmentManagementPage() {
         )}
 
         {/* Create Assignment */}
+
         {!loading && !error && !assignment && (
           <section className="space-y-5">
             <div className="flex flex-col gap-3 rounded-xl border border-violet-500/20 bg-violet-500/5 p-4 sm:flex-row sm:items-center">
