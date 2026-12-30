@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronDown,
+  Crown,
   GraduationCap,
   Heart,
   Home,
@@ -46,11 +47,36 @@ const PRIMARY_NAVIGATION: NavigationItem[] = [
 ];
 
 const SECONDARY_NAVIGATION: NavigationItem[] = [
-  { label: "Live Sessions", path: "/student/live-sessions", icon: Video },
-  { label: "My Live Sessions", path: "/student/my-live-sessions", icon: CalendarDays },
-  { label: "Wishlist", path: "/student/wishlist", icon: Heart },
-  { label: "Wallet", path: "/student/wallet", icon: Wallet },
-  { label: "Become a Teacher", path: "/student/become-teacher", icon: GraduationCap },
+  {
+    label: "Live Sessions",
+    path: "/student/live-sessions",
+    icon: Video,
+  },
+  {
+    label: "My Live Sessions",
+    path: "/student/my-live-sessions",
+    icon: CalendarDays,
+  },
+  {
+    label: "Wishlist",
+    path: "/student/wishlist",
+    icon: Heart,
+  },
+  {
+    label: "Wallet",
+    path: "/student/wallet",
+    icon: Wallet,
+  },
+  {
+    label: "Premium",
+    path: "/student/subscription",
+    icon: Crown,
+  },
+  {
+    label: "Become a Teacher",
+    path: "/student/become-teacher",
+    icon: GraduationCap,
+  },
 ];
 
 const ALL_NAVIGATION = [...PRIMARY_NAVIGATION, ...SECONDARY_NAVIGATION];

@@ -98,6 +98,13 @@ import AdminCertificatesPage from "../../pages/admin/AdminCertificatesPage";
 import MyRefundsPage from "../../pages/refunds/MyRefundsPage";
 
 // ============================================
+// SUBSCRIPTION PAGES
+// ============================================
+
+import SubscriptionPage from "../../pages/subscription/SubscriptionPage";
+import AdminSubscriptionsPage from "../../pages/admin/AdminSubscriptionsPage";
+
+// ============================================
 // LAYOUTS & ROUTE GUARDS
 // ============================================
 
@@ -113,7 +120,10 @@ import PublicRoute from "./PublicRoute";
 export function AppRouter() {
   return (
     <Routes>
+      {/* ============================================ */}
       {/* PUBLIC AUTH ROUTES */}
+      {/* ============================================ */}
+
       <Route element={<PublicRoute />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -123,131 +133,201 @@ export function AppRouter() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
-      {/* PUBLIC COURSE DISCOVERY & CERTIFICATE VERIFICATION */}
+      {/* ============================================ */}
+      {/* PUBLIC COURSE DISCOVERY */}
+      {/* ============================================ */}
+
       <Route path="/courses" element={<CoursesPage />} />
+
       <Route path="/courses/:courseId" element={<CourseDetailsPage />} />
+
+      {/* ============================================ */}
+      {/* PUBLIC CERTIFICATE VERIFICATION */}
+      {/* ============================================ */}
+
       <Route path="/certificates/verify/:verificationId" element={<VerifyCertificatePage />} />
 
+      {/* ============================================ */}
       {/* STUDENT ROUTES */}
+      {/* ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["student"]} />}>
         <Route path="/student" element={<StudentDashboardPage />} />
+
         <Route path="/student/profile" element={<StudentProfilePage />} />
+
         <Route path="/student/courses" element={<StudentCoursesPage />} />
+
         <Route path="/student/my-courses" element={<MyLearningPage />} />
+
         <Route path="/student/courses/:courseId/learn" element={<StudentLearningPage />} />
+
         <Route path="/student/become-teacher" element={<BecomeTeacherPage />} />
+
         <Route path="/student/wishlist" element={<StudentWishlistPage />} />
+
         <Route path="/student/wallet" element={<StudentWalletPage role="student" />} />
+
         <Route path="/student/refunds" element={<MyRefundsPage role="student" />} />
+
         <Route path="/student/certificates" element={<MyCertificatesPage role="student" />} />
 
+        {/* STUDENT SUBSCRIPTION */}
+
+        <Route path="/student/subscription" element={<SubscriptionPage role="student" />} />
+
         {/* STUDENT LIVE SESSIONS */}
+
         <Route path="/student/live-sessions" element={<ExploreLiveSessionsPage role="student" />} />
+
         <Route
           path="/student/live-sessions/:liveSessionId"
           element={<PublicLiveSessionDetailsPage role="student" />}
         />
+
         <Route path="/student/my-live-sessions" element={<MyLiveSessionsPage role="student" />} />
+
         <Route
           path="/student/my-live-sessions/:bookingId"
           element={<MyLiveSessionBookingDetailsPage role="student" />}
         />
+
         <Route
           path="/student/my-live-sessions/classroom/:liveSessionId"
           element={<LiveSessionClassroomPage role="student" entryRole="participant" />}
         />
       </Route>
 
+      {/* ============================================ */}
       {/* TEACHER ROUTES */}
+      {/* ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["teacher"]} />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
+
         <Route path="/teacher/profile" element={<TeacherProfilePage />} />
+
         <Route path="/teacher/refunds" element={<MyRefundsPage role="teacher" />} />
+
         <Route path="/teacher/certificates" element={<MyCertificatesPage role="teacher" />} />
+
         <Route path="/teacher/wishlist" element={<TeacherWishlistPage />} />
 
+        {/* TEACHER SUBSCRIPTION */}
+
+        <Route path="/teacher/subscription" element={<SubscriptionPage role="teacher" />} />
+
         {/* TEACHER COURSE MANAGEMENT */}
+
         <Route path="/teacher/courses" element={<MyCoursesPage />} />
+
         <Route path="/teacher/courses/create" element={<CreateCoursePage />} />
+
         <Route path="/teacher/courses/:courseId" element={<CourseBuilderPage />} />
+
         <Route
           path="/teacher/courses/:courseId/chapters/:chapterId/lessons"
           element={<LessonManagementPage />}
         />
 
         {/* TEACHER LEARNING */}
+
         <Route path="/teacher/explore-courses" element={<TeacherCoursesPage />} />
+
         <Route path="/teacher/my-learning" element={<TeacherMyLearningPage />} />
+
         <Route path="/teacher/learn/:courseId" element={<TeacherLearningPage />} />
 
         {/* TEACHER MCQ ASSIGNMENTS */}
+
         <Route
           path="/teacher/courses/:courseId/chapters/:chapterId/lessons/:lessonId/assignment"
           element={<AssignmentManagementPage />}
         />
+
         <Route path="/teacher/assignments" element={<TeacherAssignmentOverviewPage />} />
+
         <Route
           path="/teacher/assignments/:assignmentId/submissions"
           element={<TeacherAssignmentSubmissionsPage />}
         />
+
         <Route
           path="/teacher/assignments/:assignmentId/submissions/:submissionId"
           element={<TeacherSubmissionDetailPage />}
         />
 
         {/* TEACHER WRITTEN ASSIGNMENTS */}
+
         <Route
           path="/teacher/courses/:courseId/chapters/:chapterId/lessons/:lessonId/written-assignments"
           element={<WrittenAssignmentManagementPage />}
         />
+
         <Route path="/teacher/written-assignments" element={<TeacherWrittenAssignmentsPage />} />
+
         <Route
           path="/teacher/written-assignments/:writtenAssignmentId/submissions"
           element={<TeacherWrittenAssignmentSubmissionsPage />}
         />
+
         <Route
           path="/teacher/written-assignments/:writtenAssignmentId/submissions/:submissionId"
           element={<TeacherWrittenAssignmentSubmissionDetailPage />}
         />
 
         {/* TEACHER LIVE SESSIONS */}
+
         <Route path="/teacher/live-sessions" element={<TeacherLiveSessionsPage />} />
+
         <Route path="/teacher/live-sessions/create" element={<CreateLiveSessionPage />} />
+
         <Route
           path="/teacher/live-sessions/:liveSessionId"
           element={<TeacherLiveSessionDetailsPage />}
         />
+
         <Route
           path="/teacher/live-sessions/:liveSessionId/edit"
           element={<EditLiveSessionPage />}
         />
+
         <Route
           path="/teacher/live-sessions/:liveSessionId/attendance"
           element={<TeacherLiveSessionAttendancePage />}
         />
+
         <Route
           path="/teacher/live-sessions/:liveSessionId/classroom"
           element={<LiveSessionClassroomPage role="teacher" entryRole="host" />}
         />
+
+        {/* TEACHER AS LIVE SESSION LEARNER */}
+
         <Route
           path="/teacher/explore-live-sessions"
           element={<ExploreLiveSessionsPage role="teacher" />}
         />
+
         <Route
           path="/teacher/explore-live-sessions/:liveSessionId"
           element={<PublicLiveSessionDetailsPage role="teacher" />}
         />
+
         <Route path="/teacher/my-live-sessions" element={<MyLiveSessionsPage role="teacher" />} />
+
         <Route
           path="/teacher/my-live-sessions/:bookingId"
           element={<MyLiveSessionBookingDetailsPage role="teacher" />}
         />
+
         <Route
           path="/teacher/my-live-sessions/classroom/:liveSessionId"
           element={<LiveSessionClassroomPage role="teacher" entryRole="participant" />}
         />
 
         {/* TEACHER FINANCE */}
+
         <Route
           path="/teacher/finance"
           element={
@@ -258,28 +338,52 @@ export function AppRouter() {
         />
       </Route>
 
+      {/* ============================================ */}
       {/* ADMIN ROUTES */}
+      {/* ============================================ */}
+
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
+
           <Route path="/admin/profile" element={<AdminProfilePage />} />
+
           <Route path="/admin/courses/pending" element={<CourseApprovalPage />} />
+
           <Route path="/admin/categories" element={<CategoriesPage />} />
+
           <Route path="/admin/students" element={<AdminStudentsPage />} />
+
           <Route path="/admin/teachers" element={<AdminTeachersPage />} />
+
           <Route path="/admin/teacher-applications" element={<TeacherApplicationsPage />} />
+
           <Route path="/admin/courses" element={<AdminCoursesPage />} />
+
           <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
+
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+
           <Route path="/admin/coupons" element={<AdminCouponsPage />} />
+
+          {/* ADMIN SUBSCRIPTION MANAGEMENT */}
+
+          <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
+
+          {/* ADMIN LIVE SESSION SETTLEMENT */}
+
           <Route
             path="/admin/live-sessions/settlement-reviews"
             element={<AdminLiveSessionSettlementReviewsPage />}
           />
+
           <Route
             path="/admin/live-sessions/settlement-reviews/:liveSessionId"
             element={<AdminLiveSessionSettlementReviewDetailsPage />}
           />
+
+          {/* ADMIN FINANCE */}
+
           <Route
             path="/admin/finance"
             element={

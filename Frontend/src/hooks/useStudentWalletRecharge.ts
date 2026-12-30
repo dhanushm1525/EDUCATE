@@ -14,6 +14,8 @@ import { generateStudentWalletRechargeRequestId } from "../utils/studentWallet";
 
 import type { VerifyStudentWalletRechargeInput } from "../types/studentWallet";
 
+import { flushSync } from "react-dom";
+
 // ============================================
 // RECHARGE OPERATION STATUS
 // ============================================
@@ -529,7 +531,16 @@ export function useStudentWalletRecharge({
 
       checkoutRef.current = checkout;
 
-      setStatus("checkout_open");
+      // ============================================
+      // HIDE RECHARGE MODAL BEFORE OPENING RAZORPAY
+      // ============================================
+
+      flushSync(() => {
+        setStatus("checkout_open");
+      });
+
+      // The native recharge dialog has now been
+      // removed before opening Razorpay Checkout.
 
       checkout.open();
     } catch (error: unknown) {

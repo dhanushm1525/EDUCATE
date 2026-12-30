@@ -40,6 +40,8 @@ import { GetAdminSubscriptionsController } from "../../presentation/controllers/
 
 import { SubscriptionPaymentRecoveryController } from "../../presentation/controllers/subscription/SubscriptionPaymentRecoveryController";
 
+import { logger } from "../services/logger";
+
 // ============================================
 // SHARED REPOSITORIES
 // ============================================
@@ -141,13 +143,15 @@ const getAdminSubscriptionsUseCase =
 // SUBSCRIPTION PAYMENT RECOVERY
 // ============================================
 
-const subscriptionPaymentRecoveryUseCase =
+export const subscriptionPaymentRecoveryUseCase =
   new SubscriptionPaymentRecoveryUseCase(
     paymentRepository,
 
     paymentReconciliationGateway,
 
     subscriptionPurchaseTransaction,
+
+    logger,
   );
 
 const subscriptionPaymentRecoveryController =

@@ -137,11 +137,12 @@ export default function StudentWalletRechargeModal({
 
   return (
     <Modal
-      open={true}
+      open={recharge.status !== "checkout_open" && recharge.status !== "verifying"}
       onClose={handleClose}
       title="Add money to wallet"
       description="Recharge your EDUCATE learning balance."
       width="md"
+      closeDisabled={recharge.isBusy}
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
         {/* PENDING RECHARGE MESSAGE */}

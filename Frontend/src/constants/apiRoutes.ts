@@ -369,4 +369,39 @@ export const API_ROUTES = {
         verificationId,
       )}/revoke`,
   },
+
+  // ============================================
+  // SUBSCRIPTIONS
+  // ============================================
+
+  subscriptions: {
+    // LEARNER
+
+    getPlans: "/subscriptions/plans",
+
+    getMine: "/subscriptions/me",
+
+    createOrder: "/subscriptions/create-order",
+
+    verifyPayment: "/subscriptions/verify-payment",
+
+    purchaseWithWallet: "/subscriptions/purchase-with-wallet",
+
+    getPayments: "/subscriptions/payments",
+
+    refreshPayment: (paymentId: string) =>
+      `/subscriptions/payments/${encodeURIComponent(paymentId)}/refresh`,
+
+    cancelPayment: (paymentId: string) =>
+      `/subscriptions/payments/${encodeURIComponent(paymentId)}/cancel`,
+
+    // ADMIN
+
+    getAllPlans: "/subscriptions/admin/plans",
+
+    savePlan: (billingPeriod: "monthly" | "yearly") =>
+      `/subscriptions/admin/plans/${billingPeriod}`,
+
+    getAllSubscriptions: "/subscriptions/admin",
+  },
 } as const;

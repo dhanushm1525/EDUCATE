@@ -14,6 +14,7 @@ import {
   Video,
   CalendarCheck,
   Award,
+  Crown,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -53,6 +54,12 @@ const menuItems = [
     name: "My Certificates",
     path: "/teacher/certificates",
     icon: Award,
+  },
+
+  {
+    name: "Premium",
+    path: "/teacher/subscription",
+    icon: Crown,
   },
 
   {

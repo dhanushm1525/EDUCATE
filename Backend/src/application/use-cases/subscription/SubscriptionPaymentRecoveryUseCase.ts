@@ -11,6 +11,8 @@ import {
 
 import { ISubscriptionPurchaseTransaction } from "../../interfaces/services/ISubscriptionPurchaseTransaction";
 
+import { ILogger } from "../../interfaces/services/ILogger";
+
 import { IPaymentRepository } from "../../../domain/repositories/paymentRepositories/IPaymentRepository";
 
 import {
@@ -30,10 +32,9 @@ import { HttpStatusCode } from "../../../shared/enums/HttpStatusCode";
 // RESOLVED LOCAL SUBSCRIPTION PAYMENT
 // ============================================
 
-type LocalSubscriptionPayment =
-    RazorpaySubscriptionPayment & {
-        paymentId: string;
-    };
+type LocalSubscriptionPayment = RazorpaySubscriptionPayment & {
+    paymentId: string;
+};
 
 // ============================================
 // PAYMENT INVESTIGATION OUTCOME
@@ -46,8 +47,7 @@ type PaymentInvestigationOutcome =
     | {
         status: "captured";
 
-        capturedPayment:
-        RazorpayReconciliationPayment;
+        capturedPayment: RazorpayReconciliationPayment;
     }
     | {
         status: "unresolved";
@@ -60,14 +60,13 @@ type PaymentInvestigationOutcome =
 export class SubscriptionPaymentRecoveryUseCase
     implements ISubscriptionPaymentRecoveryUseCase {
     constructor(
-        private readonly _paymentRepository:
-            IPaymentRepository,
+        private readonly _paymentRepository: IPaymentRepository,
 
-        private readonly _paymentGateway:
-            IPaymentReconciliationGateway,
+        private readonly _paymentGateway: IPaymentReconciliationGateway,
 
-        private readonly _subscriptionPurchaseTransaction:
-            ISubscriptionPurchaseTransaction,
+        private readonly _subscriptionPurchaseTransaction: ISubscriptionPurchaseTransaction,
+
+        private readonly _logger: ILogger,
     ) { }
 
     // ============================================
@@ -105,50 +104,35 @@ export class SubscriptionPaymentRecoveryUseCase
                 limit,
             );
 
-        const payments = result.payments.map(
-            (payment) => {
-                if (!payment.paymentId) {
-                    throw new Error(
-                        "Subscription payment ID is missing",
-                    );
-                }
+        const payments = result.payments.map((payment) => {
+            if (!payment.paymentId) {
+                throw new Error("Subscription payment ID is missing");
+            }
 
-                return {
-                    paymentId:
-                        payment.paymentId,
+            return {
+                paymentId: payment.paymentId,
 
-                    planId:
-                        payment.sourceId,
+                planId: payment.sourceId,
 
-                    billingPeriod:
-                        payment.subscriptionBillingPeriod,
+                billingPeriod: payment.subscriptionBillingPeriod,
 
-                    paymentMethod:
-                        payment.paymentMethod ??
-                        PaymentMethod.RAZORPAY,
+                paymentMethod: payment.paymentMethod ?? PaymentMethod.RAZORPAY,
 
-                    amount:
-                        payment.amount,
+                amount: payment.amount,
 
-                    currency:
-                        payment.currency,
+                currency: payment.currency,
 
-                    status:
-                        payment.status,
+                status: payment.status,
 
-                    requiresRefundReconciliation:
-                        payment.status ===
-                        PaymentStatus.ABANDONED &&
-                        Boolean(payment.razorpayPaymentId),
+                requiresRefundReconciliation:
+                    payment.status === PaymentStatus.ABANDONED &&
+                    Boolean(payment.razorpayPaymentId),
 
-                    paidAt:
-                        payment.paidAt,
+                paidAt: payment.paidAt,
 
-                    createdAt:
-                        payment.createdAt,
-                };
-            },
-        );
+                createdAt: payment.createdAt,
+            };
+        });
 
         return {
             payments,
@@ -160,9 +144,7 @@ export class SubscriptionPaymentRecoveryUseCase
 
                 total: result.total,
 
-                totalPages: Math.ceil(
-                    result.total / limit,
-                ),
+                totalPages: Math.ceil(result.total / limit),
             },
         };
     }
@@ -176,27 +158,22 @@ export class SubscriptionPaymentRecoveryUseCase
 
         paymentId: string,
     ): Promise<RefreshSubscriptionPaymentResult> {
-        const payment =
-            await this.getLocalPayment(
-                userId,
+        const payment = await this.getLocalPayment(
+            userId,
 
-                paymentId,
-            );
+            paymentId,
+        );
+
+        // ============================================
+        // HANDLE TERMINAL PAYMENT STATES
+        // ============================================
 
         if (payment.status === PaymentStatus.PAID) {
-            return this.createResult(
-                paymentId,
-
-                "paid",
-            );
+            return this.createResult(paymentId, "paid");
         }
 
         if (payment.status === PaymentStatus.REFUNDED) {
-            return this.createResult(
-                paymentId,
-
-                "refunded",
-            );
+            return this.createResult(paymentId, "refunded");
         }
 
         if (
@@ -204,26 +181,17 @@ export class SubscriptionPaymentRecoveryUseCase
             payment.status !== PaymentStatus.PROCESSING &&
             payment.status !== PaymentStatus.ABANDONED
         ) {
-            return this.createResult(
-                paymentId,
-
-                "unresolved",
-            );
+            return this.createResult(paymentId, "unresolved");
         }
 
         // ============================================
         // INVESTIGATE GATEWAY PAYMENT
         // ============================================
 
-        const investigation =
-            await this.investigate(payment);
+        const investigation = await this.investigate(payment);
 
         if (investigation.status === "unresolved") {
-            return this.createResult(
-                paymentId,
-
-                "unresolved",
-            );
+            return this.createResult(paymentId, "unresolved");
         }
 
         if (investigation.status === "unpaid") {
@@ -252,31 +220,22 @@ export class SubscriptionPaymentRecoveryUseCase
 
         paymentId: string,
     ): Promise<RefreshSubscriptionPaymentResult> {
-        const payment =
-            await this.getLocalPayment(
-                userId,
+        const payment = await this.getLocalPayment(
+            userId,
 
-                paymentId,
-            );
+            paymentId,
+        );
 
         // ============================================
         // HANDLE TERMINAL PAYMENT STATES
         // ============================================
 
         if (payment.status === PaymentStatus.PAID) {
-            return this.createResult(
-                paymentId,
-
-                "paid",
-            );
+            return this.createResult(paymentId, "paid");
         }
 
         if (payment.status === PaymentStatus.REFUNDED) {
-            return this.createResult(
-                paymentId,
-
-                "refunded",
-            );
+            return this.createResult(paymentId, "refunded");
         }
 
         if (payment.status === PaymentStatus.ABANDONED) {
@@ -293,29 +252,20 @@ export class SubscriptionPaymentRecoveryUseCase
             payment.status !== PaymentStatus.CREATED &&
             payment.status !== PaymentStatus.PROCESSING
         ) {
-            return this.createResult(
-                paymentId,
-
-                "unresolved",
-            );
+            return this.createResult(paymentId, "unresolved");
         }
 
         // ============================================
         // INVESTIGATE BEFORE CANCELLATION
         // ============================================
 
-        const investigation =
-            await this.investigate(payment);
+        const investigation = await this.investigate(payment);
 
         if (investigation.status === "unresolved") {
-            return this.createResult(
-                paymentId,
-
-                "unresolved",
-            );
+            return this.createResult(paymentId, "unresolved");
         }
 
-        // A captured payment cannot be treated
+        // A captured payment must not be treated
         // as an unpaid cancelled checkout.
 
         if (investigation.status === "captured") {
@@ -338,71 +288,123 @@ export class SubscriptionPaymentRecoveryUseCase
             );
 
         if (cancelled) {
-            return this.createResult(
-                paymentId,
-
-                "cancelled",
-            );
+            return this.createResult(paymentId, "cancelled");
         }
 
         // ============================================
         // HANDLE CONCURRENT PAYMENT COMPLETION
         // ============================================
 
-        const latestPayment =
-            await this.getLocalPayment(
-                userId,
+        const latestPayment = await this.getLocalPayment(
+            userId,
 
-                paymentId,
-            );
+            paymentId,
+        );
 
         if (latestPayment.status === PaymentStatus.PAID) {
-            return this.createResult(
-                paymentId,
-
-                "paid",
-            );
+            return this.createResult(paymentId, "paid");
         }
 
-        if (
-            latestPayment.status === PaymentStatus.REFUNDED
-        ) {
-            return this.createResult(
-                paymentId,
-
-                "refunded",
-            );
+        if (latestPayment.status === PaymentStatus.REFUNDED) {
+            return this.createResult(paymentId, "refunded");
         }
 
         if (
             latestPayment.status === PaymentStatus.ABANDONED &&
             !latestPayment.razorpayPaymentId
         ) {
-            return this.createResult(
-                paymentId,
-
-                "cancelled",
-            );
+            return this.createResult(paymentId, "cancelled");
         }
 
-        return this.createResult(
-            paymentId,
+        return this.createResult(paymentId, "unresolved");
+    }
 
-            "unresolved",
-        );
+    // ============================================
+    // SAFELY INVESTIGATE GATEWAY PAYMENT
+    // ============================================
+
+    private async investigate(
+        payment: LocalSubscriptionPayment,
+    ): Promise<PaymentInvestigationOutcome> {
+        try {
+            return await this.investigateGatewayPayment(payment);
+        } catch (error: unknown) {
+            // Razorpay may throw a plain object instead
+            // of a standard JavaScript Error instance.
+
+            const details =
+                typeof error === "object" && error !== null
+                    ? (error as Record<string, unknown>)
+                    : null;
+
+            const gatewayError =
+                details &&
+                    typeof details.error === "object" &&
+                    details.error !== null
+                    ? (details.error as Record<string, unknown>)
+                    : null;
+
+            // ============================================
+            // LOG GATEWAY INVESTIGATION FAILURE
+            // ============================================
+
+            this._logger.warn(
+                "Subscription payment investigation failed",
+
+                {
+                    paymentId: payment.paymentId,
+
+                    razorpayOrderId: payment.razorpayOrderId,
+
+                    gatewayStatusCode:
+                        typeof details?.statusCode === "number"
+                            ? details.statusCode
+                            : undefined,
+
+                    gatewayErrorCode:
+                        typeof gatewayError?.code === "string" &&
+                            /^[a-zA-Z0-9_-]{1,100}$/.test(gatewayError.code)
+                            ? gatewayError.code
+                            : undefined,
+
+                    gatewayErrorReason:
+                        typeof gatewayError?.reason === "string" &&
+                            /^[a-zA-Z0-9_-]{1,100}$/.test(gatewayError.reason)
+                            ? gatewayError.reason
+                            : undefined,
+
+                    errorMessage:
+                        error instanceof Error
+                            ? error.message
+                            : "Gateway investigation request failed",
+                },
+            );
+
+            // A failed gateway request does not prove
+            // that the payment was not captured.
+            //
+            // Preserve the existing payment state.
+
+            return {
+                status: "unresolved",
+            };
+        }
     }
 
     // ============================================
     // INVESTIGATE RAZORPAY PAYMENT
     // ============================================
 
-    private async investigate(
+    private async investigateGatewayPayment(
         payment: LocalSubscriptionPayment,
     ): Promise<PaymentInvestigationOutcome> {
-        const order =
-            await this._paymentGateway.fetchOrder(
-                payment.razorpayOrderId,
-            );
+        const order = await this._paymentGateway.fetchOrder(
+            payment.razorpayOrderId,
+        );
+
+        // ============================================
+        // VALIDATE INITIAL GATEWAY ORDER
+        // ============================================
 
         if (
             order.id !== payment.razorpayOrderId ||
@@ -414,9 +416,9 @@ export class SubscriptionPaymentRecoveryUseCase
             };
         }
 
-        // Always investigate payment attempts.
-        // An attempted order with zero paid amount
-        // may still have an authorized payment.
+        // Always investigate existing payment attempts.
+        // An order with zero paid amount may still
+        // contain an authorized payment.
 
         const attempts =
             await this._paymentGateway.fetchOrderPayments(
@@ -427,10 +429,9 @@ export class SubscriptionPaymentRecoveryUseCase
         // RECHECK ORDER SNAPSHOT
         // ============================================
 
-        const latestOrder =
-            await this._paymentGateway.fetchOrder(
-                payment.razorpayOrderId,
-            );
+        const latestOrder = await this._paymentGateway.fetchOrder(
+            payment.razorpayOrderId,
+        );
 
         if (
             latestOrder.id !== order.id ||
@@ -496,6 +497,8 @@ export class SubscriptionPaymentRecoveryUseCase
             latestOrder.amountDue === payment.amount &&
             !payment.razorpayPaymentId
         ) {
+            // Checkout closed without any payment attempt.
+
             if (
                 latestOrder.status === "created" &&
                 attempts.length === 0
@@ -504,6 +507,8 @@ export class SubscriptionPaymentRecoveryUseCase
                     status: "unpaid",
                 };
             }
+
+            // Checkout attempted, but every attempt failed.
 
             if (
                 latestOrder.status === "attempted" &&
@@ -532,15 +537,13 @@ export class SubscriptionPaymentRecoveryUseCase
             latestOrder.amountDue === 0 &&
             capturedPayments.length === 1
         ) {
-            const capturedPayment =
-                capturedPayments[0];
+            const capturedPayment = capturedPayments[0];
 
-            const otherAttemptsAreFailed =
-                attempts.every(
-                    (attempt) =>
-                        attempt.id === capturedPayment.id ||
-                        isFailedAttempt(attempt),
-                );
+            const otherAttemptsAreFailed = attempts.every(
+                (attempt) =>
+                    attempt.id === capturedPayment.id ||
+                    isFailedAttempt(attempt),
+            );
 
             if (
                 capturedPayment.amountRefunded === 0 &&
@@ -548,8 +551,7 @@ export class SubscriptionPaymentRecoveryUseCase
                 otherAttemptsAreFailed &&
                 (
                     !payment.razorpayPaymentId ||
-                    payment.razorpayPaymentId ===
-                    capturedPayment.id
+                    payment.razorpayPaymentId === capturedPayment.id
                 )
             ) {
                 return {
@@ -560,6 +562,10 @@ export class SubscriptionPaymentRecoveryUseCase
             }
         }
 
+        // ============================================
+        // PAYMENT STATE CANNOT BE CONFIRMED
+        // ============================================
+
         return {
             status: "unresolved",
         };
@@ -569,82 +575,72 @@ export class SubscriptionPaymentRecoveryUseCase
     // COMPLETE CAPTURED SUBSCRIPTION PAYMENT
     // ============================================
 
-    // ============================================
-// COMPLETE CAPTURED SUBSCRIPTION PAYMENT
-// ============================================
+    private async completeCapturedPayment(
+        payment: LocalSubscriptionPayment,
 
-private async completeCapturedPayment(
-  payment: LocalSubscriptionPayment,
+        capturedPayment: RazorpayReconciliationPayment,
+    ): Promise<RefreshSubscriptionPaymentResult> {
+        try {
+            const result =
+                await this._subscriptionPurchaseTransaction.confirmRazorpay({
+                    paymentRecordId: payment.paymentId,
 
-  capturedPayment: RazorpayReconciliationPayment,
-): Promise<RefreshSubscriptionPaymentResult> {
-  try {
-    const result =
-      await this._subscriptionPurchaseTransaction.confirmRazorpay({
-        paymentRecordId:
-          payment.paymentId,
+                    userId: payment.userId,
 
-        userId:
-          payment.userId,
+                    capturedPayment,
+                });
 
-        capturedPayment,
-      });
+            return {
+                paymentId: payment.paymentId,
 
-    return {
-      paymentId:
-        payment.paymentId,
+                status: "paid",
 
-      status: "paid",
+                recovered: !result.alreadyCompleted,
+            };
+        } catch (error: unknown) {
+            // ============================================
+            // HANDLE CAPTURE AFTER CHECKOUT CANCELLATION
+            // ============================================
 
-      recovered:
-        !result.alreadyCompleted,
-    };
-  } catch (error: unknown) {
-    // ============================================
-    // HANDLE CAPTURE AFTER CHECKOUT CANCELLATION
-    // ============================================
+            const recorded =
+                await this._paymentRepository.recordAbandonedCapture(
+                    payment.paymentId,
 
-    const recorded =
-      await this._paymentRepository.recordAbandonedCapture(
-        payment.paymentId,
+                    capturedPayment.id,
+                );
 
-        capturedPayment.id,
-      );
+            if (recorded) {
+                return this.createResult(
+                    payment.paymentId,
 
-    if (recorded) {
-      return this.createResult(
-        payment.paymentId,
+                    "unresolved",
+                );
+            }
 
-        "unresolved",
-      );
+            // ============================================
+            // CHECK CONCURRENT REFUND COMPLETION
+            // ============================================
+
+            const latestPayment = await this.getLocalPayment(
+                payment.userId,
+
+                payment.paymentId,
+            );
+
+            if (
+                latestPayment.status === PaymentStatus.REFUNDED &&
+                latestPayment.razorpayPaymentId === capturedPayment.id
+            ) {
+                return this.createResult(
+                    payment.paymentId,
+
+                    "refunded",
+                );
+            }
+
+            throw error;
+        }
     }
-
-    // ============================================
-    // CHECK CONCURRENT REFUND COMPLETION
-    // ============================================
-
-    const latestPayment =
-      await this.getLocalPayment(
-        payment.userId,
-
-        payment.paymentId,
-      );
-
-    if (
-      latestPayment.status === PaymentStatus.REFUNDED &&
-      latestPayment.razorpayPaymentId ===
-        capturedPayment.id
-    ) {
-      return this.createResult(
-        payment.paymentId,
-
-        "refunded",
-      );
-    }
-
-    throw error;
-  }
-}
 
     // ============================================
     // FIND AND VALIDATE LOCAL PAYMENT
@@ -666,10 +662,9 @@ private async completeCapturedPayment(
             );
         }
 
-        const payment =
-            await this._paymentRepository.findById(
-                paymentId,
-            );
+        const payment = await this._paymentRepository.findById(
+            paymentId,
+        );
 
         if (!payment || !payment.paymentId) {
             throw new AppError(
@@ -679,9 +674,11 @@ private async completeCapturedPayment(
             );
         }
 
-        if (
-            payment.userId !== userId.toLowerCase()
-        ) {
+        // ============================================
+        // VERIFY PAYMENT OWNERSHIP
+        // ============================================
+
+        if (payment.userId !== userId.toLowerCase()) {
             throw new AppError(
                 "Unauthorized subscription payment",
 
@@ -689,9 +686,12 @@ private async completeCapturedPayment(
             );
         }
 
+        // ============================================
+        // VERIFY PAYMENT SOURCE AND METHOD
+        // ============================================
+
         if (
-            payment.sourceType !==
-            RevenueSourceType.SUBSCRIPTION ||
+            payment.sourceType !== RevenueSourceType.SUBSCRIPTION ||
             payment.paymentMethod === PaymentMethod.WALLET ||
             !payment.razorpayOrderId
         ) {

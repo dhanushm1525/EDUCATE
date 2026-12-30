@@ -14,6 +14,7 @@ import {
   Wallet,
   Video,
   Award,
+  Crown,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -86,6 +87,12 @@ const menuItems = [
   },
 
   {
+    name: "Subscriptions",
+    icon: Crown,
+    path: "/admin/subscriptions",
+  },
+
+  {
     name: "Settlement Reviews",
     icon: Video,
     path: "/admin/live-sessions/settlement-reviews",
@@ -107,9 +114,7 @@ export default function AdminSidebar() {
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-800 bg-[#0B1120]">
-      {/* ============================================
-          LOGO
-      ============================================ */}
+      {/* LOGO */}
 
       <div className="flex h-20 shrink-0 items-center border-b border-slate-800 px-7">
         <h1 className="text-xl font-bold text-white">
@@ -118,9 +123,7 @@ export default function AdminSidebar() {
         </h1>
       </div>
 
-      {/* ============================================
-          NAVIGATION
-      ============================================ */}
+      {/* NAVIGATION */}
 
       <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-6">
         {menuItems.map((item) => {
@@ -132,8 +135,8 @@ export default function AdminSidebar() {
               to={item.path}
               end={item.path === "/admin" || item.path === "/admin/courses"}
               className={({ isActive }) => `
-                flex w-full items-center gap-3 rounded-lg px-4 py-3
-                text-sm transition
+                flex w-full items-center gap-3
+                rounded-lg px-4 py-3 text-sm transition
                 ${
                   isActive
                     ? "bg-indigo-500/10 text-indigo-400"
@@ -149,16 +152,14 @@ export default function AdminSidebar() {
         })}
       </nav>
 
-      {/* ============================================
-          BOTTOM ACTIONS
-      ============================================ */}
+      {/* BOTTOM ACTIONS */}
 
       <div className="shrink-0 space-y-2 border-t border-slate-800 p-4">
         <NavLink
           to="/admin/profile"
           className={({ isActive }) => `
-            flex w-full items-center gap-3 rounded-lg px-4 py-3
-            text-sm transition
+            flex w-full items-center gap-3
+            rounded-lg px-4 py-3 text-sm transition
             ${
               isActive
                 ? "bg-indigo-500/10 text-indigo-400"
