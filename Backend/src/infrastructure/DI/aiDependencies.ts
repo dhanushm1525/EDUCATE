@@ -12,6 +12,28 @@ import {
     GeminiEmbeddingService,
 } from "../services/ai/GeminiEmbeddingService";
 
+
+import {
+    IndexReadingLessonUseCase,
+} from "../../application/use-cases/ai/IndexReadingLessonUseCase";
+
+import {
+    IIndexReadingLessonUseCase,
+} from "../../application/interfaces/ai/IIndexReadingLessonUseCase";
+
+import {
+    TextChunkingService,
+} from "../../application/services/ai/TextChunkingService";
+
+import {
+    courseRepository,
+    chapterRepository,
+    lessonRepository,
+    knowledgeChunkRepository,
+} from "./repositoryDependencies";
+
+
+
 let geminiClient: GoogleGenAI | undefined;
 
 let embeddingService: IEmbeddingService | undefined;
@@ -59,4 +81,38 @@ export async function getEmbeddingService(): Promise<IEmbeddingService> {
     }
 
     return embeddingService;
+}
+
+
+// ============================================
+// TEXT CHUNKING SERVICE
+// ============================================
+
+const textChunkingService =
+    new TextChunkingService();
+
+// ============================================
+// INDEX READING LESSON USE CASE
+// ============================================
+
+export async function getIndexReadingLessonUseCase():
+    Promise<IIndexReadingLessonUseCase> {
+
+    const embeddingService =
+        await getEmbeddingService();
+
+    return new IndexReadingLessonUseCase(
+
+        courseRepository,
+
+        chapterRepository,
+
+        lessonRepository,
+
+        knowledgeChunkRepository,
+
+        embeddingService,
+
+        textChunkingService,
+    );
 }
