@@ -34,6 +34,8 @@ import { MongoSubscriptionPlanRepository } from "../repositories/MongoSubscripti
 
 import { MongoSubscriptionRepository } from "../repositories/MongoSubscriptionRepository";
 
+import { MongoKnowledgeChunkRepository, } from "../repositories/MongoKnowledgeChunkRepository";
+
 // ============================================
 // USER & COURSE REPOSITORIES
 // ============================================
@@ -152,3 +154,10 @@ export const subscriptionPlanRepository =
 
 export const subscriptionRepository =
   new MongoSubscriptionRepository();
+
+// ============================================
+// AI KNOWLEDGE REPOSITORY
+// ============================================
+
+export const knowledgeChunkRepository =
+  new MongoKnowledgeChunkRepository();
