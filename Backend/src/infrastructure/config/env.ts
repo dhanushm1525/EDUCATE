@@ -68,4 +68,6 @@ export const env = {
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET!,
 
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
+
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim(),
 };
